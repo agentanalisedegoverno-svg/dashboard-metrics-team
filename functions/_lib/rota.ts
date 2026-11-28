@@ -3,6 +3,7 @@ import { bancoApp, csrfOk, identificar, lerJson, send, type Env } from './http.t
 import type { Sql } from './cadastro.ts'
 import { dispararEnvioEmails } from './dispararEmails.ts'
 import { dispararPlanner } from './dispararPlanner.ts'
+import { segundoPlano } from './segundoPlano.ts'
 
 type Ctx = { request: Request; env: Env; params: Record<string, string | string[] | undefined>; waitUntil?: (p: Promise<unknown>) => void }
 type Args = { sql: Sql; email: string; request: Request; env: Env; params: Ctx['params']; corpo: () => Promise<unknown> }
@@ -10,7 +11,9 @@ type Handler = (a: Args) => Promise<Response>
 
 export const rota =
   (metodos: Record<string, Handler>, opcoes: { semBanco?: boolean; aoCriar?: 'enviarEmails'; aoSalvar?: 'integracoes' } = {}) =>
-  async ({ request, env, params, waitUntil }: Ctx): Promise<Response> => {
+  async (ctx: Ctx): Promise<Response> => {
+    const { request, env, params } = ctx
+    const waitUntil = segundoPlano(ctx) // não extrair `waitUntil` do ctx: perde o `this`
     const handler = metodos[request.method]
     if (!handler) return send(405, { error: 'Método não permitido.' })
     const id = await identificar(request, env)

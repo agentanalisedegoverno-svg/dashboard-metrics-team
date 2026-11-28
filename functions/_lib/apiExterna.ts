@@ -19,6 +19,7 @@ import { montarEmail, type DadosEmail } from './emailMsg.ts'
 import { bancoApp, erroBanco, send, type Env } from './http.ts'
 import { tituloCartao, type OportunidadePlanner } from './planner.ts'
 import { notaCompleta } from './plannerNota.ts'
+import { segundoPlano } from './segundoPlano.ts'
 
 export const PREFIXO_CHAVE = 'rdr_'
 /** Corpo máximo aceito (um cadastro real tem poucos KB). */
@@ -108,7 +109,9 @@ type Ctx = { request: Request; env: Env; waitUntil?: (p: Promise<unknown>) => vo
  */
 export const rotaExterna =
   (metodos: Record<string, (a: ArgsExterno) => Promise<Response>>, escopos: Partial<Record<string, Escopo | 'qualquer'>> = {}) =>
-  async ({ request, env, waitUntil }: Ctx): Promise<Response> => {
+  async (ctx: Ctx): Promise<Response> => {
+    const { request, env } = ctx
+    const waitUntil = segundoPlano(ctx) // não extrair `waitUntil` do ctx: perde o `this`
     const handler = metodos[request.method]
     if (!handler) return send(405, { error: 'Método não permitido.' })
     const sql = bancoApp(env) as Sql | null
