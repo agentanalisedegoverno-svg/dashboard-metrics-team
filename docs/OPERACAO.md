@@ -137,20 +137,31 @@ Tarefa do Windows (contingência):
 ## 4. Manutenção de segurança
 
 ### 4.1 Trocar a senha de um papel do banco
-Papéis com senha: `radar_leitor`, `radar_app`, `radar_escritor`, `radar_planner`, `radar_backup`.
-1. Console do Neon → SQL Editor: `ALTER ROLE <papel> PASSWORD '<nova senha longa e aleatória>';` (sem aspas simples nem `@ : / ? #`).
-2. Atualizar **onde o papel é usado**:
+O banco é o **Azure Database for PostgreSQL** (`radar-prevendas-pg`, banco `radar`). Papéis com senha: `radar_leitor`, `radar_hd`, `radar_app`, `radar_escritor`, `radar_planner`, `radar_email`, `radar_monitor`, `radar_backup` e o dono (migração).
+
+**Como rodar o SQL (precisa do login de admin do servidor):**
+
+1. Se não souber a senha do admin: Azure → servidor `radar-prevendas-pg` → Overview → **Reset password** (só a do admin; os papéis do Radar não mudam). O nome do admin está em Overview → *Administrator login*.
+2. Azure → ícone `>_` (Cloud Shell) → **Bash** (o prompt termina em `$`; em PowerShell o comando não funciona). Conecte ao banco `postgres` ou `radar`:
+   `psql "host=radar-prevendas-pg.postgres.database.azure.com port=5432 dbname=radar user=<admin> sslmode=require"` e digite a senha do admin (ela não aparece).
+3. `ALTER ROLE <papel> PASSWORD '<nova senha>';` Use **24 caracteres ou mais, aleatórios, só letras e números**: sem aspas simples e sem `@ : / ? # %`, que quebram a string de conexão. Não reaproveite senhas e não digite a senha em chats.
+4. Observação: o Cloud Shell traz o `psql` 16 e o servidor é 17; `\l` dá erro de coluna. Para listar bancos use `SELECT datname FROM pg_database WHERE NOT datistemplate;` e, para papéis, `\du` (não mostra "Member of"; use `\drg <papel>`).
+5. Atualizar **onde o papel é usado**:
 
 | Papel | Atualizar |
 |---|---|
 | `radar_leitor` | secret `DATABASE_URL` no Pages + redeploy |
+| `radar_hd` | Cloudflare → Hyperdrive → `radar-leitor` → Settings → Connection Details (senha) |
 | `radar_app` | secret `DATABASE_URL_APP` no Pages + redeploy |
 | `radar_escritor` | sem uso (carga da planilha descontinuada) |
 | `radar_planner` | secret `DATABASE_URL_PLANNER` no GitHub (Actions) |
 | `radar_backup` | secret `DATABASE_URL_BACKUP` no GitHub |
 | `radar_email` | secret `DATABASE_URL_EMAIL` no GitHub |
+| `radar_monitor` | secret `DATABASE_URL_MONITOR` no GitHub |
+| dono do banco | secret `DATABASE_URL_MIGRACAO` no GitHub |
 
-3. Conferir: o painel carrega, o cadastro salva, a próxima integração, e-mail, backup e espelho funcionam.
+6. Conferir: o painel carrega, o cadastro salva, a próxima integração, e-mail, backup e espelho funcionam; `/api/diagnostico` com os 3 `checks` em `ok`.
+7. **Ordem para não derrubar nada:** troque a senha no banco e atualize o secret logo em seguida, um papel por vez e fora do pico (por volta das 15h). Para `radar_leitor` e `radar_app` o painel dá erro entre as duas etapas; no `radar_hd` não, porque a leitura volta sozinha para a `DATABASE_URL`.
 
 ### 4.2 Trocar o token de deploy da Cloudflare
 1. Cloudflare → Manage Account → Account API Tokens → *Create Token* → **Cloudflare Pages → Edit**, sem filtro de IP, com validade.
@@ -172,7 +183,7 @@ Trocar `BACKUP_PASSPHRASE` vale **só para backups novos**: guarde as senhas ant
 ### 4.5 Se uma credencial vazar
 1. **Banco:** trocar a senha do papel (4.1) imediatamente.
 2. **Token da Cloudflare, do GitHub ou do Drive:** revogar no painel correspondente e criar outro.
-3. **Dados:** o histórico do Neon (plano gratuito) é de 6 horas; se a base foi alterada indevidamente, restaurar pelo console do Neon dentro desse prazo ou pelo **backup diário** ([BACKUP.md](BACKUP.md)).
+3. **Dados:** se a base foi alterada indevidamente, restaurar pelo **backup** ([BACKUP.md](BACKUP.md)) ou pelo *Backup and restore* do servidor no Azure (ponto no tempo).
 
 ### 4.6 Disponibilidade: monitor externo e proteção da `main`
 
@@ -206,6 +217,28 @@ O código já usa o Hyperdrive **quando o binding `HYPERDRIVE` existe** e volta 
 4. **Se algo der errado:** a leitura já volta sozinha para a conexão direta (o log mostra "Hyperdrive falhou; usando a conexão direta"). Para desligar de vez, comente o bloco no `wrangler.toml` e faça o deploy.
 
 Limites: o Hyperdrive aqui cobre só a **leitura do painel** (`/api/rows`, `/api/status` e `/api/diagnostico`). O cadastro e a API externa seguem pela conexão direta.
+
+### 4.8 Firewall do banco (Azure) e quem se conecta
+
+Em 28/11/2026 o servidor tem a regra `liberar-cloudflare-github` com a faixa **0.0.0.0 – 255.255.255.255** (Azure → `radar-prevendas-pg` → Networking). Ela existe porque os clientes recorrentes não têm IP fixo:
+
+| Cliente | Papel | Onde roda |
+|---|---|---|
+| Painel, API de leitura, diagnóstico | `radar_leitor` / `radar_hd` | Cloudflare Pages Functions (Hyperdrive) |
+| Cadastro e API externa | `radar_app` | Cloudflare Pages Functions |
+| Planner (5 min), e-mails (15 min), monitor de licitações (30 min) | `radar_planner`, `radar_email`, `radar_monitor` | GitHub Actions |
+| Backups (4 por dia), teste de restauração, testes semanais | `radar_backup` | GitHub Actions |
+| Migração do banco (manual) | dono | GitHub Actions |
+
+**Não apague a regra sem substituir o acesso:** o painel e os agendamentos param. Enquanto ela existir, a defesa é a senha e o TLS:
+
+1. Senhas **longas e aleatórias** em todos os papéis (4.1), trocadas a cada trimestre; nenhum papel com senha de uso pessoal.
+2. Cada papel só com o privilégio mínimo e com limite de conexões (`ALTER ROLE <papel> CONNECTION LIMIT 20`).
+3. TLS obrigatório (`require_secure_transport = ON`, já é o padrão do Azure).
+4. Apagar as regras de IP pessoais que não são mais usadas (a de IP avulso e a `FirewallIPAddress_...`): confira se o IP ainda é seu antes de apagar.
+5. Acompanhar *Monitoring → Logs* do servidor por conexões de IPs inesperados.
+
+Fechamento de verdade (projeto, não troca de regra): Hyperdrive por **Cloudflare Tunnel** para o Worker e IP fixo (runner dedicado ou túnel) para o GitHub Actions; só então restringir o firewall a essas origens. Está no [ROADMAP.md](ROADMAP.md).
 
 ## 5. Recursos e limites (planos gratuitos)
 
