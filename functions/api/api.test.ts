@@ -110,6 +110,32 @@ describe('API de leitura (Postgres)', () => {
     }
   })
 
+  it('o cache é guardado pelo ctx.waitUntil chamado como método (no runtime, extrair a função perde o `this`)', async () => {
+    const guardado = new Map<string, Response>()
+    vi.stubGlobal('caches', { default: { match: async (r: Request) => guardado.get(r.url)?.clone(), put: async (r: Request, res: Response) => void guardado.set(r.url, res) } })
+    try {
+      sqlMock.mockResolvedValue([{ atualizado_em: null, total: 1, linhas: '[{"ano":"2026"}]' }])
+      const pendentes: Promise<unknown>[] = []
+      const ctx = {
+        request: new Request('https://x.test/api/rows', { headers: { 'cf-access-jwt-assertion': 'jwt' } }),
+        env,
+        params: { path: 'rows' },
+        waitUntil(p: Promise<unknown>) {
+          if (this !== ctx) throw new TypeError('Illegal invocation')
+          pendentes.push(p)
+        },
+      }
+      const res = await onRequest(ctx)
+      expect(res.status).toBe(200)
+      expect(res.headers.get('x-radar-cache')).toBe('miss')
+      expect(pendentes).toHaveLength(1)
+      await Promise.all(pendentes)
+      expect(guardado.size).toBe(1)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('com o binding HYPERDRIVE configurado, rows continua respondendo igual (a escolha da conexão é testada em leitura.test.ts)', async () => {
     sqlMock.mockResolvedValueOnce([{ atualizado_em: null, total: 0, linhas: '[]' }])
     const res = await onRequest({ request: new Request('https://x.test/api/rows', { headers: { 'cf-access-jwt-assertion': 'jwt' } }), env: { ...env, HYPERDRIVE: { connectionString: 'postgres://leitor@abc.hyperdrive.local/db' } } as never, params: { path: 'rows' } })
