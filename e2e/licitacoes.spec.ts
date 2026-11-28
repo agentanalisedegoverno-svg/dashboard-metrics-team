@@ -161,6 +161,39 @@ test('certame com pregão já passado e sem data abrem o cadastro direto, sem o 
   await expect(page.getByRole('dialog')).toBeVisible()
 })
 
+test('aba Oportunidades: abrir uma linha de certame com pregão marcado também passa pelo checklist; pregão passado e "Nova oportunidade" abrem direto', async ({ page }) => {
+  await page.route('**/api/me', (r) => r.fulfill({ json: { email: 'a@b.com', nome: 'Ana', admin: false, preVendas: false, somenteLeitura: false, perfil: 'editor' } }))
+  await page.route('**/api/opcoes', (r) => r.fulfill({ json: { listas: { status: [], torre: [], uf: [], motivo_no_go: [], linha_servico: [], unidade_fornecimento: [] }, preVendas: [], linhasTorre: {} } }))
+  await page.route('**/api/oportunidades**', (r) => r.fulfill({ json: { rows } }))
+  await page.goto('/')
+  await page.getByRole('tab', { name: 'Oportunidades', exact: true }).click()
+  await expect(page.getByLabel('Buscar oportunidades')).toBeVisible()
+
+  await page.getByText('Tribunal da Semana').first().click()
+  const popup = page.getByRole('dialog', { name: /Antes de abrir 2026-0003/ })
+  await expect(popup).toBeVisible()
+  await expect(popup.getByRole('checkbox')).toHaveCount(5)
+  await popup.getByRole('button', { name: 'Cancelar' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0) // cancelar não abre o cadastro
+
+  await page.getByText('Tribunal da Semana').first().click()
+  await page.getByRole('dialog', { name: /Antes de abrir/ }).getByRole('button', { name: 'Abrir cadastro' }).click()
+  await expect(page.getByRole('dialog', { name: /Antes de abrir/ })).toHaveCount(0)
+  await expect(page.getByRole('dialog')).toBeVisible() // o formulário da oportunidade
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  await page.getByText('Fundação Esquecida').first().click() // pregão já passado: direto
+  await expect(page.getByRole('dialog', { name: /Antes de abrir/ })).toHaveCount(0)
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Nova oportunidade' }).click() // cadastro novo nunca passa pelo checklist
+  await expect(page.getByRole('dialog', { name: /Antes de abrir/ })).toHaveCount(0)
+  await expect(page.getByRole('dialog')).toBeVisible()
+})
+
 test('acessibilidade do painel', async ({ page }) => {
   await abrir(page)
   const r = await new AxeBuilder({ page }).include('section[aria-label="Monitoramento das oportunidades"]').analyze()

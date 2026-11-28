@@ -3,6 +3,7 @@ import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import type { Oportunidade } from '@/domain/oportunidade'
 import { useArquivarLote, useMe, useOpcoes, useOportunidades } from './api'
 import { OportunidadeDrawer } from './OportunidadeDrawer'
+import { useChecklistAoAbrir } from '@/features/licitacoes/useChecklistAoAbrir'
 import { OportunidadesGrid, type Selecao } from './OportunidadesGrid'
 import { baixarCsv } from './exportarCsv'
 import { MAX_ARQUIVAR_EM_LOTE, SEGMENTOS, STATUS_ARQUIVAR_EM_LOTE } from '@/domain/oportunidade'
@@ -47,6 +48,8 @@ export default function OportunidadesTab() {
   const [soPendencias, setSoPendencias] = useState(false)
   const [periodo, setPeriodo] = useState({ ano: '', quarter: '', mes: '', de: '', ate: '' })
   const [editando, setEditando] = useState<Oportunidade | null | undefined>(undefined)
+  // Certame com pregão marcado: o pop-up do checklist vem antes de abrir (o mesmo do Monitoramento).
+  const { pedirAbertura, dialogo: dialogoChecklist } = useChecklistAoAbrir(setEditando)
   const compacto = useMenorQue(768)
   const [marcados, setMarcados] = useState<Set<number>>(() => new Set())
   const [confirmando, setConfirmando] = useState(false)
@@ -281,7 +284,8 @@ export default function OportunidadesTab() {
           )}
         </div>
       )}
-      <OportunidadesGrid dados={dados} onAbrir={setEditando} compacto={compacto} selecao={selecao} />
+      <OportunidadesGrid dados={dados} onAbrir={pedirAbertura} compacto={compacto} selecao={selecao} />
+      {dialogoChecklist}
       <OportunidadeDrawer aberto={editando !== undefined} onFechar={() => setEditando(undefined)} registro={editando ?? null} opcoes={opcoes.data} me={me.data} />
     </section>
   )
