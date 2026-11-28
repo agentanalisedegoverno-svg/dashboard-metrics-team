@@ -3,6 +3,7 @@ import { verifyAccessJwt } from '../_lib/access'
 import { entradaTempo } from '../_lib/diagnostico.ts'
 import { consultarPainel, consultarStatus, corpoDoPainel } from '../_lib/painel.ts'
 import { respostaComCache, TTL_ROWS_S, TTL_STATUS_S } from '../_lib/cachePainel.ts'
+import { segundoPlano } from '../_lib/segundoPlano.ts'
 
 type Env = { DATABASE_URL?: string; HYPERDRIVE?: Hyperdrive; CF_ACCESS_TEAM_DOMAIN?: string; CF_ACCESS_AUD?: string; ACESSO_PUBLICO?: string }
 type Ctx = { request: Request; env: Env; params: { path?: string | string[] }; waitUntil?: (p: Promise<unknown>) => void }
@@ -15,7 +16,9 @@ const send = (status: number, body: unknown) => new Response(JSON.stringify(body
  * que substitui a base a cada carga. A conexão usa um papel somente-leitura (`radar_leitor`).
  * Falha fechada: sem Cloudflare Access configurado e um JWT válido, nada é devolvido.
  */
-export const onRequest = async ({ request, env, params, waitUntil }: Ctx): Promise<Response> => {
+export const onRequest = async (ctx: Ctx): Promise<Response> => {
+  const { request, env, params } = ctx
+  const waitUntil = segundoPlano(ctx) // não extrair `waitUntil` do ctx: perde o `this` ("Illegal invocation")
     if (env.ACESSO_PUBLICO !== 'true') {
     if (!env.CF_ACCESS_TEAM_DOMAIN || !env.CF_ACCESS_AUD) {
       return send(503, { error: 'Autenticação (Cloudflare Access) não configurada.' })
