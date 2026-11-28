@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Oportunidade } from '@/domain/oportunidade'
-import { avaliar, CHECKLIST_PREGAO, diasAte, exigeChecklist, faixaDe, faltas, grupoDe, MOTIVOS, montar } from './noc'
+import { avaliar, CHECKLIST_PREGAO, checklistParaAbrir, diasAte, exigeChecklist, faixaDe, faltas, grupoDe, MOTIVOS, montar } from './noc'
 
 const HOJE = new Date(2026, 9, 29, 15, 0) // 29/10/2026, quinta
 const op = (p: Partial<Oportunidade>) =>
@@ -144,6 +144,16 @@ describe('painel de licitações (NOC)', () => {
       expect(e({ data_pregao_dt: '2026-10-28' })).toBe(false)
       expect(e({ data_pregao_dt: null })).toBe(false)
       expect(e({ status: 'On going', data_pregao_dt: '2026-11-04' })).toBe(false)
+    })
+    it('checklistParaAbrir (ponto único das duas telas): devolve a linha só quando o pop-up deve aparecer', () => {
+      const l = checklistParaAbrir(op({ data_pregao_dt: '2026-11-02' }), HOJE)
+      expect(l?.o.id).toBe(1)
+      expect(l?.a.grupo).toBe('certame')
+      expect(checklistParaAbrir(op({ data_pregao_dt: '2026-11-02', arquivado_em: '2026-10-01T00:00:00Z' }), HOJE)).toBeNull() // arquivada abre direto
+      expect(checklistParaAbrir(op({ data_pregao_dt: '2026-10-28' }), HOJE)).toBeNull() // pregão passado
+      expect(checklistParaAbrir(op({ data_pregao_dt: null }), HOJE)).toBeNull() // sem data
+      expect(checklistParaAbrir(op({ status: 'On going', data_pregao_dt: '2026-11-04' }), HOJE)).toBeNull() // contrato
+      expect(checklistParaAbrir(op({ status: 'Win', data_pregao_dt: '2026-11-04' }), HOJE)).toBeNull() // encerrada
     })
     it('traz as perguntas pedidas (portal, operação, visibilidade, atestado) e a conferência da data', () => {
       expect(CHECKLIST_PREGAO).toHaveLength(5)

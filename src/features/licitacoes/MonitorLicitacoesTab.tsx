@@ -4,8 +4,8 @@ import { AlertTriangle, CheckCircle2, Clock3, ExternalLink, Globe, RefreshCw, Se
 import { useMe, useOpcoes, useOportunidades } from '@/features/oportunidades/api'
 import { OportunidadeDrawer } from '@/features/oportunidades/OportunidadeDrawer'
 import type { Oportunidade } from '@/domain/oportunidade'
-import { ChecklistPregao } from './ChecklistPregao'
-import { exigeChecklist, FAIXAS, MOTIVOS, montar, rotuloDoSite, type Faixa, type Linha, type Motivo, type Nivel } from './noc'
+import { useChecklistAoAbrir } from './useChecklistAoAbrir'
+import { FAIXAS, MOTIVOS, montar, rotuloDoSite, type Faixa, type Linha, type Motivo, type Nivel } from './noc'
 
 type PncpItem = {
   numeroControlePNCP?: string; numeroCompra?: string; processo?: string; objetoCompra?: string; informacaoComplementar?: string
@@ -264,8 +264,8 @@ export default function MonitorLicitacoesTab() {
   const [fontes, setFontes] = useState(false)
   const [editando, setEditando] = useState<Oportunidade | null | undefined>(undefined)
   // Certame com pregão marcado: antes de abrir o cadastro, o pop-up lembra as conferências (portal, operação, atestado).
-  const [checklist, setChecklist] = useState<Linha | null>(null)
-  const abrirCadastro = (l: Linha) => (exigeChecklist(l.a) ? setChecklist(l) : setEditando(l.o))
+  const { pedirAbertura, dialogo: dialogoChecklist } = useChecklistAoAbrir(setEditando)
+  const abrirCadastro = (l: Linha) => pedirAbertura(l.o)
   // Fontes públicas só rodam quando alguém abre o bloco "Fontes": a tela principal não depende delas e não faz rede à toa.
   const comprasGov = useQuery({ queryKey: ['comprasgov-licitacoes-front'], queryFn: consultarComprasGov, enabled: fontes, staleTime: 5 * 60_000, gcTime: 30 * 60_000, retry: 0, refetchOnWindowFocus: false })
   const conlicitacao = useQuery({ queryKey: ['conlicitacao-licitacoes-front'], queryFn: consultarConlicitacao, enabled: fontes, staleTime: 5 * 60_000, gcTime: 30 * 60_000, retry: 0, refetchOnWindowFocus: false })
@@ -373,7 +373,7 @@ export default function MonitorLicitacoesTab() {
       </div>
     </details>
 
-    <ChecklistPregao linha={checklist} onCancelar={() => setChecklist(null)} onContinuar={(l) => { setChecklist(null); setEditando(l.o) }} />
+    {dialogoChecklist}
 
     {me.data && opcoes.data && <OportunidadeDrawer aberto={editando !== undefined} onFechar={() => setEditando(undefined)} registro={editando ?? null} opcoes={opcoes.data} me={me.data} />}
   </section>
