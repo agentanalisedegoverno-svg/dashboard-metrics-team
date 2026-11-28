@@ -138,6 +138,16 @@ export function montar(lista: Oportunidade[], hoje: Date): Linha[] {
 export const exigeChecklist = (a: Pick<Avaliacao, 'grupo' | 'dias'>) => a.grupo === 'certame' && a.dias !== null && a.dias >= 0
 
 /**
+ * Ponto único de decisão, usado em TODO lugar que abre uma oportunidade (Monitoramento e aba Oportunidades): devolve a linha
+ * a mostrar no pop-up, ou `null` quando se abre direto. Arquivada, contrato, pregão passado ou sem data não passam pelo pop-up.
+ */
+export function checklistParaAbrir(o: Oportunidade, hoje: Date): Linha | null {
+  if (o.arquivado_em) return null
+  const a = avaliar(o, hoje)
+  return a && exigeChecklist(a) ? { o, a } : null
+}
+
+/**
  * Perguntas do pop-up. Cada item é uma conferência que a pessoa faz ANTES de abrir o cadastro. `{site}` vira o nome do portal
  * da oportunidade (ou "o portal" quando o site não foi informado).
  */
