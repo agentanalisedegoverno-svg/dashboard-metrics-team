@@ -1,0 +1,18 @@
+# Homolog no Render (docs/HOMOLOG.md): link aberto, 10 oportunidades fictícias em memória, sem banco e sem Cloudflare.
+# O Render publica sozinho a cada commit na main; o pipeline do GitHub (job "Homolog") espera esse mesmo commit ficar no ar antes
+# de liberar a production. Não há segredo nenhum: nada aqui acessa dado real.
+services:
+  - type: web
+    name: radar-homolog
+    runtime: node
+    plan: free
+    region: virginia
+    branch: main
+    autoDeployTrigger: commit
+    # `--include=dev`: o Render instala só dependências de produção por padrão e o build (vite, esbuild) e o PGlite estão nas de desenvolvimento.
+    buildCommand: npm ci --include=dev --ignore-scripts && npm run build:homolog
+    startCommand: node homolog/dist/servidor.mjs
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
