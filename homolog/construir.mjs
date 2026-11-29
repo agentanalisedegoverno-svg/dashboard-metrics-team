@@ -34,12 +34,18 @@ mkdirSync(gerado, { recursive: true })
 const importar = (arq, i) => `import * as r${i} from ${JSON.stringify('../../functions/api/' + arq)}`
 const entrada = [
   `import { iniciar } from '../servidor.ts'`,
+  `import { gerarBase } from '../banco.ts'`,
   ...rotas.map(importar),
   temMiddleware ? `import * as mw from '../../functions/api/_middleware.ts'` : '',
-  `iniciar({`,
-  `  rotas: [${rotas.map((a, i) => `{ arquivo: ${JSON.stringify(a)}, modulo: r${i} as never }`).join(', ')}],`,
-  `  middleware: ${temMiddleware ? '(mw as never)' : 'null'},`,
-  `})`,
+  // Modo do build: só gera o instantâneo do banco (schema + migrações) e sai. Sem o argumento, sobe o servidor.
+  `if (process.argv.includes('--gerar-base')) {`,
+  `  await gerarBase()`,
+  `} else {`,
+  `  iniciar({`,
+  `    rotas: [${rotas.map((a, i) => `{ arquivo: ${JSON.stringify(a)}, modulo: r${i} as never }`).join(', ')}],`,
+  `    middleware: ${temMiddleware ? '(mw as never)' : 'null'},`,
+  `  })`,
+  `}`,
 ].join('\n')
 writeFileSync(join(gerado, 'entrada.ts'), entrada)
 
