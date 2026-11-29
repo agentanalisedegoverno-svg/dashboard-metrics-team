@@ -1,20 +1,19 @@
 #!/usr/bin/env bash
 # Aplica, em ordem, as migrações de db/migrations/ que ainda não constam em schema_migracoes, em UM banco, conferindo antes que é o banco certo.
-# Usado pelo workflow "Pipeline" (homologação e produção) e pelo workflow manual "Migrar banco". Cada arquivo roda numa transação
-# (ou tudo, ou nada) e só é registrado se der certo. O log deste repositório é público: só nomes de arquivo e contagens são impressos.
+# Usado pelo job "Production" do workflow "Pipeline" e pelo workflow manual "Migrar banco". A homolog NÃO usa banco (dados em memória).
+# Cada arquivo roda numa transação (ou tudo, ou nada) e só é registrado se der certo. O log deste repositório é público: só nomes de
+# arquivo e contagens são impressos.
 #
 # Variáveis de ambiente:
 #   DATABASE_URL_MIGRACAO  string do dono do banco (nunca é impressa)
-#   BANCO_ESPERADO         nome do banco que a URL DEVE apontar (radar = produção, radar_hml = homologação). OBRIGATÓRIA: se a URL
-#                          apontar para outro banco, o script para antes de qualquer alteração.
+#   BANCO_ESPERADO         nome do banco que a URL DEVE apontar (radar = produção). OBRIGATÓRIA: se a URL apontar para outro banco,
+#                          o script para antes de qualquer alteração.
 #   LISTAR=true            só lista o que seria aplicado (não altera nada)
-#   BOOTSTRAP=true         banco NOVO (homologação): se schema_migracoes não existir, aplica db/schema.sql e a cria
 set -euo pipefail
 
 : "${DATABASE_URL_MIGRACAO:?Falta DATABASE_URL_MIGRACAO}"
-: "${BANCO_ESPERADO:?Falta BANCO_ESPERADO (radar ou radar_hml)}"
+: "${BANCO_ESPERADO:?Falta BANCO_ESPERADO (radar)}"
 LISTAR="${LISTAR:-false}"
-BOOTSTRAP="${BOOTSTRAP:-false}"
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
@@ -34,18 +33,8 @@ fi
 echo "Banco: $banco"
 
 existe="$(consulta "select to_regclass('public.schema_migracoes') is not null")"
-if [ "$existe" != "t" ] && [ "$BOOTSTRAP" = "true" ]; then
-  echo "Banco novo: aplicaria db/schema.sql e criaria schema_migracoes."
-  if [ "$LISTAR" != "true" ]; then
-    cp db/schema.sql "$TMP/schema.sql"
-    executar schema.sql
-    printf '%s\n' 'create table schema_migracoes (arquivo text primary key, aplicada_em timestamptz not null default now(), origem text);' > "$TMP/tabela.sql"
-    executar tabela.sql
-    existe="t"
-    echo "Aplicado: db/schema.sql"
-  fi
-elif [ "$existe" != "t" ]; then
-  echo "::error::schema_migracoes não existe em '$banco' (use BOOTSTRAP=true só em banco novo de homologação)."
+if [ "$existe" != "t" ]; then
+  echo "::error::schema_migracoes não existe em '$banco'."
   exit 4
 fi
 

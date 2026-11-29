@@ -98,9 +98,9 @@ Tarefa do Windows (contingência):
 - **Restringir a lista nominal:** trocar *Emails ending in* por *Emails* com os endereços permitidos.
 
 ### 2.6 Deploy
-- Merge na `main` → o pipeline roda os testes e publica em produção automaticamente (~2 min). **Com a homologação ligada** (variável `HOMOLOGACAO_ENABLED`; ver [HOMOLOGACAO.md](HOMOLOGACAO.md)), o merge publica primeiro na **homologação** e a produção só segue depois da **sua aprovação** (*Review deployments*); a migração do banco de produção roda nessa etapa, antes do deploy.
+- Merge na `main` → o pipeline roda os testes e publica em produção automaticamente (~2 min). **Com a homolog ligada** (variável `HOMOLOG_ENABLED`; ver [HOMOLOG.md](HOMOLOG.md)), o merge publica primeiro na **homolog** (Render, dados fictícios, link aberto) e a production só segue depois da **sua aprovação** (*Review deployments*); a migração do banco de produção roda nessa etapa, antes do deploy.
 - **Atenção:** se um commit for empurrado ao PR **depois** do merge, ele não entra na `main`. Confira que o PR foi mergeado com tudo ou abra um PR novo.
-- **Rollback:** GitHub → Actions → *Pipeline* → *Run workflow* → campo `ref` com o commit ou tag anterior (e **pular_homologacao** se for urgente).
+- **Rollback:** GitHub → Actions → *Pipeline* → *Run workflow* → campo `ref` com o commit ou tag anterior (e **pular_homolog** se for urgente).
 - **Migração manual do banco:** Actions → *Migrar banco* (escolha o ambiente; comece por *só listar*). Ela **não** roda mais sozinha a cada merge.
 - Cada PR gera um preview `https://pr-N.radar-prevendas.pages.dev` (sem dados reais; o cadastro não funciona no preview).
 

@@ -22,6 +22,7 @@ Este documento lista **em qual conta/organização cada serviço do Radar está 
 | 8 | **Gmail (envio de e-mails)** | Remetente SMTP (`smtp.gmail.com:465`) dos avisos de nova oportunidade e de mudança de status | Conta Gmail/Workspace guardada nos segredos `SMTP_USER` / `SMTP_PASS` (senha de app) / `SMTP_FROM` | **(confirmar)** — pessoal ou Workspace | **(confirmar)** | Ler o valor de `SMTP_USER` no cofre/segredo |
 | 9 | **Microsoft 365 / Entra ID** | Planner (cartões das oportunidades) e login Microsoft | Tenant e aplicativo guardados em `PLANNER_TENANT_ID` e `PLANNER_CLIENT_ID`; o login usado é o de uma **pessoa** (expira após ~90 dias sem uso) | **Corporativa** (`ctctech.com.br`) | Licença M365 da empresa | entra.microsoft.com → Registros de aplicativo |
 | 10 | **ConLicitações (API)** | Fonte externa de boletins de licitações | Token no segredo `CONLICITACAO_TOKEN` (Cloudflare Pages); **ainda não configurado** | **(confirmar)** contrato/conta no portal | — | Portal ConLicitações |
+| 11 | **Render (homolog)** | Serviço `radar-homolog`: ambiente de teste com dados fictícios em memória, link aberto, sem banco ([HOMOLOG.md](HOMOLOG.md)) | Conta Render do e-mail da conta GitHub do projeto (a que começa com "agent") | Mesma conta do repositório (item 1) | Free (dorme sem uso) | dashboard.render.com |
 
 ## 2. Onde cada segredo mora
 
@@ -37,7 +38,6 @@ Valores **nunca** ficam no repositório. Apenas os nomes:
 | `DATABASE_URL_MONITOR` | Neon, papel do monitor de licitações (4) | monitor de licitações |
 | `DATABASE_URL_EXPURGO` | Azure, papel `radar_expurgo` (só executa a função de expurgo; sem acesso direto a tabelas) | expurgo das arquivadas ([OPERACAO.md](OPERACAO.md) 4.9) |
 | `DATABASE_URL_MIGRACAO` | Azure, dono do banco de **produção** (`radar`) | migração de produção (pipeline, depois da aprovação) e *Migrar banco* manual |
-| `DATABASE_URL_MIGRACAO_HML` | Azure, dono do banco de **homologação** (`radar_hml`); a URL termina em `/radar_hml` | homologação (migração e carga fictícia) e *Migrar banco* manual com ambiente = homologacao ([HOMOLOGACAO.md](HOMOLOGACAO.md)) |
 | `DATABASE_URL_RESTORE` | Neon, branch `teste-restauracao` (5) | teste mensal de restauração |
 | `SUPABASE_DB_URL` | Supabase (6) | espelho diário |
 | `BACKUP_PASSPHRASE` | Senha de criptografia dos dumps (sem ela o backup não abre; guardar também no cofre) | backup e restauração |
@@ -48,7 +48,7 @@ Valores **nunca** ficam no repositório. Apenas os nomes:
 
 **Cloudflare Pages → Settings → Variables and Secrets** (conta do item 2): connection strings de runtime do banco, `GITHUB_DISPATCH_TOKEN` (aciona e-mail e Planner ao salvar; criado em 27/10/2026), `CONLICITACAO_TOKEN` (pendente) e as variáveis do Access. Lista detalhada em [OPERACAO.md](OPERACAO.md).
 
-**Variáveis (não secretas)** do GitHub: `SUPABASE_URL`, `APP_URL`, `SITE_URL`, `MONITOR_LICITACOES_ENABLED`, `HOMOLOGACAO_ENABLED` (liga a homologação; [HOMOLOGACAO.md](HOMOLOGACAO.md)), `MS_CLIENT_ID`, `MS_TENANT_ID`, `DEMO_MODE` (hoje a lista de variáveis do repositório está vazia; os workflows tratam a ausência).
+**Variáveis (não secretas)** do GitHub: `SUPABASE_URL`, `APP_URL`, `SITE_URL`, `MONITOR_LICITACOES_ENABLED`, `HOMOLOG_URL` (endereço da homolog no Render) e `HOMOLOG_ENABLED` (liga a homolog; [HOMOLOG.md](HOMOLOG.md)), `MS_CLIENT_ID`, `MS_TENANT_ID`, `DEMO_MODE` (hoje a lista de variáveis do repositório está vazia; os workflows tratam a ausência).
 
 ## 3. Quem depende de quem
 
