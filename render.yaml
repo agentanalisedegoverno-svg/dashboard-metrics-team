@@ -11,7 +11,8 @@ services:
     autoDeployTrigger: commit
     # `--include=dev`: o Render instala só dependências de produção por padrão e o build (vite, esbuild) e o PGlite estão nas de desenvolvimento.
     buildCommand: npm ci --include=dev --ignore-scripts && npm run build:homolog
-    startCommand: node homolog/dist/servidor.mjs
+    # --liftoff-only: compilação WASM leve (o PGlite passava de 700 MB na subida; com isto fica em ~300 MB, abaixo dos 512 MB do plano grátis).
+    startCommand: node --liftoff-only --max-old-space-size=160 homolog/dist/servidor.mjs
     healthCheckPath: /healthz
     envVars:
       - key: NODE_VERSION

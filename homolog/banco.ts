@@ -7,7 +7,7 @@
  * (ou POST /homolog/reiniciar) devolve os 10 exemplos.
  */
 import { PGlite } from '@electric-sql/pglite'
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { aplicarSemente, type ResumoSemente } from './semente.ts'
 
@@ -27,9 +27,12 @@ const instrucoes = (arquivo: string) =>
     .map((s) => s.trim())
     .filter(Boolean)
 
-/** Cria o banco, aplica schema + migrações (mesma ordem e separador `;;` da produção) e semeia os dados fictícios. */
-export async function criarBancoHomolog(hoje = new Date()): Promise<{ db: PGlite; resumo: ResumoSemente }> {
-  const db = new PGlite()
+/** Onde o build guarda o banco já com schema e migrações (ver `gerarBase`). */
+const ARQUIVO_BASE = join(process.cwd(), 'homolog', 'dist', 'base.tgz')
+
+/** Aplica schema + migrações (mesma ordem e separador `;;` da produção). É a parte PESADA: no plano grátis do Render (512 MB) fazer isto
+ *  na subida estoura a memória, por isso o build faz uma vez e guarda o resultado (`gerarBase`); a subida só carrega. */
+async function prepararBase(db: PGlite) {
   await db.exec('CREATE ROLE radar_leitor NOLOGIN; CREATE ROLE radar_escritor NOLOGIN; CREATE ROLE radar_backup NOLOGIN;')
   await db.exec(readFileSync(join(RAIZ_DB, 'schema.sql'), 'utf8'))
   const migracoes = readdirSync(join(RAIZ_DB, 'migrations')).filter((f) => /^\d{3}_.*\.sql$/.test(f)).sort()
@@ -42,22 +45,48 @@ export async function criarBancoHomolog(hoje = new Date()): Promise<{ db: PGlite
       }
     }
   }
+}
+
+/** Roda no BUILD (`node homolog/dist/servidor.mjs --gerar-base`): cria o banco sem dados e guarda um instantâneo para a subida. */
+export async function gerarBase() {
+  const db = new PGlite()
+  await prepararBase(db)
+  const arquivo = await db.dumpDataDir('gzip')
+  writeFileSync(ARQUIVO_BASE, Buffer.from(await arquivo.arrayBuffer()))
+  await db.close()
+  console.log(JSON.stringify({ evt: 'homolog-base-gerada', bytes: statSync(ARQUIVO_BASE).size }))
+}
+
+/** Abre o banco (do instantâneo do build, se existir; senão cria do zero, como nos testes) e semeia os dados fictícios. */
+export async function criarBancoHomolog(hoje = new Date()): Promise<{ db: PGlite; resumo: ResumoSemente }> {
+  let db: PGlite
+  if (existsSync(ARQUIVO_BASE)) {
+    db = new PGlite({ loadDataDir: new Blob([readFileSync(ARQUIVO_BASE)]) })
+  } else {
+    db = new PGlite()
+    await prepararBase(db)
+  }
   const resumo = await aplicarSemente(async (texto, parametros) => (await db.query<Record<string, unknown>>(texto, parametros)).rows, hoje)
   return { db, resumo }
 }
 
 let atual: Promise<PGlite> | null = null
 
-/** (Re)cria o banco. Quem já está no meio de uma consulta termina no banco antigo; as próximas vão ao novo. */
+/** (Re)cria o banco, fechando o antigo (cada PGlite ocupa ~300 MB: sem fechar, cada "Restaurar" somaria outro banco ao processo). */
 export function iniciarBanco(hoje = new Date()): Promise<PGlite> {
-  const novo = criarBancoHomolog(hoje).then((r) => {
+  const anterior = atual
+  const novo = (async () => {
+    // O antigo fecha ANTES de o novo nascer: dois bancos juntos estouram os 512 MB do plano grátis. Quem chegar nesse intervalo
+    // espera (`bancoPronto` devolve esta mesma promessa).
+    const velho = await anterior?.catch(() => null)
+    await velho?.close().catch(() => undefined)
+    const r = await criarBancoHomolog(hoje)
     console.log(JSON.stringify({ evt: 'homolog-banco', criadas: r.resumo.criadas, arquivadas: r.resumo.arquivadas }))
     return r.db
-  })
+  })()
   atual = novo
   return novo
 }
-
 export const bancoPronto = () => atual ?? iniciarBanco()
 
 /** O que o driver `postgres` devolve e o código das rotas espera: bigint e numeric chegam como TEXTO; json/arrays já vêm convertidos. */
