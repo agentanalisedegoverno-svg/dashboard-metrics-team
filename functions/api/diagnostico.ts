@@ -54,6 +54,7 @@ export const onRequest = rota(
         colo: cf?.colo ?? null,
         pais: cf?.country ?? null,
         config: {
+          ambiente: env.AMBIENTE === 'homologacao' ? 'homologacao' : 'producao',
           access: Boolean(env.CF_ACCESS_TEAM_DOMAIN && env.CF_ACCESS_AUD),
           acesso_publico: env.ACESSO_PUBLICO === 'true',
           banco_cadastro: Boolean(env.DATABASE_URL_APP),
