@@ -13,6 +13,8 @@ export type Env = {
   CF_ACCESS_TEAM_DOMAIN?: string
   CF_ACCESS_AUD?: string
   ACESSO_PUBLICO?: string
+  /** "homologacao" só no deploy de preview (wrangler.toml, [env.preview.vars]); ausente em produção. Ver functions/_lib/ambiente.ts. */
+  AMBIENTE?: string
   /** Token do GitHub (permissão só de Actions) que aciona o envio de e-mails ao cadastrar. Opcional. */
   GITHUB_DISPATCH_TOKEN?: string
   GITHUB_REPO?: string
