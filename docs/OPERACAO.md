@@ -245,6 +245,13 @@ Fechamento de verdade (projeto, não troca de regra): Hyperdrive por **Cloudflar
 
 ### 4.9 Expurgo das oportunidades arquivadas (a cada 10 dias)
 
+> **ESTADO EM 28/11/2026: ⚠️ AINDA NÃO ESTÁ LIGADO. Falta o responsável do projeto terminar a ativação.**
+>
+> - ✅ Feito: migração `030` aplicada no Azure (papel `radar_expurgo` sem login, função `expurgar_arquivadas` e registro); workflow e script no repositório (#173).
+> - ⬜ **Falta (passos 2, 3 e 4 abaixo):** dar login e senha ao `radar_expurgo`; criar o secret `DATABASE_URL_EXPURGO`; criar a variável `EXPURGO_ENABLED = true`. Enquanto isso, **nada roda e nada é apagado**.
+> - ⬜ **Depois, e só depois de conferir a simulação (passo 5):** criar `EXPURGO_REAL = true` para passar a apagar de verdade (passo 6).
+> - Ao terminar, troque este aviso por "Ligado em (data), em simulação" ou "Apagando de verdade desde (data)" e atualize o item 10 do [ROADMAP.md](ROADMAP.md).
+
 **O que faz.** Apaga **de vez** as oportunidades arquivadas há **10 dias ou mais**, junto com o histórico de alterações, a fila de e-mail, o vínculo de exportação do Planner e as chaves de idempotência da API. O monitor de licitações sai em cascata. **Os cartões do Planner não são apagados** (o Radar nunca apaga cartão). Quem arquivou e depois **restaurou** nunca é apagado.
 
 **Como funciona.** O workflow *Expurgo de arquivadas* roda **todo dia**, mas a função do banco `expurgar_arquivadas` (migração `030`) só age quando passaram **10 dias** do último registro; o intervalo é do banco, não da agenda. O papel `radar_expurgo` só executa essa função: não lê nem apaga nenhuma tabela diretamente. A retenção mínima é de 7 dias (a função recusa menos). O registro `expurgo_arquivadas_log` guarda **só contagens**.
