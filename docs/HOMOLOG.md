@@ -9,7 +9,7 @@ Duas etapas, com estes nomes em todo lugar (workflow, jobs, environments, variá
 
 A homolog serve para **simular cenários** (prazos no vermelho, arquivar, status, cadastro) sem risco. Ela **não tem banco, não usa Cloudflare, não envia e-mail e não mexe no Planner**.
 
-> **ESTADO: pronta no código, mas DESLIGADA.** Enquanto a variável `HOMOLOG_ENABLED` não existir, o pipeline funciona como sempre (merge → production). Para ligar, siga a seção 3.
+> **ESTADO: LIGADA desde 29/11/2026** (`https://radar-homolog-sydx.onrender.com`). O pipeline roda CI → Homolog → aprovação → Production; validado de ponta a ponta no run manual de 29/11/2026. Para desligar, apague `HOMOLOG_ENABLED` (seção 3). Os passos da seção 3 ficam como referência para refazer a configuração.
 
 ## 1. Como o fluxo funciona
 
