@@ -137,7 +137,7 @@ Tarefa do Windows (contingência):
 ## 4. Manutenção de segurança
 
 ### 4.1 Trocar a senha de um papel do banco
-O banco é o **Azure Database for PostgreSQL** (`radar-prevendas-pg`, banco `radar`). Papéis com senha: `radar_leitor`, `radar_hd`, `radar_app`, `radar_escritor`, `radar_planner`, `radar_email`, `radar_monitor`, `radar_backup` e o dono (migração).
+O banco é o **Azure Database for PostgreSQL** (`radar-prevendas-pg`, banco `radar`). Papéis com senha: `radar_leitor`, `radar_hd`, `radar_app`, `radar_escritor`, `radar_planner`, `radar_email`, `radar_monitor`, `radar_expurgo`, `radar_backup` e o dono (migração).
 
 **Como rodar o SQL (precisa do login de admin do servidor):**
 
@@ -158,6 +158,7 @@ O banco é o **Azure Database for PostgreSQL** (`radar-prevendas-pg`, banco `rad
 | `radar_backup` | secret `DATABASE_URL_BACKUP` no GitHub |
 | `radar_email` | secret `DATABASE_URL_EMAIL` no GitHub |
 | `radar_monitor` | secret `DATABASE_URL_MONITOR` no GitHub |
+| `radar_expurgo` | secret `DATABASE_URL_EXPURGO` no GitHub |
 | dono do banco | secret `DATABASE_URL_MIGRACAO` no GitHub |
 
 6. Conferir: o painel carrega, o cadastro salva, a próxima integração, e-mail, backup e espelho funcionam; `/api/diagnostico` com os 3 `checks` em `ok`.
@@ -228,6 +229,7 @@ Em 28/11/2026 o servidor tem a regra `liberar-cloudflare-github` com a faixa **0
 | Cadastro e API externa | `radar_app` | Cloudflare Pages Functions |
 | Planner (5 min), e-mails (15 min), monitor de licitações (30 min) | `radar_planner`, `radar_email`, `radar_monitor` | GitHub Actions |
 | Backups (4 por dia), teste de restauração, testes semanais | `radar_backup` | GitHub Actions |
+| Expurgo das arquivadas (a cada 10 dias) | `radar_expurgo` | GitHub Actions |
 | Migração do banco (manual) | dono | GitHub Actions |
 
 **Não apague a regra sem substituir o acesso:** o painel e os agendamentos param. Enquanto ela existir, a defesa é a senha e o TLS:
@@ -239,6 +241,27 @@ Em 28/11/2026 o servidor tem a regra `liberar-cloudflare-github` com a faixa **0
 5. Acompanhar *Monitoring → Logs* do servidor por conexões de IPs inesperados.
 
 Fechamento de verdade (projeto, não troca de regra): Hyperdrive por **Cloudflare Tunnel** para o Worker e IP fixo (runner dedicado ou túnel) para o GitHub Actions; só então restringir o firewall a essas origens. Está no [ROADMAP.md](ROADMAP.md).
+
+### 4.9 Expurgo das oportunidades arquivadas (a cada 10 dias)
+
+**O que faz.** Apaga **de vez** as oportunidades arquivadas há **10 dias ou mais**, junto com o histórico de alterações, a fila de e-mail, o vínculo de exportação do Planner e as chaves de idempotência da API. O monitor de licitações sai em cascata. **Os cartões do Planner não são apagados** (o Radar nunca apaga cartão). Quem arquivou e depois **restaurou** nunca é apagado.
+
+**Como funciona.** O workflow *Expurgo de arquivadas* roda **todo dia**, mas a função do banco `expurgar_arquivadas` (migração `030`) só age quando passaram **10 dias** do último registro; o intervalo é do banco, não da agenda. O papel `radar_expurgo` só executa essa função: não lê nem apaga nenhuma tabela diretamente. A retenção mínima é de 7 dias (a função recusa menos). O registro `expurgo_arquivadas_log` guarda **só contagens**.
+
+**Importante:** com retenção de 10 dias, o administrador tem **10 dias** para restaurar uma oportunidade arquivada por engano (aba Oportunidades → ver arquivadas). Depois disso só o **backup** ([BACKUP.md](BACKUP.md)) recupera.
+
+**Começa em SIMULAÇÃO** (só conta, não apaga). Para ligar, uma vez e nesta ordem (quem faz: o responsável pelo projeto; a senha é digitada por você, nunca em chat ou commit):
+
+1. **Aplicar a migração:** GitHub → Actions → *Migrar banco* → rodar primeiro com *só listar* e depois aplicar (cria o papel `radar_expurgo` sem login, a função e o registro).
+2. **Dar login ao papel** (Cloud Shell em Bash, como em 4.1): `ALTER ROLE radar_expurgo WITH LOGIN PASSWORD '<24+ caracteres aleatórios, só letras e números>';`
+3. **Secret:** GitHub → Settings → Secrets and variables → Actions → **Secrets** → `DATABASE_URL_EXPURGO` = `postgresql://radar_expurgo:<senha>@radar-prevendas-pg.postgres.database.azure.com:5432/radar?sslmode=require`.
+4. **Ligar a agenda em simulação:** **Variables** → `EXPURGO_ENABLED` = `true`. Para testar já: Actions → *Expurgo de arquivadas* → *Run workflow* com **forcar** marcado. O resumo mostra "SIMULAÇÃO (nada foi apagado)" e quantas oportunidades **seriam** apagadas.
+5. **Conferir** o resumo por uma ou duas execuções (a simulação também respeita o intervalo de 10 dias; use *forcar* para repetir).
+6. **Ligar o apagamento real:** **Variables** → `EXPURGO_REAL` = `true`. Para voltar à simulação: apague a variável ou troque o valor (só o valor exato `true` liga o apagamento). Para parar de vez: `EXPURGO_ENABLED` = `false`.
+
+Variáveis opcionais: `EXPURGO_DIAS` (retenção, padrão 10, mínimo 7) e `EXPURGO_INTERVALO_DIAS` (padrão 10).
+
+**Conferir o que já foi feito:** no banco, `select executado_em, simulacao, oportunidades, historico from expurgo_arquivadas_log order by id desc limit 10;` (como admin). **Se apagou algo por engano:** restaurar do backup mais recente ([BACKUP.md](BACKUP.md)); o apagamento é permanente.
 
 ## 5. Recursos e limites (planos gratuitos)
 

@@ -1,0 +1,55 @@
+name: Expurgo de arquivadas
+
+# Apaga DE VEZ as oportunidades arquivadas há 10 dias ou mais (e o histórico, a fila de e-mail e os vínculos delas).
+# Roda todo dia, mas a função do banco só age quando passaram 10 dias do último registro (o intervalo é do banco, não da agenda).
+# Começa em SIMULAÇÃO (só conta). O apagamento real exige a variável EXPURGO_REAL = true. Passo a passo: docs/OPERACAO.md (4.9).
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+    inputs:
+      forcar:
+        description: 'Ignorar o intervalo de 10 dias e executar agora'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: expurgo-arquivadas
+  cancel-in-progress: false
+
+jobs:
+  expurgar:
+    # A agenda só liga depois da migração 030, do login do papel radar_expurgo e do secret DATABASE_URL_EXPURGO (variável EXPURGO_ENABLED = true).
+    if: github.event_name == 'workflow_dispatch' || vars.EXPURGO_ENABLED == 'true'
+    name: Expurgar oportunidades arquivadas
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Instalar dependências
+        run: npm ci
+      - name: Expurgar (simulação, a menos que EXPURGO_REAL seja true)
+        env:
+          DATABASE_URL_EXPURGO: ${{ secrets.DATABASE_URL_EXPURGO }}
+          EXPURGO_REAL: ${{ vars.EXPURGO_REAL }}
+          EXPURGO_DIAS: ${{ vars.EXPURGO_DIAS }}
+          EXPURGO_INTERVALO_DIAS: ${{ vars.EXPURGO_INTERVALO_DIAS }}
+          FORCAR: ${{ inputs.forcar }}
+        run: |
+          if [ -z "$DATABASE_URL_EXPURGO" ]; then
+            echo "::error::Configure o secret DATABASE_URL_EXPURGO com o login do papel radar_expurgo."
+            exit 1
+          fi
+          if [ "$FORCAR" = "true" ]; then
+            node scripts/expurgar-arquivadas.mjs --forcar
+          else
+            node scripts/expurgar-arquivadas.mjs
+          fi
