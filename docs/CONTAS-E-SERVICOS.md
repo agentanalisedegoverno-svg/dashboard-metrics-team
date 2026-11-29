@@ -35,6 +35,7 @@ Valores **nunca** ficam no repositório. Apenas os nomes:
 | `DATABASE_URL_EMAIL` | Neon, papel `radar_email` (4) | envio de e-mails |
 | `DATABASE_URL_PLANNER` | Neon, papel `radar_planner` (4) | integração com o Planner |
 | `DATABASE_URL_MONITOR` | Neon, papel do monitor de licitações (4) | monitor de licitações |
+| `DATABASE_URL_EXPURGO` | Azure, papel `radar_expurgo` (só executa a função de expurgo; sem acesso direto a tabelas) | expurgo das arquivadas ([OPERACAO.md](OPERACAO.md) 4.9) |
 | `DATABASE_URL_RESTORE` | Neon, branch `teste-restauracao` (5) | teste mensal de restauração |
 | `SUPABASE_DB_URL` | Supabase (6) | espelho diário |
 | `BACKUP_PASSPHRASE` | Senha de criptografia dos dumps (sem ela o backup não abre; guardar também no cofre) | backup e restauração |
