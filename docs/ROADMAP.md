@@ -32,11 +32,12 @@ O código, os testes, o CI/CD e a segurança do aplicativo estão num bom nível
 | 2 | Proteção de branch na `main` (PR + checks obrigatórios) | P | Responsável do projeto ([OPERACAO.md](OPERACAO.md) 4.6-B) | ⬜ |
 | 3 | Capacidade do Cloudflare gratuito: cache (#165, hoje 60 s) feito; **Hyperdrive** ligado em 28/11/2026 (#169, papel `radar_hd`, cache de consultas desligado, com volta para a conexão direta) ([OPERACAO.md](OPERACAO.md) 4.7); se ainda faltar folga, plano pago | P a M | Time + gestão (custo) | 🟡 acompanhar Metrics |
 | 4 | Fim do teste gratuito do Azure (~17/12/2026): decidir plano do banco | M | Gestão + Infra | ⬜ **tem data** |
-| 5 | Firewall do banco aberto à internet (regra `0.0.0.0 – 255.255.255.255`, porque Cloudflare e GitHub Actions não têm IP fixo); mitigar já com senhas aleatórias longas em todos os papéis e apagar as regras de IP avulsas ([OPERACAO.md](OPERACAO.md) 4.8); fechar de verdade com Hyperdrive + Cloudflare Tunnel e IP fixo para o Actions | M | Infra | ⬜ **trocar a senha do `radar_hd` hoje** |
+| 5 | Firewall do banco aberto à internet (regra `0.0.0.0 – 255.255.255.255`, porque Cloudflare e GitHub Actions não têm IP fixo); mitigar já com senhas aleatórias longas em todos os papéis e apagar as regras de IP avulsas ([OPERACAO.md](OPERACAO.md) 4.8); fechar de verdade com Hyperdrive + Cloudflare Tunnel e IP fixo para o Actions | M | Infra | ⬜ (senha do `radar_hd` já trocada em 28/11/2026) |
 | 6 | Custódia da `BACKUP_PASSPHRASE` com 2 pessoas no cofre | P | Responsável + gestão | confirmar |
 | 7 | Endpoint público de saúde (`/api/externo/saude`) para o monitor cobrir também o banco | P | Desenvolvimento | ⬜ |
 | 8 | Ambiente de homologação (hoje todo merge vai direto à produção; o rollback é rápido, mas a validação acontece com os usuários) | M | Time | ⬜ |
 | 9 | Limpeza: `vercel.json` e `api/pncp/` só servem à pré-visualização na Vercel (confirmar se ainda é usada antes de remover); referências a "Neon" em docs antigos | P | Desenvolvimento | ⬜ confirmar uso da Vercel |
+| 10 | **Ligar o expurgo das arquivadas (a cada 10 dias).** Migração `030` já aplicada (28/11/2026). **Falta o responsável:** (a) `ALTER ROLE radar_expurgo ... LOGIN PASSWORD`; (b) secret `DATABASE_URL_EXPURGO`; (c) variável `EXPURGO_ENABLED = true` (simulação); (d) conferir o resumo; (e) só então `EXPURGO_REAL = true`. Passo a passo em [OPERACAO.md](OPERACAO.md) 4.9 | P | Responsável do projeto | ⬜ **iniciado, falta terminar** |
 
 ## Monitoramento de licitações — evolução incremental
 
