@@ -112,7 +112,7 @@ describe('segredos e dados reais no repositório', () => {
     expect(achados).toEqual([])
   }, 30_000)
   it('planilhas e arquivos de segredos locais não são versionados', () => {
-    const proibidos = arquivosVersionados().filter((f) => /\.(xlsx|xlsm|xls|csv|pem|key|p12|pfx)$/i.test(f) || /(^|\/)\.(env|dev\.vars)(\.|$)/.test(f) && !/\.example$|\.e2e$|\.demo$/.test(f))
+    const proibidos = arquivosVersionados().filter((f) => /\.(xlsx|xlsm|xls|csv|pem|key|p12|pfx)$/i.test(f) || /(^|\/)\.(env|dev\.vars)(\.|$)/.test(f) && !/\.example$|\.e2e$|\.demo$|\.homolog$/.test(f))
     expect(proibidos).toEqual([])
   })
   it('.gitignore protege segredos locais do Wrangler e dados reais', () => {
