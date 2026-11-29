@@ -245,12 +245,11 @@ Fechamento de verdade (projeto, não troca de regra): Hyperdrive por **Cloudflar
 
 ### 4.9 Expurgo das oportunidades arquivadas (a cada 10 dias)
 
-> **ESTADO EM 28/11/2026: ⚠️ AINDA NÃO ESTÁ LIGADO. Falta o responsável do projeto terminar a ativação.**
+> **ESTADO EM 29/11/2026: ✅ LIGADO, APAGANDO DE VERDADE desde 29/11/2026.**
 >
-> - ✅ Feito: migração `030` aplicada no Azure (papel `radar_expurgo` sem login, função `expurgar_arquivadas` e registro); workflow e script no repositório (#173).
-> - ⬜ **Falta (passos 2, 3 e 4 abaixo):** dar login e senha ao `radar_expurgo`; criar o secret `DATABASE_URL_EXPURGO`; criar a variável `EXPURGO_ENABLED = true`. Enquanto isso, **nada roda e nada é apagado**.
-> - ⬜ **Depois, e só depois de conferir a simulação (passo 5):** criar `EXPURGO_REAL = true` para passar a apagar de verdade (passo 6).
-> - Ao terminar, troque este aviso por "Ligado em (data), em simulação" ou "Apagando de verdade desde (data)" e atualize o item 10 do [ROADMAP.md](ROADMAP.md).
+> - Migração `030` aplicada; papel `radar_expurgo` com login; secret `DATABASE_URL_EXPURGO` e variáveis `EXPURGO_ENABLED = true` e `EXPURGO_REAL = true` criados.
+> - A simulação do dia (59 oportunidades) foi conferida e a primeira execução real apagou 59 oportunidades arquivadas há 10 dias ou mais (206 linhas de histórico, 49 itens da fila de e-mail, 57 vínculos do Planner, 51 chaves de idempotência).
+> - Para voltar à simulação: apague `EXPURGO_REAL` ou troque o valor. Para parar de vez: `EXPURGO_ENABLED = false`.
 
 **O que faz.** Apaga **de vez** as oportunidades arquivadas há **10 dias ou mais**, junto com o histórico de alterações, a fila de e-mail, o vínculo de exportação do Planner e as chaves de idempotência da API. O monitor de licitações sai em cascata. **Os cartões do Planner não são apagados** (o Radar nunca apaga cartão). Quem arquivou e depois **restaurou** nunca é apagado.
 

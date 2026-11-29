@@ -37,7 +37,7 @@ O código, os testes, o CI/CD e a segurança do aplicativo estão num bom nível
 | 7 | Endpoint público de saúde (`/api/externo/saude`) para o monitor cobrir também o banco | P | Desenvolvimento | ⬜ |
 | 8 | Homolog no Render: **ligada em 29/11/2026** (merge → homolog com 10 oportunidades fictícias em memória, link aberto, sem banco e sem Cloudflare → aprovação do revisor do environment `production` → production; migração de produção só depois da aprovação). Validada de ponta a ponta. Detalhes em [HOMOLOG.md](HOMOLOG.md) | M | Responsável do projeto | ✅ **ligada** |
 | 9 | Limpeza: `vercel.json` e `api/pncp/` só servem à pré-visualização na Vercel (confirmar se ainda é usada antes de remover); referências a "Neon" em docs antigos | P | Desenvolvimento | ⬜ confirmar uso da Vercel |
-| 10 | **Ligar o expurgo das arquivadas (a cada 10 dias).** Migração `030` já aplicada (28/11/2026). **Falta o responsável:** (a) `ALTER ROLE radar_expurgo ... LOGIN PASSWORD`; (b) secret `DATABASE_URL_EXPURGO`; (c) variável `EXPURGO_ENABLED = true` (simulação); (d) conferir o resumo; (e) só então `EXPURGO_REAL = true`. Passo a passo em [OPERACAO.md](OPERACAO.md) 4.9 | P | Responsável do projeto | ⬜ **iniciado, falta terminar** |
+| 10 | **Ligar o expurgo das arquivadas (a cada 10 dias).** Migração `030` aplicada (28/11/2026); papel `radar_expurgo` com login, secret `DATABASE_URL_EXPURGO` e variáveis `EXPURGO_ENABLED` e `EXPURGO_REAL` criados. Simulação conferida e primeira execução real em 29/11/2026 (59 oportunidades apagadas). Detalhes em [OPERACAO.md](OPERACAO.md) 4.9 | P | Responsável do projeto | ✅ **ligado, apagando de verdade** |
 
 ## Monitoramento de licitações — evolução incremental
 
