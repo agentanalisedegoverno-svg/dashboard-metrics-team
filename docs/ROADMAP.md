@@ -35,7 +35,7 @@ O código, os testes, o CI/CD e a segurança do aplicativo estão num bom nível
 | 5 | Firewall do banco aberto à internet (regra `0.0.0.0 – 255.255.255.255`, porque Cloudflare e GitHub Actions não têm IP fixo); mitigar já com senhas aleatórias longas em todos os papéis e apagar as regras de IP avulsas ([OPERACAO.md](OPERACAO.md) 4.8); fechar de verdade com Hyperdrive + Cloudflare Tunnel e IP fixo para o Actions | M | Infra | ⬜ **trocar a senha do `radar_hd` hoje** |
 | 6 | Custódia da `BACKUP_PASSPHRASE` com 2 pessoas no cofre | P | Responsável + gestão | confirmar |
 | 7 | Endpoint público de saúde (`/api/externo/saude`) para o monitor cobrir também o banco | P | Desenvolvimento | ⬜ |
-| 8 | Ambiente de homologação (hoje todo merge vai direto à produção; o rollback é rápido, mas a validação acontece com os usuários) | M | Time | ⬜ |
+| 8 | Ambiente de homologação: esteira **pronta no código** (merge → homologação com banco `radar_hml` e dados fictícios → aprovação → produção; migração de produção só depois da aprovação). **Falta o responsável ligar** (criar o banco, o secret `DATABASE_URL_MIGRACAO_HML`, os segredos Preview no Cloudflare, o hostname no Access, `HOMOLOGACAO_ENABLED` e o revisor do environment `production`). Passo a passo em [HOMOLOGACAO.md](HOMOLOGACAO.md) | M | Responsável do projeto | 🟡 **pronta, falta ligar** |
 | 9 | Limpeza: `vercel.json` e `api/pncp/` só servem à pré-visualização na Vercel (confirmar se ainda é usada antes de remover); referências a "Neon" em docs antigos | P | Desenvolvimento | ⬜ confirmar uso da Vercel |
 
 ## Monitoramento de licitações — evolução incremental
