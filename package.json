@@ -25,7 +25,9 @@
     "check": "npm run typecheck && npm test && npm run build",
     "check:dist": "node scripts/check-dist.mjs",
     "deploy": "wrangler pages deploy dist --project-name=radar-prevendas",
-    "build:demo": "tsc -b && vite build --mode demo"
+    "build:demo": "tsc -b && vite build --mode demo",
+    "build:homolog": "vite build --mode homolog && node homolog/construir.mjs",
+    "start:homolog": "node homolog/dist/servidor.mjs"
   },
   "dependencies": {
     "@azure/msal-browser": "^5.30.0",

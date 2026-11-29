@@ -43,3 +43,8 @@ pg-roles.*
 .remember/
 scratch*
 tmp-*.test.ts
+
+# Ambiente de homolog: pacote gerado e lista de rotas gerada
+homolog/dist/
+homolog/.gerado/
+!.env.homolog

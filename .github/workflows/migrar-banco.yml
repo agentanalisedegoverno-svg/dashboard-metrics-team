@@ -1,17 +1,12 @@
 name: Migrar banco
 
-# Aplicação MANUAL de migrações (com a opção "só listar" para conferir antes), no banco de produção ou no de homologação.
-# O caminho normal agora é o pipeline: a cada merge na main ele migra a HOMOLOGAÇÃO e, depois da sua aprovação, a PRODUÇÃO
-# (docs/HOMOLOGACAO.md). Este workflow serve para rodar à mão, para consertar ou para conferir o que está pendente.
+# Aplicação MANUAL de migrações no banco de PRODUÇÃO (com a opção "só listar" para conferir antes).
+# O caminho normal é o pipeline: o job "Production" migra o banco depois da sua aprovação, junto com o deploy (docs/HOMOLOG.md).
+# Este workflow serve para rodar à mão, para consertar ou para conferir o que está pendente. A homolog não tem banco (dados em memória).
 # O log deste repositório é público: só nomes de arquivo e contagens são impressos (nunca dados, endereços ou senhas).
 on:
   workflow_dispatch:
     inputs:
-      ambiente:
-        description: 'Em qual banco aplicar'
-        type: choice
-        options: [producao, homologacao]
-        default: producao
       somente_listar:
         description: 'Só listar o que seria aplicado (não altera o banco)'
         type: boolean
@@ -26,33 +21,19 @@ concurrency:
 
 jobs:
   migrar:
-    name: Aplicar migrações pendentes
+    name: Aplicar migrações pendentes (production)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      # Os dois segredos entram separados e a escolha é feita no shell: assim um segredo de homologação ausente NUNCA cai, por engano,
-      # no banco de produção (uma expressão `cond && a || b` cairia).
-      SEGREDO_PRODUCAO: ${{ secrets.DATABASE_URL_MIGRACAO }}
-      SEGREDO_HOMOLOGACAO: ${{ secrets.DATABASE_URL_MIGRACAO_HML }}
-      AMBIENTE: ${{ inputs.ambiente }}
+      DATABASE_URL_MIGRACAO: ${{ secrets.DATABASE_URL_MIGRACAO }}
+      BANCO_ESPERADO: radar
       LISTAR: ${{ inputs.somente_listar }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Escolher o banco e conferir a configuração
+      - name: Conferir a configuração
         run: |
-          if [ "$AMBIENTE" = "homologacao" ]; then
-            if [ -z "$SEGREDO_HOMOLOGACAO" ]; then echo "::error::Segredo DATABASE_URL_MIGRACAO_HML não configurado (dono do banco radar_hml; docs/HOMOLOGACAO.md)."; exit 1; fi
-            echo "BANCO_ESPERADO=radar_hml" >> "$GITHUB_ENV"
-            echo "BOOTSTRAP=true" >> "$GITHUB_ENV"
-          else
-            if [ -z "$SEGREDO_PRODUCAO" ]; then echo "::error::Segredo DATABASE_URL_MIGRACAO não configurado (dono do banco; ver docs/BACKUP.md)."; exit 1; fi
-            echo "BANCO_ESPERADO=radar" >> "$GITHUB_ENV"
-            echo "BOOTSTRAP=false" >> "$GITHUB_ENV"
-          fi
+          if [ -z "$DATABASE_URL_MIGRACAO" ]; then echo "::error::Segredo DATABASE_URL_MIGRACAO não configurado (dono do banco; ver docs/BACKUP.md)."; exit 1; fi
 
       - name: Aplicar pendentes
-        run: |
-          if [ "$AMBIENTE" = "homologacao" ]; then export DATABASE_URL_MIGRACAO="$SEGREDO_HOMOLOGACAO"; else export DATABASE_URL_MIGRACAO="$SEGREDO_PRODUCAO"; fi
-          echo "Ambiente: $AMBIENTE"
-          bash scripts/migrar-banco.sh
+        run: bash scripts/migrar-banco.sh

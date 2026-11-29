@@ -1,5 +1,6 @@
 import { Suspense, lazy, useDeferredValue, useMemo, useState } from 'react'
 import { Toaster } from 'sonner'
+import { BannerHomolog } from '@/components/BannerHomolog'
 import { DiagnosticoErro } from '@/components/DiagnosticoErro'
 import { DrillDialog } from '@/components/DrillDialog'
 import { FilterBar } from '@/components/FilterBar'
@@ -51,6 +52,7 @@ export default function App() {
 
   return (
     <div className={`mx-auto px-5 ${abaAtiva === 'oportunidades' || abaAtiva === 'admin' || abaAtiva === 'licitacoes' ? 'max-w-[1700px]' : 'max-w-295'} pb-14 pt-7 max-sm:px-4 max-sm:pb-10 max-sm:pt-5`}>
+      <BannerHomolog />
       <Header total={m.total} all={allRows?.length ?? 0} updatedAt={data?.updatedAt ?? null} noYear={noYear} />
       <SyncStatus />
 
