@@ -10,8 +10,8 @@ on:
         description: 'Commit/tag a publicar (rollback). Vazio = HEAD da main.'
         required: false
         type: string
-      pular_homologacao:
-        description: 'Pular a homologação (use em rollback urgente). Padrão: passa pela homologação, se ela estiver ligada.'
+      pular_homolog:
+        description: 'Pular a homolog (use em rollback urgente). Padrão: passa pela homolog, se ela estiver ligada.'
         required: false
         default: false
         type: boolean
@@ -92,101 +92,67 @@ jobs:
             if (prev) await github.rest.issues.updateComment({ ...context.repo, comment_id: prev.id, body })
             else await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body })
 
-  # Homologação: a cada merge na main (ou execução manual) migra o banco de homologação (radar_hml), renova os dados fictícios, publica o
-  # MESMO commit em https://homologacao.<projeto>.pages.dev e confere o básico. Só depois disso a produção pode seguir (job abaixo), com a
-  # sua aprovação no environment "production". Passo a passo e como ligar: docs/HOMOLOGACAO.md.
-  homologacao:
-    name: Homologação
+  # Homolog: ambiente de TESTE no Render (link aberto, 10 oportunidades fictícias em memória, sem banco e sem Cloudflare). O Render publica
+  # sozinho a cada commit na main (render.yaml); este job só ESPERA o mesmo commit ficar no ar e confere o básico. Só depois disso a
+  # production pode seguir, com a sua aprovação no environment "production". Passo a passo e como ligar: docs/HOMOLOG.md.
+  homolog:
+    name: Homolog
     needs: ci
-    # Desligada até a configuração terminar: crie a variável de repositório HOMOLOGACAO_ENABLED = true. Enquanto ela não existir, o
-    # pipeline é o de sempre (merge -> produção). `skipped` aqui NÃO bloqueia a produção.
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.HOMOLOGACAO_ENABLED == 'true' && !inputs.pular_homologacao
+    # Desligada até a configuração terminar: crie a variável de repositório HOMOLOG_ENABLED = true (e HOMOLOG_URL). Enquanto ela não
+    # existir, o pipeline é o de sempre (merge -> production). `skipped` aqui NÃO bloqueia a production. Em rollback (ref informado) a
+    # homolog não participa: o Render só publica commits da main.
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.HOMOLOG_ENABLED == 'true' && !inputs.pular_homolog && inputs.ref == ''
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     environment:
-      name: homologacao
-      url: https://homologacao.${{ env.PAGES_PROJECT }}.pages.dev
+      name: homolog
+      url: ${{ vars.HOMOLOG_URL }}
     concurrency:
-      group: deploy-homologacao
+      group: deploy-homolog
       cancel-in-progress: false
     env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      # O banco da homologação tem segredo PRÓPRIO (nunca o da produção): se faltar, o job falha em vez de cair no banco errado.
-      DATABASE_URL_MIGRACAO: ${{ secrets.DATABASE_URL_MIGRACAO_HML }}
+      HOMOLOG_URL: ${{ vars.HOMOLOG_URL }}
+      COMMIT: ${{ github.sha }}
     steps:
-      - name: Exige as credenciais da homologação
+      - name: Exige o endereço da homolog
         run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::error::Configure os secrets CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID."
-            exit 1
-          fi
-          if [ -z "$DATABASE_URL_MIGRACAO" ]; then
-            echo "::error::Configure o secret DATABASE_URL_MIGRACAO_HML (dono do banco radar_hml). Veja docs/HOMOLOGACAO.md."
-            exit 1
-          fi
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ inputs.ref || github.sha }}
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - name: Migrar o banco de homologação (radar_hml)
-        env:
-          BANCO_ESPERADO: radar_hml
-          BOOTSTRAP: 'true'
-        run: bash scripts/migrar-banco.sh
-      - name: Renovar os dados fictícios
-        env:
-          DATABASE_URL_HML: ${{ secrets.DATABASE_URL_MIGRACAO_HML }}
-        run: node scripts/semear-homologacao.mjs
-      - name: Build (o mesmo da produção)
-        run: |
-          VITE_MS_CLIENT_ID="${{ vars.MS_CLIENT_ID }}" VITE_MS_TENANT_ID="${{ vars.MS_TENANT_ID }}" npm run build
-          npm run check:dist
-      - name: Deploy da homologação
-        run: |
-          # Branch "homologacao" = ambiente Preview do Pages (config em [env.preview] do wrangler.toml). O Cloudflare às vezes recusa por
-          # excesso de operações simultâneas ("retry shortly"): tenta de novo antes de falhar.
-          for tentativa in 1 2 3 4; do
-            if npx wrangler pages deploy dist --project-name="$PAGES_PROJECT" --branch=homologacao --commit-hash="$(git rev-parse HEAD)" --commit-dirty=true; then exit 0; fi
-            if [ "$tentativa" = 4 ]; then echo "::error::Deploy da homologação falhou após 4 tentativas."; exit 1; fi
-            espera=$((tentativa * 30))
-            echo "::warning::Deploy falhou (tentativa $tentativa de 4). Nova tentativa em ${espera}s."
-            sleep "$espera"
-          done
-      - name: Smoke test da homologação
-        env:
-          HOMOLOGACAO_URL: https://homologacao.${{ env.PAGES_PROJECT }}.pages.dev
-        run: |
-          # A homologação fica atrás do Cloudflare Access (302 ao login). Se o hostname ainda não foi adicionado ao Access, a API tem de
-          # recusar sem login (401), e NUNCA entregar dados (200) nem estar com a trava de ambiente acionada (503).
-          out=000
-          for i in 1 2 3 4 5 6; do
-            out=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$HOMOLOGACAO_URL/" || true)
-            case "$out" in 200\ *|302\ *) break;; esac
-            echo "tentativa $i: $out"; sleep 10
-          done
-          echo "GET / -> $out"
-          case "$out" in 200\ *|302\ *) ;; *) echo "::error::A homologação não respondeu."; exit 1;; esac
-          api=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$HOMOLOGACAO_URL/api/rows" || true)
-          echo "GET /api/rows sem credencial -> $api"
-          case "$api" in
-            302\ *cloudflareaccess.com*) echo "Protegida pelo Access." ;;
-            401\ *) echo "::warning::O hostname da homologação ainda não está no Access: a API recusa sem login, mas adicione-o (docs/HOMOLOGACAO.md)." ;;
-            503\ *) echo "::error::Trava de ambiente acionada (503): a homologação está apontando para o banco errado ou com o binding de produção."; exit 1 ;;
-            *) echo "::error::API da homologação respondeu de forma inesperada."; exit 1 ;;
+          case "$HOMOLOG_URL" in
+            https://*) ;;
+            *) echo "::error::Configure a variável de repositório HOMOLOG_URL (ex.: https://radar-homolog.onrender.com). Veja docs/HOMOLOG.md."; exit 1 ;;
           esac
+      - name: Espera o Render publicar este commit
+        run: |
+          # O Render builda e sobe a cada push na main (uns minutos; no plano grátis o serviço dorme sem uso e acorda no primeiro acesso).
+          # /healthz informa o commit que está no ar (RENDER_GIT_COMMIT) e só diz ok depois que o banco em memória foi criado.
+          url="${HOMOLOG_URL%/}"
+          for i in $(seq 1 90); do
+            corpo=$(curl -s --max-time 20 "$url/healthz" || true)
+            no_ar=$(printf '%s' "$corpo" | jq -r 'select(.ok == true) | .commit // empty' 2>/dev/null || true)
+            if [ "$no_ar" = "$COMMIT" ]; then echo "Homolog no ar com o commit ${COMMIT:0:7} (tentativa $i)."; exit 0; fi
+            echo "tentativa $i: no ar = ${no_ar:-nada ainda} | esperado = ${COMMIT:0:7}"
+            sleep 20
+          done
+          echo "::error::A homolog não publicou o commit ${COMMIT:0:7} em 30 minutos. Veja o deploy no painel do Render."
+          exit 1
+      - name: Smoke test da homolog
+        run: |
+          url="${HOMOLOG_URL%/}"
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$url/")" = 200
+          me=$(curl -s "$url/api/me")
+          printf '%s' "$me" | jq -e '.admin == true' > /dev/null
+          lista=$(curl -s "$url/api/oportunidades")
+          printf '%s' "$lista" | jq -e '(.rows | length) > 0' > /dev/null
+          headers=$(curl -sI "$url/")
+          echo "$headers" | grep -i '^x-frame-options: DENY'
+          echo "Homolog ok: página, API, usuário de teste e dados de exemplo."
 
   production:
-    name: Deploy produção
-    needs: [ci, homologacao]
-    # A produção só segue se a CI passou e a homologação passou OU está desligada (skipped). Homologação com falha BLOQUEIA a produção.
+    name: Production
+    needs: [ci, homolog]
+    # A production só segue se a CI passou e a homolog passou OU está desligada (skipped). Homolog com falha BLOQUEIA a production.
     if: >-
       always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
-      needs.ci.result == 'success' && (needs.homologacao.result == 'success' || needs.homologacao.result == 'skipped')
+      needs.ci.result == 'success' && (needs.homolog.result == 'success' || needs.homolog.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # Aprovação manual opcional: configure "Required reviewers" no environment "production".
@@ -220,7 +186,7 @@ jobs:
       - run: npm ci
       - name: Migrar o banco de produção
         # Antes era o workflow "Migrar banco" disparado por push na main; agora a migração de produção só roda aqui, depois da
-        # homologação e da aprovação. Se falhar, o site NÃO é publicado (esquema e código andam juntos).
+        # homolog e da aprovação. Se falhar, o site NÃO é publicado (esquema e código andam juntos).
         env:
           DATABASE_URL_MIGRACAO: ${{ secrets.DATABASE_URL_MIGRACAO }}
           BANCO_ESPERADO: radar
