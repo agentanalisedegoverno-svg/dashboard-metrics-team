@@ -11,11 +11,12 @@ beforeAll(async () => {
   db = await criarBanco()
 }, 120_000)
 
-const PAPEIS = ['radar_leitor', 'radar_escritor', 'radar_app', 'radar_planner', 'radar_email', 'radar_monitor'] as const
+const PAPEIS = ['radar_leitor', 'radar_escritor', 'radar_app', 'radar_planner', 'radar_email', 'radar_monitor', 'radar_expurgo'] as const
 const TABELAS = [
   'oportunidades', 'oportunidades_historico', 'opcoes', 'usuarios', 'carga_status', 'linhas_torre', 'codigo_sequencia',
   'planner_marco', 'planner_exportacao', 'planner_auto_estado', 'email_config', 'email_destinatarios', 'email_fila', 'api_clientes', 'api_idempotencia',
   'monitor_licitacoes', 'monitor_licitacoes_coletas', 'monitor_licitacoes_snapshots', 'monitor_licitacoes_eventos', 'monitor_licitacoes_alertas', 'monitor_licitacoes_auditoria',
+  'expurgo_arquivadas_log',
 ] as const
 
 /** Tabelas do monitor de licitações (migração 021): a API do cadastro (radar_app) lê e grava; o painel (radar_leitor) só lê. */
@@ -47,6 +48,8 @@ const TABELA_PERMITIDA: Record<string, Record<string, string[]>> = {
     monitor_licitacoes: ['SELECT', 'UPDATE'], monitor_licitacoes_coletas: ['SELECT', 'INSERT', 'UPDATE'],
     monitor_licitacoes_snapshots: ['SELECT', 'INSERT'], monitor_licitacoes_eventos: ['SELECT', 'INSERT'], monitor_licitacoes_alertas: ['SELECT', 'INSERT'],
   },
+  // Expurgo das arquivadas (migração 030): NENHUM privilégio de tabela. Só executa a função expurgar_arquivadas, que apaga por dentro (SECURITY DEFINER).
+  radar_expurgo: {},
 }
 
 describe('privilégios de tabela por papel (matriz completa)', () => {
@@ -116,6 +119,7 @@ const FUNCAO_PERMITIDA: Record<string, string[] | 'PUBLIC'> = {
   validar_oportunidade: [],
   _lista_ok: [],
   sincronizar_planilha: ['radar_escritor'],
+  expurgar_arquivadas: ['radar_expurgo'],
   torre_da_linha: 'PUBLIC', // só traduz linha -> torre
   _carga_total_permitida: 'PUBLIC', // só levanta erro; sem efeito
 }
