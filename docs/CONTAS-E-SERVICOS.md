@@ -36,6 +36,8 @@ Valores **nunca** ficam no repositório. Apenas os nomes:
 | `DATABASE_URL_PLANNER` | Neon, papel `radar_planner` (4) | integração com o Planner |
 | `DATABASE_URL_MONITOR` | Neon, papel do monitor de licitações (4) | monitor de licitações |
 | `DATABASE_URL_EXPURGO` | Azure, papel `radar_expurgo` (só executa a função de expurgo; sem acesso direto a tabelas) | expurgo das arquivadas ([OPERACAO.md](OPERACAO.md) 4.9) |
+| `DATABASE_URL_MIGRACAO` | Azure, dono do banco de **produção** (`radar`) | migração de produção (pipeline, depois da aprovação) e *Migrar banco* manual |
+| `DATABASE_URL_MIGRACAO_HML` | Azure, dono do banco de **homologação** (`radar_hml`); a URL termina em `/radar_hml` | homologação (migração e carga fictícia) e *Migrar banco* manual com ambiente = homologacao ([HOMOLOGACAO.md](HOMOLOGACAO.md)) |
 | `DATABASE_URL_RESTORE` | Neon, branch `teste-restauracao` (5) | teste mensal de restauração |
 | `SUPABASE_DB_URL` | Supabase (6) | espelho diário |
 | `BACKUP_PASSPHRASE` | Senha de criptografia dos dumps (sem ela o backup não abre; guardar também no cofre) | backup e restauração |
@@ -46,7 +48,7 @@ Valores **nunca** ficam no repositório. Apenas os nomes:
 
 **Cloudflare Pages → Settings → Variables and Secrets** (conta do item 2): connection strings de runtime do banco, `GITHUB_DISPATCH_TOKEN` (aciona e-mail e Planner ao salvar; criado em 27/10/2026), `CONLICITACAO_TOKEN` (pendente) e as variáveis do Access. Lista detalhada em [OPERACAO.md](OPERACAO.md).
 
-**Variáveis (não secretas)** do GitHub: `SUPABASE_URL`, `APP_URL`, `SITE_URL`, `MONITOR_LICITACOES_ENABLED`, `MS_CLIENT_ID`, `MS_TENANT_ID`, `DEMO_MODE` (hoje a lista de variáveis do repositório está vazia; os workflows tratam a ausência).
+**Variáveis (não secretas)** do GitHub: `SUPABASE_URL`, `APP_URL`, `SITE_URL`, `MONITOR_LICITACOES_ENABLED`, `HOMOLOGACAO_ENABLED` (liga a homologação; [HOMOLOGACAO.md](HOMOLOGACAO.md)), `MS_CLIENT_ID`, `MS_TENANT_ID`, `DEMO_MODE` (hoje a lista de variáveis do repositório está vazia; os workflows tratam a ausência).
 
 ## 3. Quem depende de quem
 

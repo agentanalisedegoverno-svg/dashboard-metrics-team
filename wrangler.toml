@@ -19,3 +19,17 @@ CF_ACCESS_AUD = "ef8c10001baa8332266db6f525b1bb2bf7239bc352c01c809682ae60ee22925
 [[hyperdrive]]
 binding = "HYPERDRIVE"
 id = "9e141ecbf9794cb3985536ce49e152b7"
+
+# HOMOLOGAÇÃO = o deploy de "preview" do Pages (branch "homologacao", https://homologacao.radar-prevendas.pages.dev; docs/HOMOLOGACAO.md).
+# ATENÇÃO: no Pages, o que está no topo deste arquivo vale TAMBÉM para o preview, a menos que [env.preview] sobrescreva. `vars` e
+# `hyperdrive` não são herdados e precisam ser redefinidos aqui: o Hyperdrive acima é o de PRODUÇÃO e NÃO pode chegar à homologação
+# (por isso `hyperdrive = []`). O banco da homologação vem dos SEGREDOS do ambiente Preview (DATABASE_URL e DATABASE_URL_APP, banco radar_hml);
+# a API recusa (503) a homologação que apontar para outro banco (functions/_lib/ambiente.ts).
+# Access: o mesmo aplicativo do Access da produção também protege o hostname da homologação (mesmo AUD).
+[env.preview]
+hyperdrive = []
+
+[env.preview.vars]
+AMBIENTE = "homologacao"
+CF_ACCESS_TEAM_DOMAIN = "ctctech-radar.cloudflareaccess.com"
+CF_ACCESS_AUD = "ef8c10001baa8332266db6f525b1bb2bf7239bc352c01c809682ae60ee22925f"
