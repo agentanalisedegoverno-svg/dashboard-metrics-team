@@ -37,7 +37,7 @@ for f in $(ls db/migrations/*.sql | sort); do
   [ "$LISTAR" = "true" ] && continue
   sed 's/;;/;/g' "$f" > "$TMP/$nome"
   psqlx --single-transaction -q -f "$TMP/$nome" >/dev/null
-  psqlx -q -v nome="$nome" -c "insert into schema_migracoes (arquivo, origem) values (:'nome', 'onprem')" >/dev/null
+  psqlx -q -c "insert into schema_migracoes (arquivo, origem) values ('$nome', 'onprem')" >/dev/null
   echo "Aplicada: $nome"
 done
 echo "Migrações pendentes: $pendentes"
