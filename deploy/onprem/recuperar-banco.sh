@@ -38,7 +38,7 @@ SQL
 echo "2/3 Criando arquivos protegidos..."
 getent group radar >/dev/null || groupadd --system radar
 getent group radar-deploy >/dev/null || groupadd --system radar-deploy
-id radar-deploy >/dev/null 2>&1 || useradd --system --home-dir /nonexistent --shell /usr/sbin/nologin --no-create-home --groups radar-deploy radar-deploy
+id radar-deploy >/dev/null 2>&1 || useradd --system --home-dir /nonexistent --shell /usr/sbin/nologin --no-create-home --gid radar-deploy radar-deploy
 install -d -m 0755 -o root -g root /etc/radar
 base='postgresql://%s:%s@127.0.0.1:5432/radar'
 u() { printf "$base" "$1" "$2"; }
