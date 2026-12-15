@@ -21,12 +21,12 @@ sudo --preserve-env=PW_OWNER,PW_LEITOR,PW_APP,PW_EMAIL,PW_EXPURGO,PW_MONITOR -u 
 \getenv pw_email PW_EMAIL
 \getenv pw_expurgo PW_EXPURGO
 \getenv pw_monitor PW_MONITOR
-DO $ BEGIN
+DO $recovery$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'radar_app') THEN CREATE ROLE radar_app; END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'radar_email') THEN CREATE ROLE radar_email; END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'radar_expurgo') THEN CREATE ROLE radar_expurgo; END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'radar_monitor') THEN CREATE ROLE radar_monitor; END IF;
-END $;
+END $recovery$;
 alter role radar_owner login createrole password :'pw_owner';
 alter role radar_leitor login noinherit bypassrls password :'pw_leitor';
 alter role radar_app login bypassrls password :'pw_app';
