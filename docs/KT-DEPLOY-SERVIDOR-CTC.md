@@ -176,3 +176,35 @@ O disco disponível é menor que os 80 GB previstos no dimensionamento original 
 - Não habilitar e-mails ou expurgo durante a replicação paralela.
 - Toda correção de código deve ter commit, motivo, teste e PR registrados.
 - Toda alteração no servidor deve ser registrada neste documento com data, comando resumido, resultado e responsável.
+
+
+## 8. Registro da conclusão do banco — 15/12/2026
+
+O bootstrap parcial foi recuperado sem recriar ou apagar o banco.
+
+Resultado observado no servidor:
+
+- `recuperar-banco.sh`: concluído em 3/3 etapas;
+- credenciais dos papéis locais redefinidas;
+- arquivos protegidos criados em `/etc/radar`;
+- `migrar-local.sh`: concluído sem erro;
+- banco confirmado: `radar`;
+- migrações aplicadas: 29 arquivos existentes, de `001` até `030`;
+- `012` não aparece como arquivo de migração no diretório versionado;
+- nenhuma migração pendente ao final da execução.
+
+### 8.1 Incidentes e correções adicionais
+
+- **PR #191 / merge `d380a0691204a43305833a9bf9b28f0e53a167fa`**
+  - adicionou recuperação para banco já criado sem `/etc/radar/deploy.env`.
+
+- **PR #192 / merge `1022a3fadbac2b2bcf6129cd5ffe0248d3027a7c`**
+  - passou a criar papéis de tarefas ausentes durante a recuperação.
+
+- **PR #193 / merge `e24028464f2a91195e77a3083597e269a61683b4`**
+  - corrigiu o delimitador PostgreSQL do bloco `DO` usado na recuperação.
+
+- **PR #194 / merge `8b56149385fecbd2cd533400f7a091dce4b026ab`**
+  - corrigiu a criação do usuário `radar-deploy` quando o grupo já existia.
+
+O próximo marco é configurar a aplicação Node, os arquivos de ambiente, o nginx, o Entra ID e as unidades systemd.
