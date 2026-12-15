@@ -1,0 +1,90 @@
+name: Pacote on-prem
+
+# Gera o pacote do servidor da empresa e o publica como release "onprem-<n>-<commit>". O servidor NÃO recebe nada daqui: ele consulta as
+# releases (de saída, por HTTPS) e instala sozinho a mais nova (deploy/onprem/puxar.sh). Depois do pacote publicado, o GitHub não tem como
+# entrar na rede da empresa, e isso é de propósito.
+#
+# MANUAL e só a partir da main. Duas travas antes de publicar:
+#  1) o commit precisa ter passado no CI ("CI / CI ok") na main;
+#  2) o job usa o environment "onprem": configure em Settings > Environments > onprem > Required reviewers. A aprovação dessa etapa é a
+#     que libera a versão para o servidor.
+# NÃO mexe no Pipeline da Cloudflare (produção atual) nem no banco da nuvem. Ver docs/ONPREM.md.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Commit da main a empacotar (vazio = HEAD da main)'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pacote-onprem
+  cancel-in-progress: false
+
+jobs:
+  empacotar:
+    if: github.ref == 'refs/heads/main'
+    name: Empacotar e publicar a release
+    runs-on: ubuntu-latest
+    environment: onprem
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || 'main' }}
+          fetch-depth: 0
+
+      - name: Conferir o commit (está na main e passou no CI)
+        id: commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha="$(git rev-parse HEAD)"
+          if ! git merge-base --is-ancestor "$sha" origin/main; then
+            echo "::error::O commit $sha não está na história da main."; exit 1
+          fi
+          ok="$(gh api "repos/${{ github.repository }}/commits/$sha/check-runs?per_page=100" \
+            --jq '[.check_runs[] | select(.name=="CI / CI ok" and .conclusion=="success")] | length')"
+          if [ "$ok" -lt 1 ]; then
+            echo "::error::O commit $sha não tem 'CI / CI ok' com sucesso. Espere o CI da main terminar ou escolha outro commit."; exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "versao=onprem-${{ github.run_number }}-${sha:0:7}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Instalar dependências
+        run: npm ci --ignore-scripts
+      - name: Build do front e do servidor
+        run: |
+          npm run build
+          npm run build:onprem
+      - name: Empacotar
+        run: node servidor/empacotar.mjs "${{ steps.commit.outputs.versao }}"
+
+      - name: Atestar a origem do pacote (build provenance)
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: servidor/pacote/radar-${{ steps.commit.outputs.versao }}.tar.gz
+
+      - name: Publicar a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSAO: ${{ steps.commit.outputs.versao }}
+          SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          gh release create "$VERSAO" \
+            "servidor/pacote/radar-$VERSAO.tar.gz" "servidor/pacote/radar-$VERSAO.tar.gz.sha256" \
+            --target "$SHA" --latest=false \
+            --title "Servidor da empresa $VERSAO" \
+            --notes "Pacote do servidor on-prem, commit $SHA. Instalado automaticamente pelo servidor (puxar.sh) depois da aprovação do environment onprem. Para reverter: deploy/onprem/reverter.sh."
+          echo "### Release $VERSAO publicada" >> "$GITHUB_STEP_SUMMARY"

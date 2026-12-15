@@ -1,0 +1,10 @@
+[Unit]
+Description=Radar: agenda de expurgo de oportunidades arquivadas (a função do banco só age a cada 10 dias)
+
+[Timer]
+OnCalendar=*-*-* 03:17:00
+RandomizedDelaySec=15
+Persistent=true
+
+[Install]
+WantedBy=timers.target

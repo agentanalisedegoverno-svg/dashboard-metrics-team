@@ -1,0 +1,276 @@
+/**
+ * Servidor do Radar no servidor da empresa (on-prem). Serve o front (dist/) e roda, no mesmo processo, o código REAL das rotas
+ * (functions/api e os proxies /pncp, /comprasgov e /conlicitacao), sobre o Postgres local, com login Microsoft (Entra ID).
+ *
+ * Fica atrás do nginx (TLS) e só escuta em 127.0.0.1. O pacote é montado por servidor/construir.mjs (troca functions/_lib/banco.ts e
+ * access.ts pelos de servidor/, só neste pacote). Operação: docs/ONPREM.md.
+ *
+ * Segurança em resumo: nenhuma rota responde sem sessão válida (cookie assinado); o cabeçalho `cf-access-jwt-assertion` enviado pelo
+ * cliente é sempre descartado; o endereço público vem da configuração, não do cabeçalho Host; escritas seguem exigindo o cabeçalho
+ * x-radar-csrf e a origem do próprio site (já feito nas rotas).
+ */
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
+import { existsSync, readFileSync, statSync } from 'node:fs'
+import { extname, join, normalize, resolve, sep } from 'node:path'
+import { criarRoteador, type ArquivoDeRota, type Modulo } from '../homolog/roteador.ts'
+import { concluirLogin, ErroLogin, iniciarLogin, type ConfigEntra } from './entra.ts'
+import { assinar, lerCookie, montarCookie, verificar, SEGREDO_MINIMO, type Sessao } from './sessao.ts'
+import { conectar, encerrarConexoes } from './banco.ts'
+
+export type Configuracao = {
+  rotasApi: ArquivoDeRota[]
+  middlewareApi: Modulo | null
+  rotasFontes: ArquivoDeRota[]
+}
+
+export type Ambiente = Record<string, string | undefined>
+
+const COOKIE_SESSAO = 'radar_sessao'
+const COOKIE_LOGIN = 'radar_login'
+
+const TIPOS: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png',
+  '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.woff': 'font/woff', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8',
+  '.webmanifest': 'application/manifest+json', '.map': 'application/json; charset=utf-8',
+}
+
+export type ConfigServidor = {
+  porta: number
+  raiz: string
+  urlPublica: URL
+  sessaoHoras: number
+  segredo: string
+  entra: ConfigEntra
+  /** O que as rotas enxergam como "variáveis do Cloudflare". */
+  envRotas: Record<string, unknown>
+}
+
+/** Lê e valida a configuração. Falha fechada: faltou algo, o serviço nem sobe (melhor do que subir aberto). */
+export function lerConfiguracao(e: Ambiente): ConfigServidor {
+  const faltam = ['URL_PUBLICA', 'SESSAO_SEGREDO', 'ENTRA_TENANT_ID', 'ENTRA_CLIENT_ID', 'ENTRA_CLIENT_SECRET', 'ENTRA_DOMINIOS', 'DATABASE_URL'].filter((k) => !e[k]?.trim())
+  if (faltam.length) throw new Error(`Configuração incompleta. Faltam: ${faltam.join(', ')}.`)
+  const urlPublica = new URL(e.URL_PUBLICA as string)
+  if (urlPublica.protocol !== 'https:') throw new Error('URL_PUBLICA precisa ser https (o login da Microsoft e o cookie seguro exigem).')
+  const segredo = e.SESSAO_SEGREDO as string
+  if (segredo.length < SEGREDO_MINIMO) throw new Error(`SESSAO_SEGREDO precisa ter pelo menos ${SEGREDO_MINIMO} caracteres.`)
+  const dominios = (e.ENTRA_DOMINIOS as string).split(',').map((d) => d.trim().toLowerCase()).filter(Boolean)
+  if (!dominios.length) throw new Error('ENTRA_DOMINIOS está vazio.')
+  const horas = Number(e.SESSAO_HORAS ?? 8)
+  return {
+    porta: Number(e.PORT ?? 3000),
+    raiz: resolve(e.RADAR_RAIZ ?? process.cwd()),
+    urlPublica,
+    sessaoHoras: Number.isFinite(horas) && horas > 0 && horas <= 24 ? horas : 8,
+    segredo,
+    entra: {
+      tenantId: e.ENTRA_TENANT_ID as string,
+      clientId: e.ENTRA_CLIENT_ID as string,
+      clientSecret: e.ENTRA_CLIENT_SECRET as string,
+      redirectUri: `${urlPublica.origin}/auth/callback`,
+      dominios,
+    },
+    envRotas: {
+      DATABASE_URL: e.DATABASE_URL,
+      DATABASE_URL_APP: e.DATABASE_URL_APP,
+      CONLICITACAO_TOKEN: e.CONLICITACAO_TOKEN,
+      EXPURGO_DIAS: e.EXPURGO_DIAS,
+      EXPURGO_INTERVALO_DIAS: e.EXPURGO_INTERVALO_DIAS,
+      EXPURGO_REAL: e.EXPURGO_REAL,
+      // As rotas exigem estes dois para considerar a autenticação "configurada". A verificação real é a de servidor/acesso-entra.ts.
+      CF_ACCESS_TEAM_DOMAIN: 'entra-id',
+      CF_ACCESS_AUD: 'radar-onprem',
+      // Nunca vem da configuração: o acesso aberto não existe neste servidor.
+      ACESSO_PUBLICO: undefined,
+      // O e-mail e o Planner são enviados por tarefas agendadas locais, não por disparo do GitHub.
+      GITHUB_DISPATCH_TOKEN: undefined,
+    },
+  }
+}
+
+/** Cabeçalhos de segurança do site (bloco `/*` do _headers do pacote). */
+function cabecalhosDoSite(raiz: string): Record<string, string> {
+  const arquivo = join(raiz, '_headers')
+  if (!existsSync(arquivo)) return { 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'strict-transport-security': 'max-age=31536000' }
+  const out: Record<string, string> = {}
+  let noBloco = false
+  for (const linha of readFileSync(arquivo, 'utf8').split(/\r?\n/)) {
+    if (/^\S/.test(linha)) noBloco = linha.trim() === '/*'
+    else if (noBloco && linha.includes(':')) {
+      const i = linha.indexOf(':')
+      out[linha.slice(0, i).trim().toLowerCase()] = linha.slice(i + 1).trim()
+    }
+  }
+  return out
+}
+
+async function lerCorpo(req: IncomingMessage, limite = 2_000_000): Promise<Buffer | undefined> {
+  if (req.method === 'GET' || req.method === 'HEAD') return undefined
+  const partes: Buffer[] = []
+  let total = 0
+  for await (const p of req) {
+    total += (p as Buffer).length
+    if (total > limite) throw new Error('corpo grande demais')
+    partes.push(p as Buffer)
+  }
+  return Buffer.concat(partes)
+}
+
+function cabecalhosDe(req: IncomingMessage): Headers {
+  const h = new Headers()
+  for (const [k, v] of Object.entries(req.headers)) if (v !== undefined) h.set(k, Array.isArray(v) ? v.join(', ') : v)
+  return h
+}
+
+async function enviar(res: ServerResponse, resposta: Response, extra: Record<string, string | string[]> = {}) {
+  const cabecalhos: Record<string, string | string[]> = { ...extra }
+  resposta.headers.forEach((v, k) => { cabecalhos[k] = v })
+  res.writeHead(resposta.status, cabecalhos)
+  res.end(Buffer.from(await resposta.arrayBuffer()))
+}
+
+const json = (status: number, corpo: unknown) =>
+  new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'private, no-store' } })
+
+const pagina = (status: number, titulo: string, texto: string) =>
+  new Response(
+    `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${titulo}</title>` +
+    `<body style="font-family:system-ui,sans-serif;max-width:32rem;margin:6rem auto;padding:0 1rem"><h1 style="font-size:1.3rem">${titulo}</h1><p>${texto}</p><p><a href="/">Voltar ao Radar</a></p></body></html>`,
+    { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } },
+  )
+
+const redirecionar = (para: string, cookies: string[] = []) =>
+  new Response(null, { status: 302, headers: [['location', para], ['cache-control', 'no-store'], ...cookies.map((c): [string, string] => ['set-cookie', c])] })
+
+export function iniciar(cfg: Configuracao, c: ConfigServidor) {
+  const raiz = join(c.raiz, 'dist')
+  const rotearApi = criarRoteador(cfg.rotasApi, cfg.middlewareApi)
+  const rotearFontes = criarRoteador(cfg.rotasFontes, null)
+  const seguranca = cabecalhosDoSite(raiz)
+  const versao = existsSync(join(c.raiz, 'VERSAO')) ? readFileSync(join(c.raiz, 'VERSAO'), 'utf8').trim() : 'desenvolvimento'
+  const cookieSessaoSegundos = Math.round(c.sessaoHoras * 3600)
+
+  const arquivoEstatico = (caminho: string): string | null => {
+    const alvo = normalize(join(raiz, caminho))
+    if (alvo !== raiz && !alvo.startsWith(raiz + sep)) return null
+    if (existsSync(alvo) && statSync(alvo).isFile()) return alvo
+    return extname(alvo) === '' ? join(raiz, 'index.html') : null
+  }
+
+  const bancoOk = async (): Promise<boolean> => {
+    try {
+      const sql = conectar(String(c.envRotas.DATABASE_URL))
+      await Promise.race([sql`select 1`, new Promise((_, rej) => setTimeout(() => rej(new Error('tempo')), 3000))])
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  const servidor = createServer(async (req, res) => {
+    const inicio = Date.now()
+    let rotuloLog = ''
+    try {
+      // O nginx está na mesma máquina e é o único que chega aqui; o endereço público vem da configuração.
+      const url = new URL(req.url ?? '/', c.urlPublica.origin)
+      const caminho = url.pathname
+      rotuloLog = `${req.method} ${caminho.split('/').slice(0, 3).join('/')}`
+
+      // Saúde: sem login, sem dados. O deploy confere versão e banco por aqui.
+      if (caminho === '/healthz') {
+        const banco = await bancoOk()
+        return await enviar(res, json(banco ? 200 : 503, { ok: banco, banco, ambiente: 'onprem', versao }))
+      }
+
+      // Login Microsoft
+      if (caminho === '/auth/login') {
+        const { url: destino, cookie } = await iniciarLogin(c.entra, url.searchParams.get('destino'), c.segredo)
+        return await enviar(res, redirecionar(destino, [montarCookie(COOKIE_LOGIN, cookie, { maxAge: 600, caminho: '/auth' })]))
+      }
+      if (caminho === '/auth/callback') {
+        const apagarLogin = montarCookie(COOKIE_LOGIN, '', { maxAge: 0, caminho: '/auth' })
+        try {
+          const { email, destino } = await concluirLogin(c.entra, url.searchParams, lerCookie(req.headers.cookie, COOKIE_LOGIN), c.segredo)
+          const sessao = await assinar<Sessao>({ email, exp: Math.floor(Date.now() / 1000) + cookieSessaoSegundos }, c.segredo)
+          console.log(JSON.stringify({ evt: 'login', ok: true }))
+          return await enviar(res, redirecionar(destino, [montarCookie(COOKIE_SESSAO, sessao, { maxAge: cookieSessaoSegundos }), apagarLogin]))
+        } catch (e) {
+          const msg = e instanceof ErroLogin ? e.message : 'Não foi possível concluir o login.'
+          console.log(JSON.stringify({ evt: 'login', ok: false, motivo: e instanceof ErroLogin ? 'recusado' : 'erro' }))
+          const r = pagina(403, 'Acesso não concluído', msg)
+          r.headers.append('set-cookie', apagarLogin)
+          return await enviar(res, r, seguranca)
+        }
+      }
+      if (caminho === '/auth/logout') {
+        const saida = `https://login.microsoftonline.com/${c.entra.tenantId}/oauth2/v2.0/logout?post_logout_redirect_uri=${encodeURIComponent(c.urlPublica.origin + '/')}`
+        return await enviar(res, redirecionar(saida, [montarCookie(COOKIE_SESSAO, '', { maxAge: 0 })]))
+      }
+
+      // Daqui para a frente tudo exige sessão válida.
+      const tokenSessao = lerCookie(req.headers.cookie, COOKIE_SESSAO)
+      const sessao = await verificar<Sessao>(tokenSessao, c.segredo)
+      const ehApi = caminho === '/api' || caminho.startsWith('/api/')
+      const ehFonte = caminho === '/conlicitacao' || caminho.startsWith('/pncp/') || caminho.startsWith('/comprasgov/')
+      if (!sessao) {
+        if (ehApi || ehFonte) return await enviar(res, json(401, { error: 'Não autorizado.' }))
+        if (req.method !== 'GET' && req.method !== 'HEAD') return await enviar(res, json(401, { error: 'Não autorizado.' }))
+        return await enviar(res, redirecionar(`/auth/login?destino=${encodeURIComponent(caminho + url.search)}`))
+      }
+
+      if (ehApi || ehFonte) {
+        const cabecalhos = cabecalhosDe(req)
+        cabecalhos.delete('cookie')
+        cabecalhos.delete('cf-access-jwt-assertion') // nunca confiar no que o cliente mandou
+        cabecalhos.set('cf-access-jwt-assertion', tokenSessao as string)
+        const corpo = await lerCorpo(req)
+        const pedido = new Request(url, { method: req.method, headers: cabecalhos, body: corpo ? new Uint8Array(corpo) : undefined })
+        const pendentes: Promise<unknown>[] = []
+        const espera = (p: Promise<unknown>) => { pendentes.push(p.catch(() => undefined)) }
+        const resposta = ehApi
+          ? await rotearApi(caminho.replace(/^\/api\/?/, ''), pedido, c.envRotas, espera)
+          : await rotearFontes(caminho.replace(/^\//, ''), pedido, c.envRotas, espera)
+        await enviar(res, resposta)
+        void Promise.allSettled(pendentes)
+        return
+      }
+
+      if (req.method !== 'GET' && req.method !== 'HEAD') return await enviar(res, json(405, { error: 'Método não permitido.' }))
+      let relativo: string
+      try { relativo = decodeURIComponent(caminho) } catch { return await enviar(res, json(400, { error: 'Endereço inválido.' })) }
+      const arquivo = arquivoEstatico(relativo)
+      if (!arquivo) return await enviar(res, new Response('Não encontrado', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } }), seguranca)
+      res.writeHead(200, {
+        ...seguranca,
+        'content-type': TIPOS[extname(arquivo)] ?? 'application/octet-stream',
+        // /assets tem hash no nome (imutável); o resto revalida, para ninguém ficar preso numa versão antiga depois de um deploy.
+        'cache-control': caminho.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
+      })
+      res.end(req.method === 'HEAD' ? undefined : readFileSync(arquivo))
+    } catch (e) {
+      console.error(JSON.stringify({ evt: 'erro', rota: rotuloLog, erro: e instanceof Error ? e.message : 'desconhecido' }))
+      if (!res.headersSent) res.writeHead(500, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ error: 'Erro interno.' }))
+    } finally {
+      const ms = Date.now() - inicio
+      if (ms > 2000) console.warn(JSON.stringify({ evt: 'lento', rota: rotuloLog, ms }))
+    }
+  })
+
+  // Timeouts contra conexões penduradas (o nginx já limita, mas o processo também se protege).
+  servidor.headersTimeout = 15_000
+  servidor.requestTimeout = 60_000
+  servidor.keepAliveTimeout = 65_000
+
+  servidor.listen(c.porta, '127.0.0.1', () => console.log(JSON.stringify({ evt: 'radar-no-ar', porta: c.porta, versao })))
+
+  const desligar = async (sinal: string) => {
+    console.log(JSON.stringify({ evt: 'desligando', sinal }))
+    servidor.close()
+    await encerrarConexoes()
+    process.exit(0)
+  }
+  process.once('SIGTERM', () => void desligar('SIGTERM'))
+  process.once('SIGINT', () => void desligar('SIGINT'))
+  return servidor
+}

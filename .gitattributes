@@ -7,3 +7,6 @@
 *.sh text eol=lf
 *.yml text eol=lf
 *.md text eol=lf
+
+# Scripts, unidades do systemd e nginx do servidor próprio: sempre LF (rodam em Linux)
+deploy/onprem/** text eol=lf

@@ -1,0 +1,19 @@
+[Unit]
+Description=Radar: monitor de licitações (PNCP)
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=radar
+Group=radar
+WorkingDirectory=/opt/radar/current
+EnvironmentFile=/etc/radar/tarefas.env
+# Só roda no modo "producao" (na fase paralela isto enviaria e-mails duplicados ou apagaria dados).
+ExecCondition=/usr/bin/grep -qx producao /etc/radar/modo
+ExecStart=/usr/bin/node /opt/radar/current/app/tarefas/monitor-licitacoes.mjs
+TimeoutStartSec=600
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+CapabilityBoundingSet=

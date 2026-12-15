@@ -1,0 +1,11 @@
+[Unit]
+Description=Radar: buscar e instalar a versão aprovada (deploy por puxada)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=radar-deploy
+Group=radar-deploy
+ExecStart=/opt/radar/bin/puxar.sh
+TimeoutStartSec=900
