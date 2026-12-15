@@ -17,8 +17,10 @@ versao_node="$(node -p 'process.versions.node.split(".")[0]')"
 [ "$versao_node" -ge 22 ] || { echo "Node $versao_node encontrado; o Radar exige Node 22 ou mais novo." >&2; exit 3; }
 command -v nginx >/dev/null || echo "AVISO: nginx não encontrado. O TLS precisa de um proxy reverso (ver docs/ONPREM.md)."
 
-id radar >/dev/null 2>&1 || useradd --system --home-dir /nonexistent --shell /usr/sbin/nologin radar
-id radar-deploy >/dev/null 2>&1 || useradd --system --home-dir /opt/radar --shell /usr/sbin/nologin radar-deploy
+getent group radar >/dev/null || groupadd --system radar
+getent group radar-deploy >/dev/null || groupadd --system radar-deploy
+id radar >/dev/null 2>&1 || useradd --system --home-dir /nonexistent --shell /usr/sbin/nologin --gid radar radar
+id radar-deploy >/dev/null 2>&1 || useradd --system --home-dir /opt/radar --shell /usr/sbin/nologin --gid radar-deploy radar-deploy
 
 install -d -m 0755 -o root -g root /opt/radar /opt/radar/bin
 install -d -m 0755 -o radar-deploy -g radar-deploy /opt/radar/releases
