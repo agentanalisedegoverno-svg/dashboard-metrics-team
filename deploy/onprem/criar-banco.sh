@@ -22,7 +22,7 @@ PW_OWNER="$(gerar)"; PW_LEITOR="$(gerar)"; PW_APP="$(gerar)"; PW_EMAIL="$(gerar)
 
 echo "1/5 Papéis e banco..."
 # \getenv lê a senha do ambiente do psql (não aparece na lista de processos).
-"${PG[@]}" <<'SQL'
+sudo --preserve-env=PW_OWNER,PW_LEITOR -u postgres psql -v ON_ERROR_STOP=1 -q <<'SQL'
 \getenv pw_owner PW_OWNER
 \getenv pw_leitor PW_LEITOR
 create role radar_owner login createrole password :'pw_owner';
