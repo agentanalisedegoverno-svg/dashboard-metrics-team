@@ -32,9 +32,12 @@ function parseArrayTexto(entrada) {
 const serializarArrayTexto = (x) =>
   Array.isArray(x) ? `{${x.map((v) => (v === null ? 'NULL' : `"${String(v).replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`)).join(',')}}` : String(x)
 
+// TLS: "require" (padrão, banco na nuvem) ou DATABASE_SSL=disable (servidor próprio, banco na mesma máquina; docs/ONPREM.md).
+const ssl = () => ((process.env.DATABASE_SSL ?? 'require').toLowerCase() === 'disable' ? false : 'require')
+
 export function conectar(url) {
   return postgres(url, {
-    max: 1, ssl: 'require', prepare: false, fetch_types: false, idle_timeout: 5, connect_timeout: 15,
+    max: 1, ssl: ssl(), prepare: false, fetch_types: false, idle_timeout: 5, connect_timeout: 15,
     types: {
       json: { to: 114, from: [114, 3802], serialize: serializarJson, parse: (x) => JSON.parse(x) },
       textArray: { to: 1009, from: [1009, 1015], serialize: serializarArrayTexto, parse: parseArrayTexto },

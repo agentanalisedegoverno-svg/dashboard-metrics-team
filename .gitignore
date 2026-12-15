@@ -47,4 +47,8 @@ tmp-*.test.ts
 # Ambiente de homolog: pacote gerado e lista de rotas gerada
 homolog/dist/
 homolog/.gerado/
+# Servidor próprio (on-prem): pacote gerado, lista de rotas gerada e tarball de deploy
+servidor/dist/
+servidor/.gerado/
+servidor/pacote/
 !.env.homolog

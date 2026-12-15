@@ -26,6 +26,8 @@
     "check:dist": "node scripts/check-dist.mjs",
     "deploy": "wrangler pages deploy dist --project-name=radar-prevendas",
     "build:demo": "tsc -b && vite build --mode demo",
+    "build:onprem": "node servidor/construir.mjs",
+    "empacotar:onprem": "node servidor/empacotar.mjs",
     "build:homolog": "vite build --mode homolog && node homolog/construir.mjs && node --liftoff-only homolog/dist/servidor.mjs --gerar-base",
     "start:homolog": "node --liftoff-only --max-old-space-size=160 homolog/dist/servidor.mjs"
   },

@@ -1,0 +1,13 @@
+[Unit]
+Description=Radar: copiar os dados do Azure para o banco local (SÓ no modo paralelo)
+After=postgresql.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=postgres
+# Pula (sem falha) fora do modo "paralelo": depois da virada isto nunca pode rodar.
+ExecCondition=/usr/bin/grep -qx paralelo /etc/radar/modo
+ExecStart=/usr/local/sbin/radar-replicar
+TimeoutStartSec=3600
+Nice=10
