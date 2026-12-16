@@ -208,3 +208,106 @@ Resultado observado no servidor:
   - corrigiu a criação do usuário `radar-deploy` quando o grupo já existia.
 
 O próximo marco é configurar a aplicação Node, os arquivos de ambiente, o nginx, o Entra ID e as unidades systemd.
+
+## 9. Estado atualizado — 16/12/2026
+
+### Concluído
+
+- Servidor acessível por SSH via VPN:
+  - hostname: `srv-radar-prevendas`;
+  - Ubuntu 24.04.5 LTS;
+  - IP interno `10.10.101.172`.
+- Node.js 22.24.0, npm 10.9.9, nginx, jq, curl e git instalados.
+- PostgreSQL 17.12 ativo e escutando somente em `127.0.0.1:5432`.
+- Banco local `radar` criado.
+- 29 migrações existentes aplicadas, da `001` à `030`; não existe arquivo `012`.
+- Usuários e papéis locais criados/recuperados.
+- Arquivos protegidos em `/etc/radar` criados.
+- Instalador on-prem concluído.
+- Timers systemd ativos:
+  - `radar-puxar.timer`;
+  - `radar-backup.timer`;
+  - `radar-replicar.timer`.
+- Modo atual: `paralelo`.
+- Deploy por puxada validado: o servidor consultou o GitHub e encerrou normalmente quando ainda não havia release.
+- Workflow independente do pacote on-prem corrigido para não depender do Pipeline de produção.
+- Release publicada com sucesso: `onprem-4-5ef4af8`.
+- O workflow do pacote passou por validação, build, empacotamento, atestação e publicação.
+
+### Ainda não feito
+
+- A release ainda não foi confirmada no servidor como instalada.
+- A aplicação Node ainda não foi validada em `/healthz`.
+- `URL_PUBLICA`, Entra ID, SMTP, hostname e certificado interno ainda não foram configurados.
+- Nenhuma role ou connection string de Azure/Neon foi configurada para replicação.
+- Nenhum firewall de banco foi alterado.
+- Nenhum dado foi replicado.
+- Nenhum acesso de usuário foi disponibilizado.
+- A produção Cloudflare e o banco Azure não foram alterados.
+
+### Incidentes de código registrados
+
+- PRs #188 e #189 corrigiram o bootstrap e o registro de migrações.
+- PRs #191 a #194 corrigiram a recuperação de bootstrap parcial, papéis ausentes, quoting PostgreSQL e grupos de sistema.
+- PR #196 corrigiu o instalador para grupos já existentes.
+- PR #197 removeu a dependência do Pipeline de produção para empacotar on-prem.
+- PR #198 corrigiu a instalação de dependências no workflow do pacote devido ao lockfile desatualizado.
+
+## 10. Próximos passos ordenados
+
+1. **Publicar/confirmar a release no servidor**
+   - aguardar o `radar-puxar.timer`;
+   - conferir `journalctl -u radar-puxar.service`;
+   - confirmar a versão instalada e o resultado de `curl http://127.0.0.1:3000/healthz`.
+
+2. **Definir o acesso interno**
+   - adotar `radar.intra.ctctech.com.br`;
+   - criar DNS interno para `10.10.101.172`;
+   - obter certificado TLS da CA interna;
+   - restringir a porta 443 à VPN/intranet;
+   - configurar nginx e `URL_PUBLICA`.
+
+3. **Configurar Entra ID**
+   - registrar o aplicativo como tenant único;
+   - cadastrar `https://radar.intra.ctctech.com.br/auth/callback`;
+   - obter Tenant ID, Client ID e segredo;
+   - inserir o segredo diretamente no servidor;
+   - validar login e bloqueio de convidados/domínios não permitidos.
+
+4. **Preparar a origem de dados**
+   - confirmar se a origem é Azure ou Neon;
+   - não usar credencial compartilhada no chat;
+   - criar uma role temporária somente leitura para replicação;
+   - liberar apenas o IP de saída necessário no firewall;
+   - inserir a connection string diretamente em `/etc/radar/replica.env`;
+   - testar conexão sem executar escrita ou exclusão.
+
+5. **Executar o modo paralelo**
+   - rodar a primeira replicação manual;
+   - comparar contagens e amostras;
+   - manter e-mails, expurgo e monitor desligados;
+   - testar login e navegação com usuários autorizados;
+   - registrar evidências no KT.
+
+6. **Configurar backup**
+   - executar um backup local manual;
+   - confirmar arquivos em `/var/backups/radar`;
+   - confirmar inclusão dessa pasta no Veeam;
+   - executar teste de restauração.
+
+7. **Disponibilizar para usuários da intranet**
+   - validar acesso pela VPN;
+   - validar HTTPS e certificado confiável;
+   - validar Entra ID;
+   - entregar o endereço interno aos usuários;
+   - manter o modo `paralelo` até aprovação formal.
+
+8. **Virada**
+   - somente após homologação, backup e aprovação da gestão;
+   - executar cópia final;
+   - bloquear replicação;
+   - mudar para produção com confirmação explícita;
+   - habilitar e-mails e expurgo;
+   - manter plano de rollback.
+
+> Nenhuma credencial, senha, token ou connection string deve ser adicionada ao repositório ou enviada pelo chat.
