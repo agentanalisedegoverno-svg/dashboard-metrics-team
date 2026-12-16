@@ -14,6 +14,7 @@
 - [ ] **[I]** avisado da janela e da nova URL (item 5). Combinar que a solução **pare de enviar** durante a janela.
 - [ ] Janela combinada e comunicada (modelo de aviso em [ONPREM.md](ONPREM.md) §6.2). Duração prevista: 20 a 30 min.
 - [ ] Credencial do admin do Azure para o dump. Quem digita é você; não passa por chat.
+- [ ] **Senha de app do Gmail** gerada para a conta que envia os e-mails (item 3.1). Planner fica fora desta versão.
 
 ## 1. Congelar o sistema antigo [C] [I]
 
@@ -87,6 +88,50 @@ shred -u /tmp/azure-dados.dump /tmp/restaurar-dump.sh
 
 Procedimento completo: [MANUAL-USUARIOS-E-SENHAS.md](MANUAL-USUARIOS-E-SENHAS.md).
 
+## 3.1 E-mails pelo Gmail [S]
+
+Decisão de 16/12/2026: continuar usando o **SMTP do Google** (`smtp.gmail.com:465`), o mesmo que o Radar usa hoje pelo GitHub. O servidor já alcança as portas 465 e 587 do Google. **Planner está fora desta versão.** Faça isto **antes** do item 4: ao virar para `producao`, o timer `radar-emails.timer` (a cada 5 minutos) começa a enviar de verdade.
+
+**1. Conta e senha de app [Google]**
+- A conta que envia hoje é a do secret `SMTP_USER` (GitHub → Settings → Secrets and variables → Actions; o nome do secret aparece, o valor não). Se não souber qual é, use uma conta de serviço da CTC no Google Workspace.
+- Em *Conta Google → Segurança → Verificação em duas etapas → Senhas de app*, gere uma **senha de app nova** (16 caracteres). A antiga do GitHub pode ser revogada **depois** que o servidor estiver enviando.
+- Essa senha é sua: **não passa por chat**.
+
+**2. Preencher no servidor [S]**
+```bash
+sudoedit /etc/radar/tarefas.env
+```
+Preencher estas linhas (o resto fica como está):
+```
+APP_URL=http://10.10.101.172
+SMTP_USER=conta.que.envia@ctctech.com.br
+SMTP_PASS=<senha de app de 16 caracteres, sem espaços>
+SMTP_FROM=Radar Pré-Vendas <conta.que.envia@ctctech.com.br>
+```
+- **`APP_URL` é obrigatório.** Se ficar vazio, os links dos e-mails apontam para o site antigo (`radar-prevendas.pages.dev`), que sai do ar.
+- `SMTP_FROM` é opcional. O Gmail pode reescrever o remetente se não for a própria conta ou um alias verificado.
+- Só mude `SMTP_HOST`/`SMTP_PORT` se trocar de provedor (padrão: `smtp.gmail.com` / `465`).
+- O arquivo é `root:radar` com permissão `0640`: não alargue a permissão.
+
+**3. Testar sem enviar [S]**
+```bash
+sudo -u radar bash -c 'set -a; . /etc/radar/tarefas.env; set +a; node /opt/radar/current/app/tarefas/enviar-emails.mjs --simular'
+```
+Imprime só contagens (o que seria enviado), sem enviar e sem gravar. Se der erro de conexão com o banco, o `DATABASE_URL_EMAIL` está errado.
+
+**4. Teste real, um e-mail só [S]**
+Só depois de virar o modo (item 4), crie ou edite uma oportunidade de teste e aguarde até 5 minutos. Confirme na caixa de entrada: remetente, link (deve abrir `http://10.10.101.172/...`) e conteúdo. Acompanhe com:
+```bash
+journalctl -u radar-emails -n 30 --no-pager
+```
+Erro `Invalid login` ou `535`: a senha de app está errada ou a conta não tem verificação em duas etapas. `ETIMEDOUT`: a saída para o Google está bloqueada (a TI precisa liberar 465/587).
+
+**5. Limites e cuidados**
+- Contas Gmail pessoais têm limite diário de envio baixo; Workspace é mais estável.
+- O e-mail **não sai na hora** ao cadastrar (no Azure o Radar acordava o GitHub): sai no próximo ciclo do timer, em até 5 minutos.
+- O workflow `enviar-emails.yml` do GitHub **precisa estar desativado** (item 6), senão sai e-mail duplicado.
+- Depois de tudo funcionando, revogar a senha de app antiga e apagar os secrets `SMTP_*` do GitHub.
+
 ## 4. Virar o modo [S]
 
 ```bash
@@ -96,7 +141,7 @@ radar-modo                       # deve mostrar: Modo atual: producao
 
 Isso desliga a cópia noturna do Azure (que apagaria dados reais) e liga **e-mails e expurgo** locais. Pendências ligadas a isso:
 
-- **E-mails:** só funcionam com o SMTP configurado em `/etc/radar/tarefas.env` (item 6 do pedido à TI). Sem isso, o timer falha e **ninguém recebe resumo**. Se o SMTP ainda não existe, desligar: `sudo systemctl disable --now radar-emails.timer` e avisar a equipe.
+- **E-mails:** só funcionam com o item 3.1 concluído (`APP_URL`, `SMTP_USER`, `SMTP_PASS`). Sem isso, o timer falha e **ninguém recebe aviso**. Se por algum motivo não der para configurar na janela, desligar: `sudo systemctl disable --now radar-emails.timer` e avisar a equipe.
 - **Expurgo:** apaga definitivamente oportunidades arquivadas após o prazo (`EXPURGO_DIAS`). Conferir que `EXPURGO_REAL` está como se espera antes de deixar rodando.
 - **Monitor de licitações e Planner:** seguem desligados (fase 2).
 
@@ -159,8 +204,9 @@ Enviar o aviso (modelo em [ONPREM.md](ONPREM.md) §6.2, ajustado para **login co
 - [ ] Azure: guardar um dump final (`pg_dump -Fc`) fora do servidor antes de a assinatura ser suspensa; depois remover regras de firewall abertas e a role `radar_replica` (criada com senha fraca, **apagar ou trocar**).
 - [ ] Redefinir/rotacionar segredos que passaram pelo chat ou por captura de tela (`SESSAO_SEGREDO`, senhas `radar_leitor`/`radar_app`).
 - [ ] Worker e túnel: manter o servidor `cloudflared` monitorado; guardar quem é o dono da conta Cloudflare.
-- [ ] Fase 2: SMTP, Planner, monitor e ConLicitações (IP de saída `177.136.204.92`).
+- [ ] E-mails conferidos (chegou, link correto); senha de app antiga revogada e secrets `SMTP_*` do GitHub apagados.
+- [ ] Fase 2: Planner, monitor e ConLicitações (IP de saída `177.136.204.92`).
 
 ## Resumo em uma tela
 
-1. [C][I] congelar o site antigo e pausar a API → 2. [S] dump (sem `credenciais_locais`) + restauração (sem esvaziá-la) + conferência → 3. [S] perfis e senhas → 4. [S] `radar-modo producao --confirmo` → 5. [I] reapontar a API para o Worker (mesma chave, `POST`) → 6. [G] desativar workflows que usam o Azure (e **não aprovar** o `Pipeline`) → 7. validar → 8. avisar a equipe.
+1. [C][I] congelar o site antigo e pausar a API → 2. [S] dump (sem `credenciais_locais`) + restauração (sem esvaziá-la) + conferência → 3. [S] perfis e senhas → 3.1 [S] e-mails (`APP_URL` e SMTP do Gmail em `tarefas.env`, teste `--simular`) → 4. [S] `radar-modo producao --confirmo` → 5. [I] reapontar a API para o Worker (mesma chave, `POST`) → 6. [G] desativar workflows que usam o Azure (e **não aprovar** o `Pipeline`) → 7. validar → 8. avisar a equipe.
