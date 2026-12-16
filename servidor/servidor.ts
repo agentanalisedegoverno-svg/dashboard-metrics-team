@@ -237,6 +237,22 @@ export function iniciar(cfg: Configuracao, c: ConfigServidor) {
       const sessao = await verificar<Sessao>(tokenSessao, c.segredo)
       const ehApi = caminho === '/api' || caminho.startsWith('/api/')
       const ehFonte = caminho === '/conlicitacao' || caminho.startsWith('/pncp/') || caminho.startsWith('/comprasgov/')
+      // API externa (servidor a servidor): quem autentica é a chave de API da própria rota (rdr_...), não a sessão de navegador.
+      const ehExterno = caminho.startsWith('/api/externo/')
+      if (ehExterno) {
+        const cabecalhos = cabecalhosDe(req)
+        cabecalhos.delete('cookie')
+        cabecalhos.delete('cf-access-jwt-assertion')
+        // As rotas limitam por IP lendo cf-connecting-ip. Atrás do nginx (127.0.0.1) o IP real vem de X-Real-IP, que o nginx sempre sobrescreve.
+        cabecalhos.set('cf-connecting-ip', String(req.headers['x-real-ip'] ?? req.socket.remoteAddress ?? 'sem-ip'))
+        const corpo = await lerCorpo(req)
+        const pedido = new Request(url, { method: req.method, headers: cabecalhos, body: corpo ? new Uint8Array(corpo) : undefined })
+        const pendentes: Promise<unknown>[] = []
+        const resposta = await rotearApi(caminho.replace(/^\/api\/?/, ''), pedido, c.envRotas, (p) => { pendentes.push(p.catch(() => undefined)) })
+        await enviar(res, resposta)
+        void Promise.allSettled(pendentes)
+        return
+      }
       if (!sessao) {
         if (ehApi || ehFonte) return await enviar(res, json(401, { error: 'Não autorizado.' }))
         if (req.method !== 'GET' && req.method !== 'HEAD') return await enviar(res, json(401, { error: 'Não autorizado.' }))
