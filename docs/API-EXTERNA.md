@@ -16,14 +16,14 @@ Uma aplicação externa cria oportunidades no Radar Pré-Vendas **como se fosse 
 
 | | |
 |---|---|
-| **URL base** | `https://radar-prevendas.pages.dev/api/externo` |
+| **URL base** | `https://radar-api-externa.agentanalisedegoverno.workers.dev/api/externo` (servidor da CTC, pela Cloudflare; a antiga `https://radar-prevendas.pages.dev/api/externo` foi desligada em 16/12/2026) |
 | **Autenticação** | `Authorization: Bearer rdr_...` (a chave é entregue por um administrador do Radar; trate como senha) |
 | **Criar** | `POST /oportunidades` com JSON dos campos (obrigatórios: `status`, `orgao`, `descritivo`, `data_pregao_dt`; `torre` se não enviar `linha_servico`) |
 | **Quem pediu** | campo opcional `solicitante` (texto até 120): aparece no e-mail e no Planner |
 | **Não duplicar** | cabeçalho `Idempotency-Key: <id do pedido na origem>`; repetir devolve a mesma oportunidade (HTTP 200, `"idempotente": true`) |
 | **Listas válidas** | `GET /campos` (valores de status, UF, modalidade, linha de serviço etc.; mudam quando o administrador edita as listas) |
 | **Sucesso** | `201` com `id`, `codigo` (`AAAA-NNNN`) e `versao`. Guarde o `codigo`: é a chave da oportunidade no Radar e no Planner |
-| **Erros** | `401` chave inválida ou revogada · `422` dados inválidos (lista `erros` com `campo` e `mensagem`; corrija e repita com a mesma `Idempotency-Key`) · `413` corpo > 64 KB · `5xx` falha nossa (repita com a mesma `Idempotency-Key`) |
+| **Erros** | `401` chave inválida ou revogada · `405` método não permitido (só GET e POST) · `429` mais de 60 chamadas por minuto · `422` dados inválidos (lista `erros` com `campo` e `mensagem`; corrija e repita com a mesma `Idempotency-Key`) · `413` corpo > 64 KB · `5xx` falha nossa (repita com a mesma `Idempotency-Key`) |
 | **Especificação** | [api-externa.openapi.json](api-externa.openapi.json) (OpenAPI 3, gerada dos campos do formulário; importe no Postman/Insomnia ou gere um cliente) |
 | **Testar sem sujar a base** | `POST /oportunidades?simular=true`: valida tudo e devolve como ficaria, com a prévia do e-mail e do cartão do Planner, **sem gravar nada, sem enviar e-mail e sem criar cartão**. Não existe ambiente de teste separado: sem `?simular`, toda chamada cria uma oportunidade **real** |
 | **Documentação interativa** | No Radar: *Administração → API → Como chamar* (campos e listas sempre atuais, exemplos de `curl` e um painel para testar a simulação) |
@@ -69,9 +69,9 @@ select nome, ativo, criado_por, ultimo_uso_em, revogado_em from api_clientes ord
 2. A aplicação envia a chave em todas as chamadas: `Authorization: Bearer rdr_...` (alternativa: cabeçalho `x-api-key`).
 3. Para desligar uma aplicação, o administrador **revoga** a chave na mesma tela (efeito imediato).
 
-**Base:** `https://radar-prevendas.pages.dev/api/externo`
+**Base:** `https://radar-api-externa.agentanalisedegoverno.workers.dev/api/externo`
 
-> **Cloudflare Access:** o Radar fica atrás do Cloudflare Access (login por e-mail), que uma aplicação não consegue atravessar. Para a API funcionar, o administrador do Cloudflare precisa criar uma regra do tipo **Bypass** só para o caminho `/api/externo/*` (veja [OPERACAO.md](OPERACAO.md)). Sem essa regra a chamada recebe um redirecionamento (302) para a tela de login. A proteção desse caminho passa a ser a chave da API; recomenda-se também uma regra de limite de requisições (*rate limiting*) no Cloudflare para ele.
+> **Como a API é publicada (a partir de 16/12/2026):** o Radar roda no servidor da CTC, só na rede interna. A única entrada pela internet é um **Cloudflare Worker** (`radar-api-externa`) que repassa, por um túnel de saída, apenas **GET e POST** em `/api/externo/*` (corpo até 64 KB). Não há Access nem bypass: a proteção do caminho é a **chave da API** (hash no banco, escopo, revogação) mais o limite de 60 chamadas por minuto. Arquitetura: [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md) §5. Passo a passo para quem integra: [MANUAL-API-PASSO-A-PASSO.md](MANUAL-API-PASSO-A-PASSO.md).
 
 ## Endpoints
 
@@ -85,7 +85,7 @@ select nome, ativo, criado_por, ultimo_uso_em, revogado_em from api_clientes ord
 Exemplo:
 
 ```bash
-curl -X POST https://radar-prevendas.pages.dev/api/externo/oportunidades \
+curl -X POST https://radar-api-externa.agentanalisedegoverno.workers.dev/api/externo/oportunidades \
   -H "Authorization: Bearer $CHAVE_RADAR" \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: pedido-2026-000123" \
@@ -127,7 +127,7 @@ Devolve os campos aceitos (nome, rótulo, seção, formato, se é obrigatório),
 1. O Radar valida e grava (as validações são as do banco: obrigatórios, listas, regras por status, datas, valores).
 2. Gera o **código** `AAAA-NNNN` e o histórico (quem: `api:<aplicação>`).
 3. Se o módulo de e-mails estiver ligado e o status for um dos marcados, entra o **aviso de nova oportunidade** na fila (todas as informações, mais *Cadastrada por* `api:<aplicação>` e *Solicitante (via API)*).
-4. O Radar aciona na hora o envio do e-mail e o **cartão no Planner** (em cerca de 1 minuto), pelos mesmos workflows do cadastro manual. O responsável do cartão vem de `analista`.
+4. O **e-mail** sai no próximo ciclo do servidor (a cada 5 minutos, pelo SMTP do Gmail). O **cartão no Planner** não é criado nesta versão (a integração com o Planner está fora do servidor da CTC); o responsável do cartão, quando voltar, vem de `analista`.
 
 ## Campos
 

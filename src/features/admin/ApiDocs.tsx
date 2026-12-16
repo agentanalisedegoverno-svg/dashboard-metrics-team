@@ -141,7 +141,8 @@ function Testar({ base, metodo, caminho, corpoInicial }: { base: string; metodo:
 
 /** Administração → API → Como chamar: documentação interativa gerada dos campos do formulário (sempre em dia). */
 export function ApiDocs({ opcoes }: { opcoes: Opcoes }) {
-  const base = `${window.location.origin}/api/externo`
+  // Endereço que a outra aplicação deve chamar: o Worker da Cloudflare (a única entrada pela internet). O endereço interno do Radar não é alcançável de fora.
+  const base = 'https://radar-api-externa.agentanalisedegoverno.workers.dev/api/externo'
   const campos = useMemo(() => catalogoCampos(opcoes.listas ?? {}), [opcoes.listas])
   const statusLista = useMemo(() => campos.find((c) => c.nome === 'status')?.valores ?? [], [campos])
   const ufLista = useMemo(() => campos.find((c) => c.nome === 'uf')?.valores ?? [], [campos])
@@ -169,7 +170,7 @@ export function ApiDocs({ opcoes }: { opcoes: Opcoes }) {
   return (
     <div className="space-y-4">
       <p className="max-w-[80ch] text-xs text-muted">
-        Documentação para quem vai chamar a API. Os campos e as listas abaixo saem direto do formulário do Radar e do banco, então estão sempre atuais. Texto completo e guia de entrada em
+        Documentação para quem vai chamar a API (endereço <code>radar-api-externa.agentanalisedegoverno.workers.dev</code>; só GET e POST). Os campos e as listas abaixo saem direto do formulário do Radar e do banco, então estão sempre atuais. Texto completo e guia de entrada em
         produção: <code>docs/API-EXTERNA.md</code>; especificação para importar no Postman: <code>docs/api-externa.openapi.json</code>.
       </p>
 

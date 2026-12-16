@@ -7,7 +7,8 @@
   },
   "servers": [
     {
-      "url": "https://radar-prevendas.pages.dev/api/externo"
+      "url": "https://radar-api-externa.agentanalisedegoverno.workers.dev/api/externo",
+      "description": "Servidor da CTC, pela Cloudflare (única entrada pela internet; só GET e POST). Use POST para criar (PUT devolve 405)."
     }
   ],
   "security": [
@@ -467,6 +468,9 @@
               }
             }
           },
+          "405": {
+            "description": "Método não permitido: só GET e POST chegam ao Radar (PUT, PATCH e DELETE são recusados)."
+          },
           "413": {
             "description": "Corpo acima de 64 KB."
           },
@@ -479,6 +483,9 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Limite de 60 chamadas por minuto excedido; tente de novo em instantes."
           }
         }
       }

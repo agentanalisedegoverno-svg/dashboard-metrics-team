@@ -171,6 +171,9 @@ export const querSimular = (request: Request) => ['1', 'true'].includes((new URL
 
 const txt = (v: unknown) => (v === null || v === undefined ? null : String(v))
 
+/** Endereço público do Radar para os links da prévia: no servidor da empresa vem de URL_PUBLICA; na nuvem (Pages) não há `process`, vale o endereço antigo. */
+const baseDosLinks = () => (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.URL_PUBLICA?.trim() || 'https://radar-prevendas.pages.dev'
+
 /** Prévia do e-mail e do cartão do Planner que a oportunidade geraria (mesmos textos de produção; nada é enviado). */
 export function previa(o: Record<string, unknown>) {
   const email = montarEmail(
@@ -179,7 +182,7 @@ export function previa(o: Record<string, unknown>) {
       torre: txt(o.torre), linha_servico: txt(o.linha_servico), uf: txt(o.uf), data_pregao_dt: txt(o.data_pregao_dt), hora_pregao: txt(o.hora_pregao), analista: txt(o.analista),
       orcamento: typeof o.orcamento === 'number' ? o.orcamento : null, orcamento_sigiloso: o.orcamento_sigiloso === true, criado_por: txt(o.criado_por), dados: o,
     } satisfies DadosEmail,
-    'https://radar-prevendas.pages.dev',
+    baseDosLinks(),
   )
   return {
     email: { assunto: email.assunto, texto: email.texto },

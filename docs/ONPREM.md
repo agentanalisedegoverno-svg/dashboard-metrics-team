@@ -171,6 +171,11 @@ Se o `reload` não aplicar, use `sudo systemctl restart nginx`. Conferir: `curl 
 
 A sonda da API externa usa a URL do Worker em `radar-status.service` (`STATUS_API_URL`); apague essa linha para desligar a sonda.
 
+### 6.4 Trocar o endereço (nome em vez do IP) ou usar um prefixo
+
+- **Nome em vez do IP (recomendado):** a TI cria um registro DNS interno apontando para `10.10.101.172` (por exemplo `radar.ctctech.com.br`). No servidor, trocar `URL_PUBLICA` em `/etc/radar/radar.env` e `APP_URL` em `/etc/radar/tarefas.env` para o nome novo, reiniciar (`sudo systemctl restart radar`) e avisar os usuários. **Depois da troca o IP deixa de servir para entrar e salvar** (o servidor só aceita formulários vindos do endereço configurado em `URL_PUBLICA`); por isso troque tudo de uma vez e teste o login antes de avisar. Com um certificado, dá para passar a `https` (nginx/radar.conf); com isso o cookie vira `Secure` e a senha deixa de trafegar em texto claro. Enquanto não houver DNS, cada pessoa pode usar só o IP.
+- **Prefixo no caminho (por exemplo `http://10.10.101.172/radar`):** **não é suportado hoje.** O front, os redirecionamentos de login, o cookie e a API assumem a raiz `/`; mudar isso exige alterar o código (base path do front e das rotas) e o nginx. Só vale a pena se o servidor passar a hospedar outras aplicações no mesmo nome; nesse caso é mais simples usar um nome DNS por aplicação.
+- A API externa **não depende** desse endereço (entra pelo Worker); trocar o nome interno não a afeta.
 ## 7. Dia a dia
 
 | Quero... | Comando (no servidor) |

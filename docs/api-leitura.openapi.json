@@ -7,7 +7,8 @@
   },
   "servers": [
     {
-      "url": "https://radar-prevendas.pages.dev/api/externo"
+      "url": "https://radar-api-externa.agentanalisedegoverno.workers.dev/api/externo",
+      "description": "Servidor da CTC, pela Cloudflare (única entrada pela internet; só GET e POST). Use POST para criar (PUT devolve 405)."
     }
   ],
   "security": [

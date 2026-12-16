@@ -8,7 +8,7 @@ Para **agentes, relatórios e outras aplicações** que só precisam **ver** as 
 
 | | |
 |---|---|
-| **URL base** | `https://radar-prevendas.pages.dev/api/externo` |
+| **URL base** | `https://radar-api-externa.agentanalisedegoverno.workers.dev/api/externo` |
 | **Autenticação** | `Authorization: Bearer rdr_...` com uma chave de **leitura** (criada por um administrador em *Administração → API*, escolhendo o tipo **Leitura**) |
 | **Listar** | `GET /oportunidades` (paginado, com filtros) |
 | **Uma oportunidade** | `GET /oportunidades/{codigo}` (código `AAAA-NNNN` ou id numérico) |
@@ -42,7 +42,7 @@ Resposta:
 Parâmetro desconhecido ou repetido é **recusado** (`422`), para um erro de digitação não virar "devolva tudo".
 
 ```bash
-curl -s "https://radar-prevendas.pages.dev/api/externo/oportunidades?status=Go&valor_min=1000000&limite=50" \
+curl -s "https://radar-api-externa.agentanalisedegoverno.workers.dev/api/externo/oportunidades?status=Go&valor_min=1000000&limite=50" \
   -H "Authorization: Bearer $CHAVE_RADAR_LEITURA"
 ```
 

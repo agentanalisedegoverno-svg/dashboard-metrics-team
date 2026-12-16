@@ -6,6 +6,8 @@
 >
 > Manuais de apoio: [MANUAL-API-PASSO-A-PASSO.md](MANUAL-API-PASSO-A-PASSO.md) (API) e [MANUAL-USUARIOS-E-SENHAS.md](MANUAL-USUARIOS-E-SENHAS.md) (usuários e senhas).
 
+> **Registro da virada (16/12/2026):** site antigo congelado às ~17:35 (Cloudflare Access: política "Time CTC Tech" removida do app Radar Pré-Vendas e bypass da API externa removido; para desfazer, reanexar as duas políticas). Dump final do Azure às 17:40 (571 KB) e restauração no servidor: **1102 oportunidades**, 2 chaves de API, 1 senha preservada. Workflows desativados no GitHub: Enviar e-mails, Expurgo, Monitoramento, Planner, Backup do banco, Backup no Supabase, Teste de restauração, Vigia do backup, Migrar banco, Testes de carga e segurança (ficam ativos: CI, CodeQL, Pacote on-prem, Pipeline). Fila de e-mails vazia; `sudo radar-modo producao --confirmo` executado às ~17:46; painel `/status/` em "ok". **Pendente:** senhas temporárias das pessoas, teste real de e-mail, a outra solução trocar a URL da API (envio diário ao meio-dia), validação com visualizador, pendências de segurança do item 10.
+
 ## 0. Antes de começar (10 min)
 
 - [ ] Homologação sem pendência bloqueante. Anotar ajustes pequenos para depois.
