@@ -22,7 +22,10 @@ getent group radar-deploy >/dev/null || groupadd --system radar-deploy
 id radar >/dev/null 2>&1 || useradd --system --home-dir /nonexistent --shell /usr/sbin/nologin --gid radar radar
 id radar-deploy >/dev/null 2>&1 || useradd --system --home-dir /opt/radar --shell /usr/sbin/nologin --gid radar-deploy radar-deploy
 
-install -d -m 0755 -o root -g root /opt/radar /opt/radar/bin
+# /opt/radar: do root, com escrita para o grupo radar-deploy e bit "sticky" (1775). O deploy precisa criar/trocar o link "current"
+# (que é dele), mas, por causa do sticky, NÃO consegue renomear nem apagar bin/ (do root): um pacote novo continua sem poder trocar os scripts.
+install -d -m 1775 -o root -g radar-deploy /opt/radar
+install -d -m 0755 -o root -g root /opt/radar/bin
 install -d -m 0755 -o radar-deploy -g radar-deploy /opt/radar/releases
 install -d -m 0750 -o radar-deploy -g radar-deploy /opt/radar/shared
 # Pasta legível por todos (o arquivo "modo" é lido por vários serviços); cada arquivo de segredo tem a própria permissão (0640).
