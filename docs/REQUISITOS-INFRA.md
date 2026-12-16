@@ -1,5 +1,7 @@
 # Radar Pré-Vendas: arquitetura atual e requisitos de infraestrutura
 
+> **Atualização (dezembro/2026):** produção passou para o servidor da empresa (10.10.101.172, intranet/VPN). A arquitetura e os requisitos **atuais** estão em [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md); as Partes sobre Cloudflare Pages, Azure e GitHub Actions descrevem a fase em nuvem (histórico). A Parte E (máquina com IP fixo para a ConLicitações) passa a se aplicar ao próprio servidor: o IP de saída é o da empresa e precisa ser autorizado pelo fornecedor.
+
 | | |
 |---|---|
 | **Versão / data** | 2.0 · 23/11/2026 |

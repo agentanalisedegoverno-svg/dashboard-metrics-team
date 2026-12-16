@@ -1,5 +1,7 @@
 # Backup do banco (Azure → Google Drive e espelho no Supabase)
 
+> **Produção no servidor da empresa (dezembro/2026):** o backup agora é local: pg_dump a cada 6 h (03:30, 09:30, 15:30, 21:30) em /var/backups/radar, com verificação, SHA-256, criptografia opcional e retenção de 14 dias, mais **Veeam** às 04:00 (detalhes em [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md) §8 e [ONPREM.md](ONPREM.md)). O backup para o Google Drive e o espelho no Supabase descritos abaixo **apontam para o Azure e são desativados na virada**; guarde o dump final do Azure fora do servidor.
+
 > **Atenção (18/11/2026):** o banco de produção migrou do Neon para o **Azure Database for PostgreSQL**. Onde este documento diz "Neon", leia o banco do Azure; veja [`MIGRACAO-AZURE.md`](MIGRACAO-AZURE.md) e [`PLANO-DE-ACAO-BANCO.md`](PLANO-DE-ACAO-BANCO.md).
 
 O Neon free guarda só 6 horas de histórico, então o backup é a nossa proteção real contra erro humano, carga errada ou perda do projeto. Além do backup criptografado no Drive, há um **espelho diário no Supabase** (segunda redundância).

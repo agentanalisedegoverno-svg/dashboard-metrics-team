@@ -1,5 +1,7 @@
 # Contas e serviços (mapa para centralização)
 
+> **Atualização (dezembro/2026):** a aplicação, o banco e as rotinas passaram para o servidor da empresa ([ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md)). Contas ainda em uso: **Cloudflare** (somente Worker + Tunnel da API externa), **GitHub** (código, CI e Releases do pacote on-prem) e **Gmail** (gentanalisedegoverno@gmail.com, senha de app, e-mails). Cloudflare Pages/Access, Azure, Supabase, Render (homolog) e Google Drive (backup antigo) deixam de ser produção; veja o roteiro de desligamento em [ONPREM-VIRADA.md](ONPREM-VIRADA.md).
+
 > **Atenção (18/11/2026):** o banco de produção migrou do Neon para o **Azure Database for PostgreSQL**. Onde este documento diz "Neon", leia o banco do Azure (o restante segue valendo). Ver [`MIGRACAO-AZURE.md`](MIGRACAO-AZURE.md).
 
 Este documento lista **em qual conta/organização cada serviço do Radar está hospedado**, para o dia em que tudo for centralizado em uma conta só (ver "Roteiro de centralização").

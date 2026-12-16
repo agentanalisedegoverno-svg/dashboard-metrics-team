@@ -1,5 +1,7 @@
 # Homolog (ambiente de teste no Render) e Production
 
+> **Dezembro/2026:** produção passou a ser o servidor da empresa ([ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md)), com entrega por puxada (Release onprem-N). O Homolog no Render segue como ambiente de teste e **não deve ser alterado**; o job *Production* do Pipeline (Cloudflare) deve ficar **desativado/sem aprovação** após a virada.
+
 Duas etapas, com estes nomes em todo lugar (workflow, jobs, environments, variáveis, documentação):
 
 | Etapa | Onde roda | Dados | Acesso |

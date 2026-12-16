@@ -6,7 +6,10 @@ Reescrita do painel atual (HTML único) em **React 19 + TypeScript + Tailwind v4
 
 | Documento | Conteúdo |
 |---|---|
-| [docs/ARQUITETURA.md](docs/ARQUITETURA.md) | Desenho completo (cadastro web, API, banco, Planner, backup, CI/CD), diagramas, modelo de dados, decisões e riscos |
+| [docs/ARQUITETURA-ONPREM.md](docs/ARQUITETURA-ONPREM.md) | **Arquitetura atual (produção no servidor da empresa)**: componentes, login local, API externa (Worker + túnel), entrega por puxada, backup, observabilidade, limites e riscos |
+| [docs/ONPREM-VIRADA.md](docs/ONPREM-VIRADA.md) | **Roteiro da virada** para o servidor da empresa (dump final, restauração, modo produção, API externa, rollback) |
+| [docs/MANUAL-API-PASSO-A-PASSO.md](docs/MANUAL-API-PASSO-A-PASSO.md) · [docs/MANUAL-USUARIOS-E-SENHAS.md](docs/MANUAL-USUARIOS-E-SENHAS.md) | Manuais: chamar a API externa e criar usuários/redefinir senhas |
+| [docs/ARQUITETURA.md](docs/ARQUITETURA.md) | Desenho da fase em nuvem e regras de negócio (cadastro web, API, banco, Planner, backup, CI/CD), diagramas, modelo de dados, decisões e riscos |
 | [docs/OPERACAO.md](docs/OPERACAO.md) | Configurações e segredos, rotinas, solução de problemas, troca de senhas e tokens |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Estado atual e melhorias futuras (curto, médio e longo prazo) |
 | [docs/CADASTRO-OPORTUNIDADES.md](docs/CADASTRO-OPORTUNIDADES.md) | Especificação do cadastro de oportunidades na web (34 colunas, validações, UX) |
@@ -15,7 +18,7 @@ Reescrita do painel atual (HTML único) em **React 19 + TypeScript + Tailwind v4
 | [docs/DIAGRAMAS.md](docs/DIAGRAMAS.md) | Catálogo de diagramas (19, em camadas, com SVG): contexto, fluxos, segurança e dados |
 | [docs/TESTES.md](docs/TESTES.md) | Bateria de testes: regressão, segurança, carga e desempenho; como rodar e achados |
 | [docs/REQUISITOS-INFRA.md](docs/REQUISITOS-INFRA.md) | **Arquitetura atual e requisitos de infraestrutura**, separados em front, workers e banco (rede, segredos, capacidade e riscos); inclui, na Parte E, a máquina com IP fixo para a ConLicitações (para o time de infraestrutura) |
-| [docs/ONPREM.md](docs/ONPREM.md) | **Radar no servidor da empresa**: arquitetura, login Microsoft (Entra ID), deploy por puxada, modo paralelo com cópia do Azure, virada e roteiro para a infra |
+| [docs/ONPREM.md](docs/ONPREM.md) | **Operação do servidor da empresa**: instalação, deploy por puxada, modos paralelo/produção, login local, painel de status `/status/` e roteiro para a infra |
 | [docs/API-COMPRAS-GOV-ENDPOINTS.md](docs/API-COMPRAS-GOV-ENDPOINTS.md) | Mapa dos 77 endpoints da API de dados abertos do Compras.gov.br: o que existe, o que o Radar já usa e o que não existe (esclarecimentos) |
 | [docs/CONTAS-E-SERVICOS.md](docs/CONTAS-E-SERVICOS.md) | Em qual conta está cada serviço (site, bancos, backups, e-mail) e roteiro para centralizar |
 | [docs/BACKUP.md](docs/BACKUP.md) | Backup diário criptografado no Drive, restauração e teste |
@@ -25,7 +28,9 @@ Reescrita do painel atual (HTML único) em **React 19 + TypeScript + Tailwind v4
 | [planner-auto/](planner-auto/README.md) | Ferramenta que aplica os eventos do Radar no Planner |
 | [db/migrations/](db/migrations/) | Esquema, funções e privilégios do banco (migrações aditivas) |
 
-**Em uma frase:** o Postgres (Azure) é a fonte da verdade — o time cadastra oportunidades na aba **Oportunidades** (a planilha deixou de alimentar o banco em 27/10/2026); o painel de métricas, o Microsoft Planner, os e-mails de aviso, o backup diário e o espelho no Supabase leem desse banco. As rotinas rodam no **GitHub Actions**, acionadas pelo Radar ao salvar, sem depender de computador de pessoa. Tudo atrás do Cloudflare Access (login por código no e-mail `@ctctech.com.br`).
+> **Produção (virada de dezembro/2026): servidor da empresa.** O Radar roda em `http://10.10.101.172` (intranet/VPN): um serviço Node atrás do nginx, PostgreSQL 17 local, login local por e-mail e senha, rotinas em timers do systemd, backup local + Veeam, deploy por puxada de Releases do GitHub, painel aberto `/status/` e API externa por Cloudflare Worker + túnel. O que está abaixo sobre Cloudflare Pages/Access, Azure e GitHub Actions descreve a **fase em nuvem** (histórico e plano de volta). Comece por [docs/ARQUITETURA-ONPREM.md](docs/ARQUITETURA-ONPREM.md).
+
+**Em uma frase (fase em nuvem):** o Postgres (Azure) é a fonte da verdade — o time cadastra oportunidades na aba **Oportunidades** (a planilha deixou de alimentar o banco em 27/10/2026); o painel de métricas, o Microsoft Planner, os e-mails de aviso, o backup diário e o espelho no Supabase leem desse banco. As rotinas rodam no **GitHub Actions**, acionadas pelo Radar ao salvar, sem depender de computador de pessoa. Tudo atrás do Cloudflare Access (login por código no e-mail `@ctctech.com.br`).
 
 ## Rodar
 
@@ -95,7 +100,7 @@ scripts/
 
 ## Dados: Postgres (Azure) como fonte da verdade
 
-**Entradas:** (1) cadastro e edição na aba **Oportunidades** (API `functions/api/oportunidades/*`, regras no banco, histórico e bloqueio otimista); (a planilha `BaseLicitacao.xlsx` deixou de ser entrada em 27/10/2026).mjs` → `sincronizar_planilha`), que nunca sobrescreve o que foi editado na web. **Saídas:** painel de métricas (`GET /api/rows`), backup diário no Drive e integração com o Planner. Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md) e [docs/CARGA-DE-DADOS.md](docs/CARGA-DE-DADOS.md).
+**Entradas:** cadastro e edição na aba **Oportunidades** (API `functions/api/oportunidades/*`, regras no banco, histórico e bloqueio otimista) e a API externa (`/api/externo/*`); a planilha `BaseLicitacao.xlsx` deixou de ser entrada em 27/10/2026. **Saídas:** painel de métricas (`GET /api/rows`), e-mails de aviso, backup e (na nuvem) integração com o Planner. Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md) e [docs/ARQUITETURA-ONPREM.md](docs/ARQUITETURA-ONPREM.md).
 
 **Proteção:** a API **falha fechada**: só responde com um JWT válido do **Cloudflare Access**. Sem Access configurado, devolve 503. Escritas exigem ainda o cabeçalho anti-CSRF.
 

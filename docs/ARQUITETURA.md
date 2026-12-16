@@ -1,5 +1,7 @@
 # Arquitetura do Radar Pré-Vendas
 
+> **Produção agora é o servidor da empresa (virada de dezembro/2026).** A arquitetura em vigor está em [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md). Este documento descreve a fase em nuvem (Cloudflare Pages + Azure + GitHub Actions); as seções de **regras de negócio, cadastro, modelo de dados e privilégios (§2–§3, §8)** continuam valendo. O que mudou: hospedagem (um serviço Node atrás do nginx), login (local, por e-mail e senha), banco (PostgreSQL 17 local), rotinas (timers do systemd), backup (pg_dump local + Veeam), entrega (por puxada) e API externa (Worker + túnel). O Planner não roda nesta versão.
+
 > **Atenção (18/11/2026):** o banco de produção migrou do Neon para o **Azure Database for PostgreSQL**. Onde este documento diz "Neon", leia o banco do Azure (o restante segue valendo). Ver [`MIGRACAO-AZURE.md`](MIGRACAO-AZURE.md).
 
 Painel interno de pré-vendas (licitações) **e** cadastro de oportunidades. O banco **Postgres (Neon)** é a fonte da verdade e é alimentado **só pelo Radar web** (desde 27/10/2026 a planilha *BaseLicitacao.xlsx* deixou de alimentá-lo: [decisão](DECISAO-FIM-DA-CARGA-DA-PLANILHA.md)). As rotinas (Planner, e-mail, backup, espelho) rodam na **nuvem do GitHub Actions**, acionadas pelo próprio Radar ao salvar, **sem depender de nenhum computador de pessoa**. Há um espelho diário do banco no Supabase.

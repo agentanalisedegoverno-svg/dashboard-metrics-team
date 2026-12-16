@@ -1,5 +1,7 @@
 # Integração Radar → Microsoft Planner
 
+> **Dezembro/2026: o Planner não roda no servidor da empresa nesta versão** (decisão de 16/12/2026). O que está descrito aqui é o desenho em nuvem, mantido como referência para uma futura reativação (decisão pendente: rodar no servidor com login Microsoft do Planner, ou manter fora).
+
 > **Atenção (18/11/2026):** o banco de produção migrou do Neon para o **Azure Database for PostgreSQL**. Onde este documento diz "Neon", leia o banco do Azure (o restante segue valendo). Ver [`MIGRACAO-AZURE.md`](MIGRACAO-AZURE.md).
 
 > **Atualização (27/10/2026): a integração roda na nuvem, sem depender de nenhum computador.** O Radar (Cloudflare) aciona na hora o workflow `planner-integracao.yml` do GitHub ao cadastrar ou salvar; cartão e e-mail saem em cerca de 1 minuto. Veja [Rodar na nuvem](#rodar-na-nuvem-sem-depender-de-computador-github-actions). A tarefa do Windows descrita abaixo passa a ser só contingência.

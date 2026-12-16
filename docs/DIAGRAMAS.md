@@ -1,5 +1,7 @@
 # Diagramas do Radar Pré-Vendas
 
+> **Produção no servidor da empresa (dezembro/2026):** os diagramas em Mermaid de [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md) (visão geral, login, API externa e entrega) refletem a arquitetura atual. Os SVGs abaixo ainda mostram a fase em nuvem; **D02, D03, D12, D15, D17 e D21 precisam ser regerados** para a nova hospedagem.
+
 > **Atenção (18/11/2026):** o banco de produção migrou do Neon para o **Azure Database for PostgreSQL**. Onde este documento diz "Neon", leia o banco do Azure (o restante segue valendo). Ver [`MIGRACAO-AZURE.md`](MIGRACAO-AZURE.md).
 
 | | |

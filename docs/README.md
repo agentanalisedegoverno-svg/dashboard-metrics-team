@@ -1,8 +1,16 @@
 # Documentação
 
-Índice dos documentos. Comece por **OPERACAO** (o dia a dia) e **MIGRACAO-AZURE** (como o banco está montado hoje). O banco de produção é o **Azure Database for PostgreSQL** desde 18/11/2026; documentos antigos que citam o Neon trazem um aviso no topo.
+Índice dos documentos. Comece por **ARQUITETURA-ONPREM** (como a produção está montada: servidor da empresa) e **ONPREM-VIRADA** (roteiro da virada). Até a virada o banco de produção foi o **Azure Database for PostgreSQL** (desde 18/11/2026); documentos da fase em nuvem trazem um aviso no topo.
 
-## Operação e recuperação
+## Servidor da empresa (produção)
+
+- [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md): **arquitetura atual** (componentes, login local, API externa, entrega, backup, observabilidade, riscos)
+- [ONPREM-VIRADA.md](ONPREM-VIRADA.md): roteiro da virada, validação, rollback e pendências de segurança
+- [ONPREM.md](ONPREM.md): instalação e operação do servidor, painel `/status/`
+- [ONPREM-PEDIDO-TI.md](ONPREM-PEDIDO-TI.md): pedido à TI (DNS, certificado, rede, backup)
+- [KT-DEPLOY-SERVIDOR-CTC.md](KT-DEPLOY-SERVIDOR-CTC.md): registro do deploy no servidor
+
+## Operação e recuperação (fase em nuvem)
 
 - [OPERACAO.md](OPERACAO.md): Operação do Radar Pré-Vendas
 - [BACKUP.md](BACKUP.md): Backup do banco (Neon → Google Drive e espelho no Supabase)

@@ -1,9 +1,9 @@
 # Radar no servidor da empresa (on-prem)
 
-> **Estado (15/12/2026): Fase 1 pronta, aguardando revisão.** Esta entrega é só código e roteiros. **Nada foi instalado no servidor da empresa, nada mudou na produção do Cloudflare e nada mudou no banco do Azure.**
+> **Estado (dezembro/2026): servidor instalado e em modo paralelo, pronto para a virada.** O Radar roda em `http://10.10.101.172` (nginx + serviço Node + PostgreSQL 17), com **login local** (e-mail e senha), painel de status em `/status/`, e-mails por SMTP do Gmail, backup local + Veeam e API externa pelo Worker + túnel da Cloudflare. A arquitetura vigente está em [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md); o roteiro da virada, em [ONPREM-VIRADA.md](ONPREM-VIRADA.md).
 > **Pedido à TI e à gestão (DNS, certificado, Entra ID, rede, SMTP, backup): [ONPREM-PEDIDO-TI.md](ONPREM-PEDIDO-TI.md). Registro do deploy no servidor: [KT-DEPLOY-SERVIDOR-CTC.md](KT-DEPLOY-SERVIDOR-CTC.md).**
 >
-> **Princípio:** a produção atual (Cloudflare Pages + Azure) continua intacta até a virada. O servidor novo é montado em paralelo, recebe uma cópia dos dados e só vira produção por decisão da gestão. Voltar atrás é trocar o endereço de volta.
+> **Princípio:** a produção antiga (Cloudflare Pages + Azure) continua intacta até a virada. O servidor novo recebe os dados por um dump final e só vira produção por decisão da gestão (`sudo radar-modo producao --confirmo`). Voltar atrás é reabrir o site antigo (plano em ONPREM-VIRADA).
 
 ## 1. Como fica
 
@@ -12,9 +12,9 @@ GitHub (CI, aprovação, release)
    │   o servidor consulta de 5 em 5 min (conexão de SAÍDA, HTTPS) e baixa a versão aprovada
    ▼
 Servidor da empresa (10.10.101.172)                         Pessoas (intranet ou internet)
- ┌──────────────────────────────────────────────┐   443    ┌──────────────┐
- │ nginx (TLS)  ──►  radar (Node, 127.0.0.1:3000)│◄────────│ navegador    │
- │                      │  login Microsoft (Entra ID)       └──────────────┘
+  ┌──────────────────────────────────────────────┐   80     ┌──────────────┐
+  │ nginx  ──►  radar (Node, 127.0.0.1:3000)      │◄────────│ navegador    │
+  │                      │  login local (e-mail e senha)      └──────────────┘
  │                      ▼
  │                 PostgreSQL 17 (local)  ◄── pg_dump 03:30 ──► Veeam 04:00
  └──────────────────────────────────────────────┘
@@ -24,10 +24,13 @@ Servidor da empresa (10.10.101.172)                         Pessoas (intranet ou
 |---|---|---|
 | Front | Cloudflare Pages | arquivos servidos pelo próprio serviço Node |
 | API | Cloudflare Functions | **o mesmo código** das rotas, em um serviço Node (`servidor/servidor.ts`) |
-| Login | Cloudflare Access | **Microsoft Entra ID** (conta corporativa), feito no servidor (`servidor/entra.ts`) |
+| Login | Cloudflare Access | **login local** (e-mail e senha, hash scrypt no banco; perfil por pessoa), `servidor/senha.ts`. O login Microsoft (Entra ID, `servidor/entra.ts`) existe, mas está **desligado** (ver §6.1.1) |
 | Banco | Azure PostgreSQL + Hyperdrive | PostgreSQL 17 local, sem Hyperdrive |
 | Deploy | GitHub empurra para o Cloudflare | **o servidor puxa** a release aprovada (`deploy/onprem/puxar.sh`) |
-| E-mails, expurgo, monitor | GitHub Actions | tarefas agendadas do systemd no servidor |
+| E-mails, expurgo, monitor | GitHub Actions | tarefas agendadas do systemd no servidor (e-mails pelo SMTP do Gmail) |
+| API externa | Cloudflare Pages | Cloudflare **Worker + Tunnel** até `127.0.0.1:3000` (única entrada pela internet) |
+| Observabilidade | - | página aberta `/status/` e `/healthz` |
+| Planner | GitHub Actions | **fora desta versão** |
 | Backup | Actions → Google Drive | `pg_dump` local 4x ao dia + Veeam diário |
 
 O código das rotas, as regras do banco e o front **não foram reescritos**: o pacote do servidor troca só dois módulos (conexão com o banco e verificação de identidade), do mesmo modo que a homologação já faz.
@@ -37,9 +40,9 @@ O código das rotas, as regras do banco e o front **não foram reescritos**: o p
 | Fase | O que é | Quem | Estado |
 |---|---|---|---|
 | 1 | Código do servidor, deploy por puxada, scripts, workflow do pacote, este roteiro | Dev | ✅ pronta (este PR) |
-| 2 | Preparar o servidor: instalar, criar o banco, certificado, nginx, registro no Entra ID | Infra + TI | ⬜ |
-| 3 | **Modo paralelo**: dados copiados do Azure toda noite; pilotos validam; tarefas que enviam/apagam desligadas | Infra + Dev + pré-vendas | ⬜ |
-| 4 | **Virada**: janela curta, última cópia, troca do endereço, `radar-modo producao --confirmo` | Gestão decide | ⬜ |
+| 2 | Preparar o servidor: instalar, criar o banco, nginx, login local, Worker e túnel | Infra + Dev | ✅ feita |
+| 3 | **Modo paralelo**: validação com o time; tarefas que enviam/apagam desligadas | Infra + Dev + pré-vendas | ✅ em andamento (a cópia noturna do Azure foi abandonada; a virada usa dump final) |
+| 4 | **Virada**: janela curta, dump final, restauração, `radar-modo producao --confirmo`, API externa para o Worker | Gestão decide | ⬜ roteiro em [ONPREM-VIRADA.md](ONPREM-VIRADA.md) |
 | 5 | Desligar Cloudflare e Azure depois de alguns dias sem problema | Gestão | ⬜ |
 
 **Prazo do Azure:** o crédito do teste gratuito acaba por volta de 17/12/2026. A migração **não** fica pronta até lá; é preciso converter a assinatura do Azure antes (decisão de custo da gestão). O servidor novo não depende disso para ser preparado.
@@ -64,6 +67,8 @@ Pré-requisitos já atendidos pelo servidor entregue: PostgreSQL 17 e acesso SSH
 
 **Cuidado com o Veeam:** copiar o disco de um PostgreSQL em uso pode dar uma cópia inconsistente. Por isso o `pg_dump` roda às 03:30 e os arquivos de `/var/backups/radar` é que valem como backup do banco; peça à infra para **incluir essa pasta no job do Veeam** e fazer um teste de restauração.
 
+
+> **Nota (dezembro/2026):** esta seção (Entra ID) só vale se a empresa optar por voltar ao login Microsoft, com DNS e https. A produção usa o **login local** (§6.1.1) e **não precisa** de registro no Entra ID.
 ## 4. Registro no Entra ID (para a TI)
 
 1. Entra ID → **Registros de aplicativo** → **Novo registro**. Nome: `Radar Pré-Vendas`. Tipo de conta: **somente este diretório** (locatário único).

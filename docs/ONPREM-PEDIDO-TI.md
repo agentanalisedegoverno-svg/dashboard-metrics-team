@@ -1,5 +1,7 @@
 # Radar Pré-Vendas na intranet: pedido consolidado à TI
 
+> **Atualização (dezembro/2026):** a produção usa **login local** (e-mail e senha) em `http://10.10.101.172`, sem Entra ID e sem certificado. Os itens de **DNS, certificado/https, sub-redes reais da VPN para o nginx, backup (Veeam) e saída para `smtp.gmail.com:465`** continuam pendentes ou desejáveis; o registro no Entra ID só é necessário se voltarmos ao login Microsoft. Arquitetura vigente: [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md).
+
 > **Revisado em 16/12/2026 (v2).** Conceito: o Radar roda **só na intranet, com o link aberto, sem login**. Quem está na rede interna ou na VPN acessa; quem está fora não alcança o servidor. **O controle de acesso é a rede.**
 >
 > Por isso **saíram do pedido**: certificado TLS, registro do aplicativo no Entra ID e (opcional) o nome DNS. O sistema roda em HTTP puro, em `http://10.10.101.172`. O que sobra abaixo é o mínimo e é assertivo: se tudo for entregue, não haverá novos pedidos.

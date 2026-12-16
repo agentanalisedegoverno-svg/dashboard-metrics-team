@@ -1,5 +1,7 @@
 # Banco no Azure (Azure Database for PostgreSQL)
 
+> **Atualização (dezembro/2026):** o banco do Azure foi a produção até a virada para o servidor da empresa, onde o PostgreSQL 17 passou a ser o banco de produção ([ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md)). O Azure fica apenas como cópia final (dump da virada) até o fim do crédito (≈ 17/12/2026). Após a virada: remover a role adar_replica e a regra de firewall aberta, e rotacionar o que foi exposto.
+
 Em 17–18/11/2026 o Neon (plano gratuito) estourou a cota de transferência e bloqueou o banco. O Radar passou a usar o
 **Azure Database for PostgreSQL Flexible Server**, na conta gratuita, em Brazil South.
 

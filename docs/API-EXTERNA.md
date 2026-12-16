@@ -1,5 +1,7 @@
 # API externa: criar oportunidades a partir de outra aplicação
 
+> **Servidor da empresa (dezembro/2026):** a URL base passou a ser a do **Worker** https://radar-api-externa.agentanalisedegoverno.workers.dev (a chave e os campos não mudam; só GET e POST). Guia passo a passo: [MANUAL-API-PASSO-A-PASSO.md](MANUAL-API-PASSO-A-PASSO.md). Arquitetura: [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md) §5.
+
 > Para só **consultar** as oportunidades (agentes, relatórios), veja [API-LEITURA.md](API-LEITURA.md): usa uma chave de escopo **leitura**.
 
 Uma aplicação externa cria oportunidades no Radar Pré-Vendas **como se fosse um cadastro manual**: mesmos campos, mesmas validações e o mesmo fluxo (histórico, **e-mail de nova oportunidade** e **cartão no Planner**). A diferença é a autoria: a oportunidade fica registrada como criada por `api:<nome-da-aplicação>` e, se a aplicação informar, com o **solicitante** (quem pediu lá no sistema de origem).

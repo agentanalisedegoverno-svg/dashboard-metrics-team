@@ -1,5 +1,7 @@
 # Operação do Radar Pré-Vendas
 
+> **Produção no servidor da empresa (dezembro/2026):** o dia a dia on-prem (serviços, timers, backup, deploy, painel /status/, senhas, API externa) está em [ONPREM.md](ONPREM.md) e na arquitetura em [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md). Este guia descreve a operação em nuvem; as seções sobre GitHub Actions, Cloudflare Pages/Access e Azure só valem se voltarmos à nuvem (plano de volta em [ONPREM-VIRADA.md](ONPREM-VIRADA.md)).
+
 > **Atenção (18/11/2026):** o banco de produção migrou do Neon para o **Azure Database for PostgreSQL**. Onde este documento diz "Neon", leia o banco do Azure; veja [`MIGRACAO-AZURE.md`](MIGRACAO-AZURE.md) e [`PLANO-DE-ACAO-BANCO.md`](PLANO-DE-ACAO-BANCO.md).
 
 Guia do dia a dia: como o sistema roda, onde ficam as configurações, como resolver problemas e como fazer manutenção. A visão de arquitetura está em [ARQUITETURA.md](ARQUITETURA.md) e o que vem a seguir em [ROADMAP.md](ROADMAP.md).

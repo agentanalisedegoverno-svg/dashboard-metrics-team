@@ -1,5 +1,7 @@
 # E-mail a cada nova oportunidade
 
+> **Produção no servidor da empresa (dezembro/2026):** o envio agora é feito pelo timer adar-emails.timer (5 em 5 min, só no modo producao), com SMTP do Gmail configurado em /etc/radar/tarefas.env (SMTP_USER, SMTP_PASS = senha de app, SMTP_FROM, e **APP_URL=http://10.10.101.172** para os links). As regras na Administração → E-mails não mudaram. Ver [ONPREM-VIRADA.md](ONPREM-VIRADA.md) §3.1.
+
 Aviso por e-mail quando uma oportunidade é **cadastrada pelo Radar**. Quem recebe e a partir de quais status são configurados pelo administrador, na própria tela: **Administração → E-mails**.
 
 ## Como funciona
