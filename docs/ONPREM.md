@@ -100,7 +100,7 @@ Checklist de validação com o time de pré-vendas: entrar com a conta corporati
 **Antes:** última cópia verificada; backup do Azure e do local; janela combinada; comunicação aos usuários; segredo do Entra ID válido; `radar-modo` ainda em `paralelo`.
 
 1. Congelar o uso do Radar atual (aviso aos usuários; opcional: tirar o acesso no Cloudflare Access por alguns minutos).
-2. `sudo -u postgres /usr/local/sbin/radar-replicar` (última cópia) e conferir as contagens.
+2. `sudo -u postgres /usr/local/sbin/radar-replicar` (última cópia) e conferir com `sudo -u postgres /usr/local/sbin/radar-comparar` (contagem + checksum por tabela, só leitura; `--rapido` só conta). Só seguir com "Bases equivalentes".
 3. `sudo radar-modo producao --confirmo` (desliga a cópia do Azure e liga e-mails e expurgo).
 4. Apontar o endereço do Radar (DNS) para o servidor novo, se o nome de teste for diferente do definitivo; atualizar `URL_PUBLICA`, o URI do Entra ID e `APP_URL`.
 5. Conferir login, painel, uma gravação e um e-mail de teste.
