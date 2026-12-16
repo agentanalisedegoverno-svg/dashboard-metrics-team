@@ -59,7 +59,7 @@ jobs:
           cache: npm
       - name: Validar o código do pacote
         run: |
-          npm ci
+          npm install --ignore-scripts
           npm run typecheck
           npm run lint
           npm run test:coverage
