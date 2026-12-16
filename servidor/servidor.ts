@@ -41,35 +41,54 @@ export type ConfigServidor = {
   urlPublica: URL
   sessaoHoras: number
   segredo: string
-  entra: ConfigEntra
+  /** Login Microsoft; `null` no modo de acesso aberto (AUTENTICACAO=aberta). */
+  entra: ConfigEntra | null
+  /** Modo intranet sem login: quem alcança o servidor (VPN + nginx) usa o Radar como esta identidade fixa. */
+  acessoAberto: { email: string } | null
   /** O que as rotas enxergam como "variáveis do Cloudflare". */
   envRotas: Record<string, unknown>
 }
 
 /** Lê e valida a configuração. Falha fechada: faltou algo, o serviço nem sobe (melhor do que subir aberto). */
 export function lerConfiguracao(e: Ambiente): ConfigServidor {
-  const faltam = ['URL_PUBLICA', 'SESSAO_SEGREDO', 'ENTRA_TENANT_ID', 'ENTRA_CLIENT_ID', 'ENTRA_CLIENT_SECRET', 'ENTRA_DOMINIOS', 'DATABASE_URL'].filter((k) => !e[k]?.trim())
+  // Acesso aberto só existe se pedido por extenso; qualquer outro valor (ou ausência) mantém o login Microsoft obrigatório.
+  const aberto = e.AUTENTICACAO?.trim().toLowerCase() === 'aberta'
+  const obrigatorias = aberto
+    ? ['URL_PUBLICA', 'SESSAO_SEGREDO', 'ACESSO_ABERTO_EMAIL', 'DATABASE_URL']
+    : ['URL_PUBLICA', 'SESSAO_SEGREDO', 'ENTRA_TENANT_ID', 'ENTRA_CLIENT_ID', 'ENTRA_CLIENT_SECRET', 'ENTRA_DOMINIOS', 'DATABASE_URL']
+  const faltam = obrigatorias.filter((k) => !e[k]?.trim())
   if (faltam.length) throw new Error(`Configuração incompleta. Faltam: ${faltam.join(', ')}.`)
   const urlPublica = new URL(e.URL_PUBLICA as string)
-  if (urlPublica.protocol !== 'https:') throw new Error('URL_PUBLICA precisa ser https (o login da Microsoft e o cookie seguro exigem).')
+  if (!aberto && urlPublica.protocol !== 'https:') throw new Error('URL_PUBLICA precisa ser https (o login da Microsoft e o cookie seguro exigem).')
+  if (aberto && urlPublica.protocol !== 'https:' && urlPublica.protocol !== 'http:') throw new Error('URL_PUBLICA precisa ser http ou https.')
   const segredo = e.SESSAO_SEGREDO as string
   if (segredo.length < SEGREDO_MINIMO) throw new Error(`SESSAO_SEGREDO precisa ter pelo menos ${SEGREDO_MINIMO} caracteres.`)
-  const dominios = (e.ENTRA_DOMINIOS as string).split(',').map((d) => d.trim().toLowerCase()).filter(Boolean)
-  if (!dominios.length) throw new Error('ENTRA_DOMINIOS está vazio.')
   const horas = Number(e.SESSAO_HORAS ?? 8)
+  let entra: ConfigEntra | null = null
+  let acessoAberto: { email: string } | null = null
+  if (aberto) {
+    const email = (e.ACESSO_ABERTO_EMAIL as string).trim().toLowerCase()
+    if (!/^[^@\s]+@[^@\s]+$/.test(email)) throw new Error('ACESSO_ABERTO_EMAIL precisa ser um e-mail válido (é o autor registrado nas alterações).')
+    acessoAberto = { email }
+  } else {
+    const dominios = (e.ENTRA_DOMINIOS as string).split(',').map((d) => d.trim().toLowerCase()).filter(Boolean)
+    if (!dominios.length) throw new Error('ENTRA_DOMINIOS está vazio.')
+    entra = {
+      tenantId: e.ENTRA_TENANT_ID as string,
+      clientId: e.ENTRA_CLIENT_ID as string,
+      clientSecret: e.ENTRA_CLIENT_SECRET as string,
+      redirectUri: `${urlPublica.origin}/auth/callback`,
+      dominios,
+    }
+  }
   return {
     porta: Number(e.PORT ?? 3000),
     raiz: resolve(e.RADAR_RAIZ ?? process.cwd()),
     urlPublica,
     sessaoHoras: Number.isFinite(horas) && horas > 0 && horas <= 24 ? horas : 8,
     segredo,
-    entra: {
-      tenantId: e.ENTRA_TENANT_ID as string,
-      clientId: e.ENTRA_CLIENT_ID as string,
-      clientSecret: e.ENTRA_CLIENT_SECRET as string,
-      redirectUri: `${urlPublica.origin}/auth/callback`,
-      dominios,
-    },
+    entra,
+    acessoAberto,
     envRotas: {
       DATABASE_URL: e.DATABASE_URL,
       DATABASE_URL_APP: e.DATABASE_URL_APP,
@@ -182,12 +201,15 @@ export function iniciar(cfg: Configuracao, c: ConfigServidor) {
         return await enviar(res, json(banco ? 200 : 503, { ok: banco, banco, ambiente: 'onprem', versao }))
       }
 
+      // Modo aberto (intranet/VPN): sem login. Não existe tela de login; /auth/* volta para o início.
+      if (!c.entra && caminho.startsWith('/auth/')) return await enviar(res, redirecionar('/'))
+
       // Login Microsoft
-      if (caminho === '/auth/login') {
+      if (c.entra && caminho === '/auth/login') {
         const { url: destino, cookie } = await iniciarLogin(c.entra, url.searchParams.get('destino'), c.segredo)
         return await enviar(res, redirecionar(destino, [montarCookie(COOKIE_LOGIN, cookie, { maxAge: 600, caminho: '/auth' })]))
       }
-      if (caminho === '/auth/callback') {
+      if (c.entra && caminho === '/auth/callback') {
         const apagarLogin = montarCookie(COOKIE_LOGIN, '', { maxAge: 0, caminho: '/auth' })
         try {
           const { email, destino } = await concluirLogin(c.entra, url.searchParams, lerCookie(req.headers.cookie, COOKIE_LOGIN), c.segredo)
@@ -202,13 +224,16 @@ export function iniciar(cfg: Configuracao, c: ConfigServidor) {
           return await enviar(res, r, seguranca)
         }
       }
-      if (caminho === '/auth/logout') {
+      if (c.entra && caminho === '/auth/logout') {
         const saida = `https://login.microsoftonline.com/${c.entra.tenantId}/oauth2/v2.0/logout?post_logout_redirect_uri=${encodeURIComponent(c.urlPublica.origin + '/')}`
         return await enviar(res, redirecionar(saida, [montarCookie(COOKIE_SESSAO, '', { maxAge: 0 })]))
       }
 
       // Daqui para a frente tudo exige sessão válida.
-      const tokenSessao = lerCookie(req.headers.cookie, COOKIE_SESSAO)
+      // No modo aberto o próprio servidor assina, a cada pedido, uma sessão curta da identidade fixa (as rotas seguem conferindo assinatura).
+      const tokenSessao = c.acessoAberto
+        ? await assinar<Sessao>({ email: c.acessoAberto.email, exp: Math.floor(Date.now() / 1000) + 300 }, c.segredo)
+        : lerCookie(req.headers.cookie, COOKIE_SESSAO)
       const sessao = await verificar<Sessao>(tokenSessao, c.segredo)
       const ehApi = caminho === '/api' || caminho.startsWith('/api/')
       const ehFonte = caminho === '/conlicitacao' || caminho.startsWith('/pncp/') || caminho.startsWith('/comprasgov/')

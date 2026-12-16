@@ -105,6 +105,26 @@ Checklist de validação com o time de pré-vendas: entrar com a conta corporati
 4. Apontar o endereço do Radar (DNS) para o servidor novo, se o nome de teste for diferente do definitivo; atualizar `URL_PUBLICA`, o URI do Entra ID e `APP_URL`.
 5. Conferir login, painel, uma gravação e um e-mail de teste.
 
+### 6.1 Modo intranet sem login (decisão de 16/12/2026)
+
+O link fica **aberto, sem login, só na rede interna/VPN**; nesse modo não há Entra ID nem certificado. Configuração em `/etc/radar/radar.env`:
+
+```
+AUTENTICACAO=aberta
+ACESSO_ABERTO_EMAIL=radar-intranet@ctctech.com.br   # identidade única registrada como autor das alterações
+URL_PUBLICA=http://10.10.101.172                    # EXATAMENTE o endereço que os usuários digitam (as gravações conferem a origem)
+SESSAO_SEGREDO=...  DATABASE_URL=...                # como antes (as variáveis ENTRA_* não são usadas)
+```
+
+- Só `AUTENTICACAO=aberta` (por extenso) liga o modo; qualquer outro valor mantém o login Microsoft e a exigência de https (falha fechada). O serviço continua escutando só em `127.0.0.1:3000`, atrás do nginx.
+- nginx: usar `deploy/onprem/nginx/radar-http.conf` (porta 80 no IP interno) e trocar os blocos `allow` pelas sub-redes reais da VPN/LAN. **A rede é o único controle de acesso.**
+- Consequências assumidas: todos compartilham a mesma identidade (histórico não distingue pessoas; sem perfis por pessoa — o perfil é o da conta de `ACESSO_ABERTO_EMAIL` na tabela `usuarios`); tráfego em HTTP dentro da rede; botões "copiar" do navegador podem não funcionar fora de `localhost` (contexto não seguro).
+- Voltar ao login Microsoft: remover `AUTENTICACAO`/`ACESSO_ABERTO_EMAIL`, preencher `ENTRA_*`, usar https e `radar.conf`.
+
+### 6.2 Aviso aos usuários (modelo)
+
+> O Radar Pré-Vendas passou a rodar na rede interna da CTC. Novo endereço: **http://10.10.101.172** (acesse conectado à rede da empresa ou à VPN; não há login). O endereço antigo (radar-prevendas.pages.dev) será desativado em DD/MM. Atualize seus favoritos. Dúvidas: [responsável].
+
 **Voltar (enquanto o Azure estiver de pé):** `sudo radar-modo paralelo` e apontar o endereço de volta. Dados gravados no servidor novo depois da virada **não voltam sozinhos** para o Azure; por isso a virada é feita em janela curta e o Azure só é desligado depois de dias sem problema.
 
 ## 7. Dia a dia
