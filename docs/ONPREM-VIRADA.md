@@ -10,6 +10,7 @@
 
 - [ ] Homologação sem pendência bloqueante. Anotar ajustes pequenos para depois.
 - [ ] **Login:** cada administrador entrou ao menos uma vez com a senha definida (`sudo radar-senha <email>`). As demais pessoas ganham senha temporária depois da virada (item 3).
+- [ ] **Painel de status** no ar: abrir `http://10.10.101.172/status/` e conferir o selo **"Tudo certo"** (ver [ONPREM.md](ONPREM.md) §6.3). Se `estado_geral` não for `ok`, resolver **antes** de começar. Deixar a página aberta durante toda a janela: é o seu acompanhamento.
 - [ ] **API:** túnel `Healthy` no Cloudflare e `systemctl is-active cloudflared` = `active` no servidor. Teste: `curl -s -o /dev/null -w '%{http_code}\n' https://radar-api-externa.agentanalisedegoverno.workers.dev/api/externo/campos` deve dar `401` (e não `502`).
 - [ ] **[I]** avisado da janela e da nova URL (item 5). Combinar que a solução **pare de enviar** durante a janela.
 - [ ] Janela combinada e comunicada (modelo de aviso em [ONPREM.md](ONPREM.md) §6.2). Duração prevista: 20 a 30 min.
@@ -139,6 +140,8 @@ sudo radar-modo producao --confirmo
 radar-modo                       # deve mostrar: Modo atual: producao
 ```
 
+**No painel `/status/` (aguarde até 1 min):** o campo **modo** passa a `producao`; "Envio de e-mails" e "Expurgo" saem de *Desligado* e viram **OK** (a primeira execução de e-mails pode levar até 5 min; antes disso aparece *Aguardando*). "Cópia do Azure" continua *Desligado*. Qualquer **Atenção** ou **Falha** aqui é a pista do que corrigir.
+
 Isso desliga a cópia noturna do Azure (que apagaria dados reais) e liga **e-mails e expurgo** locais. Pendências ligadas a isso:
 
 - **E-mails:** só funcionam com o item 3.1 concluído (`APP_URL`, `SMTP_USER`, `SMTP_PASS`). Sem isso, o timer falha e **ninguém recebe aviso**. Se por algum motivo não der para configurar na janela, desligar: `sudo systemctl disable --now radar-emails.timer` e avisar a equipe.
@@ -156,6 +159,8 @@ Só **depois** da restauração (item 2) e do modo `producao` (item 4): uma cham
 5. **[S]** confirmar a chegada: `journalctl -u radar -n 50 --no-pager` e, no Radar, a oportunidade com autor `api:<aplicação>`.
 
 Passo a passo para quem integra: [MANUAL-API-PASSO-A-PASSO.md](MANUAL-API-PASSO-A-PASSO.md).
+
+**Acompanhar:** a sonda **"API externa (Worker → túnel → app)"** do painel `/status/` testa esse caminho a cada minuto (espera 401 sem chave). Verde = o caminho está de pé; vermelho = ver abaixo.
 
 **Se a API responder `502`:** o túnel ou o servidor está fora do ar. No servidor: `systemctl is-active cloudflared` (se não for `active`: `sudo systemctl restart cloudflared`) e `curl -s http://127.0.0.1:3000/healthz`. No Cloudflare, *Networking → Tunnels → `radar-onprem`* deve estar **Healthy**.
 
@@ -181,7 +186,8 @@ Para não duplicar e-mails nem agir sobre uma base velha, desativar em GitHub �
 3. Entrar com um usuário **visualizador** e conferir que não consegue editar.
 4. `systemctl list-timers 'radar-*'` → backup e puxar ativos; replicar **não** deve aparecer.
 5. `systemctl is-active cloudflared` → `active`.
-6. Primeiro backup pós-virada: `ls -lt /var/backups/radar | head`. **O backup precisa incluir `credenciais_locais`** (as senhas só existem aqui).
+6. **Painel `http://10.10.101.172/status/`** (pode substituir vários dos itens acima): selo **"Tudo certo"**; serviços, sondas (healthz, túnel, **API externa pelo Worker**, Gmail) e trabalhadores esperados em **OK**; no **Banco**, o número de conexões e os *commits por minuto* mudando conforme alguém usa o Radar; em *Maiores tabelas*, `oportunidades` com a contagem esperada. Mesmo dado em `http://10.10.101.172/status/status.json` (`estado_geral`).
+7. Primeiro backup pós-virada: `ls -lt /var/backups/radar | head`. **O backup precisa incluir `credenciais_locais`** (as senhas só existem aqui).
 
 ## 8. Comunicar [X]
 
@@ -196,6 +202,8 @@ Enviar o aviso (modelo em [ONPREM.md](ONPREM.md) §6.2, ajustado para **login co
 
 ## 10. Depois da virada (dias seguintes)
 
+- [ ] **Monitoramento contínuo:** ligar um monitor (Zabbix, Uptime Kuma ou similar) em `http://10.10.101.172/status/status.json` alertando quando `estado_geral` for diferente de `ok` ou quando `gerado_em` ficar com mais de 3 minutos. Combinar quem recebe o alerta. Olhar o painel nos primeiros dias, principalmente e-mails, backup e *commits por minuto* do banco.
+- [ ] Painel `/status/` e as demais rotas: trocar os `allow` genéricos do nginx pelas sub-redes da VPN (vale também para `/status/`, que é aberto sem login).
 - [ ] Backup do servidor conferido (arquivo diário e ponto no Veeam, com **teste de restauração**, incluindo as senhas).
 - [ ] Todas as pessoas com senha própria; senhas temporárias não usadas, regeneradas.
 - [ ] Chave de teste de API (se criada) **revogada**; chaves ativas conferidas em *Administração → API*.
@@ -209,4 +217,4 @@ Enviar o aviso (modelo em [ONPREM.md](ONPREM.md) §6.2, ajustado para **login co
 
 ## Resumo em uma tela
 
-1. [C][I] congelar o site antigo e pausar a API → 2. [S] dump (sem `credenciais_locais`) + restauração (sem esvaziá-la) + conferência → 3. [S] perfis e senhas → 3.1 [S] e-mails (`APP_URL` e SMTP do Gmail em `tarefas.env`, teste `--simular`) → 4. [S] `radar-modo producao --confirmo` → 5. [I] reapontar a API para o Worker (mesma chave, `POST`) → 6. [G] desativar workflows que usam o Azure (e **não aprovar** o `Pipeline`) → 7. validar → 8. avisar a equipe.
+1. [C][I] congelar o site antigo e pausar a API → 2. [S] dump (sem `credenciais_locais`) + restauração (sem esvaziá-la) + conferência → 3. [S] perfis e senhas → 3.1 [S] e-mails (`APP_URL` e SMTP do Gmail em `tarefas.env`, teste `--simular`) → 4. [S] `radar-modo producao --confirmo` → 5. [I] reapontar a API para o Worker (mesma chave, `POST`) → 6. [G] desativar workflows que usam o Azure (e **não aprovar** o `Pipeline`) → 7. validar (painel `/status/` em "Tudo certo") → 8. avisar a equipe. Durante toda a janela, manter o painel `/status/` aberto.
