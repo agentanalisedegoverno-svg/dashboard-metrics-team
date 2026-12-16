@@ -23,7 +23,8 @@ export const paginaLogin = (o: { erro?: string | null; email?: string; destino?:
 <label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="username" required autofocus value="${esc(o.email ?? '')}">
 <label for="senha">Senha</label><input id="senha" name="senha" type="password" autocomplete="current-password" required>
 <button type="submit">Entrar</button></form>
-<p class="sub" style="margin-top:1rem">Esqueceu a senha? Peça a um administrador para redefinir.</p>`)
+<p class="sub" style="margin-top:1rem">Esqueceu a senha? Peça a um administrador para redefinir.</p>
+<p class="sub" style="margin:.25rem 0 0"><a href="/status/">Status do servidor</a></p>`)
 
 export const paginaSenha = (o: { erro?: string | null; ok?: string | null; email: string; obrigatoria: boolean }) =>
   moldura('Trocar senha', `<h1>${o.obrigatoria ? 'Defina uma nova senha' : 'Trocar senha'}</h1><p class="sub">${esc(o.email)}${o.obrigatoria ? ' · a senha atual é temporária.' : ''}</p>${aviso(o.erro, o.ok)}

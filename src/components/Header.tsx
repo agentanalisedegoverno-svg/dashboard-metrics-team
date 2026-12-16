@@ -57,6 +57,12 @@ export function Header({ total, all, updatedAt, noYear }: { total: number; all: 
         <div>
           Última atualização: <strong className="font-mono text-[13px] text-ink">{updatedAt ?? '—'}</strong>
         </div>
+        <div className="mt-1">
+          {/* Painel de observabilidade do servidor (página aberta, servida pelo nginx; só existe no servidor da empresa). */}
+          <a href="/status/" className="font-semibold text-gold underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-gold">
+            Status do servidor
+          </a>
+        </div>
       </div>
     </header>
   )
