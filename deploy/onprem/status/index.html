@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Radar Pré-Vendas · Status do servidor</title>
+<style>
+  :root { color-scheme: light dark; --ok:#1a7f37; --atencao:#b7791f; --falha:#c62828; --desligado:#6b7280; --aguardando:#2563eb;
+          --bg:#f6f7f9; --card:#fff; --ink:#111827; --muted:#6b7280; --line:#e5e7eb; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f1115; --card:#181b21; --ink:#e5e7eb; --muted:#9ca3af; --line:#2a2f38; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:16px 20px; display:flex; flex-wrap:wrap; gap:12px 24px; align-items:center; border-bottom:1px solid var(--line); background:var(--card); }
+  h1 { margin:0; font-size:18px; }
+  h2 { margin:24px 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+  main { padding:0 20px 40px; max-width:1200px; margin:0 auto; }
+  .geral { display:inline-flex; align-items:center; gap:8px; font-weight:600; padding:6px 12px; border-radius:999px; color:#fff; }
+  .geral.ok { background:var(--ok); } .geral.atencao { background:var(--atencao); } .geral.falha { background:var(--falha); } .geral.desconhecido { background:var(--desligado); }
+  .meta { color:var(--muted); font-size:13px; }
+  .aviso { margin:16px 0 0; padding:10px 14px; border-radius:8px; background:var(--falha); color:#fff; font-weight:600; }
+  .grade { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; border-left:5px solid var(--desligado); }
+  .card.ok { border-left-color:var(--ok); } .card.atencao { border-left-color:var(--atencao); } .card.falha { border-left-color:var(--falha); } .card.aguardando { border-left-color:var(--aguardando); }
+  .card .t { font-weight:600; display:flex; justify-content:space-between; gap:8px; }
+  .card .d { color:var(--muted); font-size:12.5px; margin:2px 0 6px; }
+  .tag { font-size:11px; font-weight:700; text-transform:uppercase; padding:1px 7px; border-radius:999px; color:#fff; background:var(--desligado); white-space:nowrap; align-self:flex-start; }
+  .tag.ok { background:var(--ok); } .tag.atencao { background:var(--atencao); } .tag.falha { background:var(--falha); } .tag.aguardando { background:var(--aguardando); }
+  .kv { font-size:12.5px; color:var(--muted); } .kv b { color:var(--ink); font-weight:600; }
+  .num { font-size:22px; font-weight:700; } .rot { color:var(--muted); font-size:12px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th, td { padding:7px 10px; text-align:right; border-bottom:1px solid var(--line); font-variant-numeric:tabular-nums; }
+  th:first-child, td:first-child { text-align:left; } th { font-size:12px; color:var(--muted); font-weight:600; background:var(--bg); }
+  tr:last-child td { border-bottom:0; }
+  .bar { height:6px; background:var(--line); border-radius:3px; overflow:hidden; margin-top:4px; } .bar > i { display:block; height:100%; background:var(--ok); }
+  svg.spark { width:100%; height:44px; display:block; } svg.spark polyline { fill:none; stroke:var(--aguardando); stroke-width:1.5; }
+  footer { text-align:center; color:var(--muted); font-size:12px; padding:20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Radar Pré-Vendas · Status do servidor</h1>
+  <span id="geral" class="geral desconhecido">carregando…</span>
+  <span id="meta" class="meta"></span>
+</header>
+<main>
+  <div id="aviso" class="aviso" hidden></div>
+
+  <h2>Serviços</h2><div id="servicos" class="grade"></div>
+  <h2>Sondas (testes ponta a ponta)</h2><div id="sondas" class="grade"></div>
+  <h2>Trabalhadores agendados</h2><div id="trab" class="grade"></div>
+  <h2>Servidor</h2><div id="sistema" class="grade"></div>
+  <h2>Banco de dados</h2><div id="banco" class="grade"></div>
+  <div id="bancoerro" class="meta"></div>
+  <h2>Maiores tabelas</h2><div id="tabelas"></div>
+</main>
+<footer>Página aberta, só para a rede interna. Atualiza sozinha a cada 15 s · dados de operação, sem informações de oportunidades ou pessoas.</footer>
+
+<script>
+'use strict'
+const $ = (id) => document.getElementById(id)
+const ROT = { ok:'OK', atencao:'Atenção', falha:'Falha', desligado:'Desligado', aguardando:'Aguardando' }
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined && txt !== null) e.textContent = txt; return e }
+const bytes = (n) => { if (n == null) return '—'; const u = ['B','KB','MB','GB','TB']; let i = 0; while (n >= 1024 && i < 4) { n /= 1024; i++ } return n.toFixed(i ? 1 : 0) + ' ' + u[i] }
+const inteiro = (n) => n == null ? '—' : Number(n).toLocaleString('pt-BR')
+const data = (s) => s ? new Date(s * 1000).toLocaleString('pt-BR') : '—'
+const dur = (s) => { if (s == null) return '—'; if (s < 90) return Math.round(s) + ' s'; if (s < 5400) return Math.round(s / 60) + ' min'; if (s < 172800) return (s / 3600).toFixed(1) + ' h'; return Math.round(s / 86400) + ' dias' }
+const atras = (s, agora) => s ? 'há ' + dur(Math.max(0, agora - s)) : '—'
+const em = (s, agora) => s ? (s <= agora ? 'agora' : 'em ' + dur(s - agora)) : '—'
+
+function card(estado, titulo, desc) {
+  const c = el('div', 'card ' + estado)
+  const t = el('div', 't'); t.append(el('span', null, titulo), el('span', 'tag ' + estado, ROT[estado] || estado))
+  c.append(t); if (desc) c.append(el('div', 'd', desc))
+  return c
+}
+function kv(c, rot, val) { const d = el('div', 'kv'); d.append(rot + ': ', el('b', null, val)); c.append(d) }
+function numero(c, rot, val, sub) { c.append(el('div', 'num', val), el('div', 'rot', rot + (sub ? ' · ' + sub : ''))) }
+function barra(pct) { const b = el('div', 'bar'); const i = el('i'); i.style.width = Math.max(0, Math.min(100, pct)) + '%'; if (pct > 85) i.style.background = 'var(--falha)'; else if (pct > 70) i.style.background = 'var(--atencao)'; b.append(i); return b }
+function limpar(id) { const n = $(id); n.replaceChildren(); return n }
+
+function spark(valores) {
+  const v = valores.filter((x) => x != null); const svgNS = 'http://www.w3.org/2000/svg'
+  const s = document.createElementNS(svgNS, 'svg'); s.setAttribute('class', 'spark'); s.setAttribute('viewBox', '0 0 200 44'); s.setAttribute('preserveAspectRatio', 'none')
+  if (v.length < 2) return s
+  const max = Math.max(...v, 0.0001), min = Math.min(...v, 0)
+  const pts = v.map((x, i) => (i / (v.length - 1) * 200).toFixed(1) + ',' + (42 - ((x - min) / (max - min || 1)) * 40).toFixed(1)).join(' ')
+  const p = document.createElementNS(svgNS, 'polyline'); p.setAttribute('points', pts); s.append(p); return s
+}
+
+function desenhar(d) {
+  const agora = d.gerado_em
+  const g = $('geral'); g.className = 'geral ' + d.estado_geral; g.textContent = { ok:'Tudo certo', atencao:'Atenção', falha:'Há falhas' }[d.estado_geral] || d.estado_geral
+  $('meta').textContent = `${d.sistema.host} · versão ${d.versao || '—'} · modo ${d.modo} · coletado ${data(agora)}`
+
+  const sv = limpar('servicos')
+  for (const s of d.servicos) { const c = card(s.estado, s.nome, s.descricao); kv(c, 'Estado', s.ativo); kv(c, 'No ar desde', data(s.desde)); sv.append(c) }
+
+  const so = limpar('sondas')
+  for (const s of d.sondas) { const c = card(s.estado, s.nome, s.detalhe); if (s.ms != null) kv(c, 'Tempo', s.ms + ' ms'); so.append(c) }
+
+  const tr = limpar('trab')
+  for (const w of d.trabalhadores) {
+    const c = card(w.estado, w.nome, w.descricao)
+    if (w.nota) kv(c, 'Nota', w.nota)
+    kv(c, 'Última execução', w.execucao.fim ? `${atras(w.execucao.fim, agora)} (${w.execucao.resultado || '—'}${w.execucao.duracao_s != null ? ', ' + w.execucao.duracao_s + ' s' : ''})` : '—')
+    kv(c, 'Próxima', w.timer.ativo === 'active' ? em(w.timer.proximo, agora) : 'timer desligado')
+    tr.append(c)
+  }
+
+  const si = limpar('sistema'), s = d.sistema
+  const c1 = card('ok', 'Carga e uptime'); c1.querySelector('.tag').remove(); numero(c1, 'Carga (1 min)', s.carga.m1.toFixed(2), `${s.cpus} CPUs`); kv(c1, '5 / 15 min', `${s.carga.m5.toFixed(2)} / ${s.carga.m15.toFixed(2)}`); kv(c1, 'Ligado há', dur(s.uptime_s)); si.append(c1)
+  const usoMem = s.memoria.total ? (1 - s.memoria.disponivel / s.memoria.total) * 100 : 0
+  const c2 = card('ok', 'Memória'); c2.querySelector('.tag').remove(); numero(c2, 'Em uso', usoMem.toFixed(0) + '%', `${bytes(s.memoria.total - s.memoria.disponivel)} de ${bytes(s.memoria.total)}`); c2.append(barra(usoMem)); si.append(c2)
+  const usoDisco = s.disco.total ? s.disco.usado / s.disco.total * 100 : 0
+  const c3 = card('ok', 'Disco (/)'); c3.querySelector('.tag').remove(); numero(c3, 'Em uso', usoDisco.toFixed(0) + '%', `${bytes(s.disco.usado)} de ${bytes(s.disco.total)}`); c3.append(barra(usoDisco)); si.append(c3)
+  const c4 = card('ok', 'Carga ao longo do tempo'); c4.querySelector('.tag').remove(); c4.append(spark(d.historico.map((h) => h.carga1))); c4.append(el('div', 'rot', 'últimas ~3 h (1 ponto por minuto)')); si.append(c4)
+
+  const bd = limpar('banco'); $('bancoerro').textContent = ''
+  if (d.banco) {
+    const b = d.banco.banco
+    const a = card('ok', 'Tamanho'); a.querySelector('.tag').remove(); numero(a, 'Banco "radar"', bytes(b.tamanho_bytes), 'PostgreSQL ' + b.versao); kv(a, 'No ar desde', data(b.postgres_desde)); bd.append(a)
+    const co = card('ok', 'Conexões'); co.querySelector('.tag').remove(); numero(co, 'Abertas agora', inteiro(b.conexoes), 'máx. ' + b.max_conexoes); co.append(barra(b.conexoes / b.max_conexoes * 100)); co.append(spark(d.historico.map((h) => h.conexoes))); bd.append(co)
+    const cm = card('ok', 'Carga de transações'); cm.querySelector('.tag').remove(); numero(cm, 'Commits por minuto', d.banco.taxa.commits_por_min == null ? '—' : inteiro(d.banco.taxa.commits_por_min)); kv(cm, 'Total desde ' + data(b.estatisticas_desde), inteiro(b.commits)); kv(cm, 'Rollbacks', inteiro(b.rollbacks)); cm.append(spark(d.historico.map((h) => h.commits_min))); bd.append(cm)
+    const sa = card(b.deadlocks > 0 ? 'atencao' : 'ok', 'Saúde'); numero(sa, 'Cache hit', b.cache_hit_pct == null ? '—' : b.cache_hit_pct + '%'); kv(sa, 'Deadlocks', inteiro(b.deadlocks)); kv(sa, 'Arquivos temporários', bytes(b.arquivos_temp_bytes)); bd.append(sa)
+
+    const tb = limpar('tabelas'); const t = el('table'); const h = el('tr')
+    for (const x of ['Tabela', 'Linhas (estim.)', 'Tamanho', 'Inseridas', 'Atualizadas', 'Apagadas', 'Último vacuum']) h.append(el('th', null, x))
+    const th = el('thead'); th.append(h); t.append(th); const tbd = el('tbody')
+    for (const r of d.banco.tabelas) { const tr2 = el('tr'); for (const x of [r.tabela, inteiro(r.linhas), bytes(r.bytes), inteiro(r.inseridas), inteiro(r.atualizadas), inteiro(r.apagadas), r.vacuum_em ? atras(r.vacuum_em, agora) : '—']) tr2.append(el('td', null, x)); tbd.append(tr2) }
+    t.append(tbd); tb.append(t)
+  } else { $('bancoerro').textContent = 'Dados do banco indisponíveis: ' + (d.banco_erro || 'sem detalhes'); limpar('tabelas') }
+}
+
+let falhasSeguidas = 0
+async function carregar() {
+  try {
+    const r = await fetch('status.json?t=' + Date.now(), { cache: 'no-store' })
+    if (!r.ok) throw new Error('HTTP ' + r.status)
+    const d = await r.json()
+    desenhar(d)
+    const idade = Math.floor(Date.now() / 1000) - d.gerado_em
+    const av = $('aviso')
+    if (idade > 180) { av.hidden = false; av.textContent = `Os dados têm ${dur(idade)}: o coletor (radar-status.timer) parou ou o servidor não responde.` } else av.hidden = true
+    falhasSeguidas = 0
+  } catch (e) {
+    falhasSeguidas++
+    const av = $('aviso'); av.hidden = false; av.textContent = 'Não foi possível ler o status (' + e.message + '). O servidor pode estar fora do ar.'
+    $('geral').className = 'geral falha'; $('geral').textContent = 'Sem resposta'
+  }
+}
+carregar(); setInterval(carregar, 15000)
+</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+[Unit]
+Description=Radar: coletar o status dos serviços e do banco para a página /status/
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=radar
+Group=radar
+# Usa o login SOMENTE LEITURA do banco (DATABASE_URL de radar.env) e só consulta as visões de estatística do PostgreSQL:
+# nenhuma tabela de dados é lida. A saída (status.json) não contém dados de oportunidades, pessoas, e-mails, segredos nem logs.
+EnvironmentFile=/etc/radar/radar.env
+Environment=STATUS_DIR=/var/lib/radar-status
+# Sonda ponta a ponta da API externa (Worker → túnel → app): espera 401 sem chave. Apague a linha para desligar a sonda.
+Environment=STATUS_API_URL=https://radar-api-externa.agentanalisedegoverno.workers.dev
+StateDirectory=radar-status
+StateDirectoryMode=0755
+ExecStart=/opt/radar/bin/radar-status.sh
+TimeoutStartSec=60
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
+CapabilityBoundingSet=
+MemoryMax=256M
+TasksMax=64

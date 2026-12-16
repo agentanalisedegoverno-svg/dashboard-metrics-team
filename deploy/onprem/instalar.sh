@@ -39,6 +39,9 @@ install -m 0755 -o root -g root "$AQUI/replicar-azure.sh" /usr/local/sbin/radar-
 install -m 0755 -o root -g root "$AQUI/modo.sh" /usr/local/sbin/radar-modo
 install -m 0755 -o root -g root "$AQUI/comparar-bases.sh" /usr/local/sbin/radar-comparar
 install -m 0755 -o root -g root "$AQUI/senha.sh" /usr/local/sbin/radar-senha
+# Painel de status (/status/): coletor e página ficam em /opt/radar/bin, do root (o pacote baixado não consegue trocá-los).
+install -m 0755 -o root -g root "$AQUI/status/coletar.sh" /opt/radar/bin/radar-status.sh
+install -m 0644 -o root -g root "$AQUI/status/index.html" /opt/radar/bin/status-index.html
 
 # sudoers mínimo: o deploy só pode reiniciar o serviço e pedir o backup pré-deploy. Validado antes de ativar.
 tmp="$(mktemp)"; cat > "$tmp" <<'EOF'
@@ -54,5 +57,5 @@ systemctl daemon-reload
 [ -e /etc/radar/modo ] || echo paralelo > /etc/radar/modo
 # Sempre ligados: deploy por puxada e backup. Replicação do Azure só no modo "paralelo" (a própria unidade confere). As tarefas de e-mail,
 # expurgo e monitor ficam DESLIGADAS: só o comando "radar-modo producao" as liga, na virada.
-systemctl enable --now radar-puxar.timer radar-backup.timer radar-replicar.timer
+systemctl enable --now radar-puxar.timer radar-backup.timer radar-replicar.timer radar-status.timer
 echo "Instalado. Modo atual: $(cat /etc/radar/modo). Próximo passo: criar-banco.sh e preencher /etc/radar/radar.env (docs/ONPREM.md)."

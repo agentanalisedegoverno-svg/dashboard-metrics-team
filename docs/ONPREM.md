@@ -142,10 +142,35 @@ Mantém administrador, editor e visualizador **por pessoa**, sem Entra ID, sem c
 
 **Voltar (enquanto o Azure estiver de pé):** `sudo radar-modo paralelo` e apontar o endereço de volta. Dados gravados no servidor novo depois da virada **não voltam sozinhos** para o Azure; por isso a virada é feita em janela curta e o Azure só é desligado depois de dias sem problema.
 
+### 6.3 Painel de status (observabilidade): `http://10.10.101.172/status/`
+
+Página **aberta, sem login**, só para as redes permitidas no nginx (a mesma restrição do site). Mostra, atualizando a cada 15 s:
+- **Serviços:** aplicação, nginx, PostgreSQL e túnel Cloudflare (ativo e desde quando).
+- **Sondas ponta a ponta:** healthz do app, conexões prontas do túnel, **API externa pelo Worker** (espera 401 sem chave) e saída para o Gmail.
+- **Trabalhadores agendados:** deploy automático, backup, e-mails, expurgo, monitor e o próprio coletor: estado, última execução (resultado e duração) e próxima. Os que só valem em `producao` aparecem como "desligado" no modo paralelo (e o contrário gera "atenção").
+- **Servidor:** carga, memória, disco, uptime e gráfico de carga das últimas ~3 h.
+- **Banco:** tamanho, conexões (com gráfico), commits por minuto, rollbacks, cache hit, deadlocks e as 20 maiores tabelas (linhas, tamanho, inserções/atualizações/exclusões, último vacuum).
+
+`http://10.10.101.172/status/status.json` traz os mesmos dados para um monitor (Zabbix, Uptime Kuma, script). O campo `estado_geral` é `ok`, `atencao` ou `falha`.
+
+**Como funciona:** `radar-status.timer` roda `radar-status.sh` **a cada minuto** como o usuário `radar`, consulta o systemd e as **visões de estatística** do PostgreSQL com o login só leitura e grava `/var/lib/radar-status/status.json`. O nginx serve esse arquivo e a página estática (`/opt/radar/bin/status-index.html`). **Não passa pelo app nem lê tabelas de dados.** Não sai nada de oportunidades, pessoas, e-mails, segredos ou logs. Se o coletor parar, a página avisa que os dados estão velhos (mais de 3 min).
+
+**Instalar (uma vez, depois que o pacote com este painel estiver no ar):**
+```bash
+sudo bash /opt/radar/current/deploy/onprem/instalar.sh
+sudo cp /opt/radar/current/deploy/onprem/nginx/radar-http.conf /etc/nginx/sites-available/radar.conf
+sudo nginx -t && sudo systemctl reload nginx
+systemctl list-timers 'radar-status*'     # deve listar o timer
+```
+Se o `reload` não aplicar, use `sudo systemctl restart nginx`. Conferir: `curl -s http://10.10.101.172/status/status.json | jq .estado_geral`.
+
+A sonda da API externa usa a URL do Worker em `radar-status.service` (`STATUS_API_URL`); apague essa linha para desligar a sonda.
+
 ## 7. Dia a dia
 
 | Quero... | Comando (no servidor) |
 |---|---|
+| Ver o estado de tudo | painel `http://10.10.101.172/status/` (§6.3) |
 | Ver a versão e a saúde | `curl -s http://127.0.0.1:3000/healthz` |
 | Ver o log do serviço | `journalctl -u radar -n 100 --no-pager` |
 | Ver o deploy | `journalctl -t radar-puxar -n 50 --no-pager` |
