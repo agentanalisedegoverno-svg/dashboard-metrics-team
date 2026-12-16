@@ -1,9 +1,64 @@
 # Roadmap de melhorias
 
-> **Atenção (18/11/2026):** o banco de produção migrou do Neon para o **Azure Database for PostgreSQL**. Onde este documento diz "Neon", leia o banco do Azure (o restante segue valendo). Ver [`MIGRACAO-AZURE.md`](MIGRACAO-AZURE.md).
+> **Dezembro/2026: a produção passou para o servidor da empresa** ([ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md)). O backlog vigente está na **seção 0**; as demais seções são o histórico e o backlog de produto, com os itens afetados marcados.`n>`n> **Atenção (18/11/2026):** o banco de produção migrou do Neon para o **Azure Database for PostgreSQL**. Onde este documento diz "Neon", leia o banco do Azure (o restante segue valendo). Ver [`MIGRACAO-AZURE.md`](MIGRACAO-AZURE.md).
 
-Estado em 28/10/2026 (monitoramento de licitações atualizado em 02/11/2026) e o que vem a seguir. Cada item traz o **porquê** e o **tamanho** aproximado (P = horas, M = dias, G = semanas). A prioridade é uma sugestão para validação do time.
+Estado em 16/12/2026 (virada para o servidor da empresa; a seção 0 é o backlog atual). Estado em 28/10/2026 (monitoramento de licitações atualizado em 02/11/2026) e o que vem a seguir. Cada item traz o **porquê** e o **tamanho** aproximado (P = horas, M = dias, G = semanas). A prioridade é uma sugestão para validação do time.
 
+## 0. Servidor da empresa: estado e backlog (16/12/2026)
+
+**Feito na virada (16/12/2026):** servidor `srv-radar-prevendas` (`http://10.10.101.172`) em produção, modo `producao`; PostgreSQL 17 local com os dados do Azure (1102 oportunidades, chaves de API preservadas); login local por e-mail e senha (perfis por pessoa); API externa pelo Worker + túnel (só GET/POST); e-mails por SMTP do Gmail; backup local a cada 6 h + Veeam; deploy por puxada de Releases; painel aberto `/status/` e `/healthz`; manuais de API e de usuários/senhas; Swagger atualizado; sistema antigo (Cloudflare Pages + Azure) fechado e workflows do Azure desativados. Registro detalhado em [ONPREM-VIRADA.md](ONPREM-VIRADA.md).
+
+**Prioridade:** A = hoje/amanhã · B = esta semana · C = próximas semanas · D = decisão ou futuro. **Quem:** J = João (responsável) · D = desenvolvimento (Claude/João) · TI = infraestrutura · G = gestão · I = quem mantém a outra solução.
+
+### A. Imediato (liberar o uso)
+
+| # | Item | Quem | Tam. | Estado |
+|---|---|---|---|---|
+| N1 | **Senhas temporárias** das 5 pessoas ativas (Flávio, Jefferson, Júlio, Maiza, Nicolly) em `/auth/admin` e **aviso** com o endereço e a regra de VPN/rede interna ([MANUAL-USUARIOS-E-SENHAS.md](MANUAL-USUARIOS-E-SENHAS.md)) | J | P | ⬜ |
+| N2 | **Outra solução troca a URL da API** (Worker), mantém a chave, usa `POST`, e faz antes uma chamada com `?simular=true`; **acompanhar a rodada das 12h de 17/12** (`journalctl -u radar`, oportunidades `api:<aplicação>`, painel `/status/`) ([MANUAL-API-PASSO-A-PASSO.md](MANUAL-API-PASSO-A-PASSO.md)) | I + J | P | ⬜ **tem hora** |
+| N3 | **Teste real de e-mail** (remetente, link `http://10.10.101.172/...`, conteúdo) com uma oportunidade de teste; depois arquivar | J | P | ⬜ |
+| N4 | **Validar com um visualizador** (não edita) e conferir edição/histórico com um editor | J | P | ⬜ |
+| N5 | **Primeiro backup pós-virada** (21:30): `ls -lt /var/backups/radar`; conferir o Veeam das 04:00 e que `credenciais_locais` está no backup | J + TI | P | ⬜ |
+| N6 | **Conferir o expurgo:** `EXPURGO_REAL`/`EXPURGO_DIAS` do servidor (apaga arquivadas de verdade; antes de ligar de vez, confirmar o desejado) | D + J | P | ⬜ (timer ligado 17:46) |
+
+### B. Segurança (esta semana)
+
+| # | Item | Quem | Tam. | Estado |
+|---|---|---|---|---|
+| N7 | **Azure:** remover a role `radar_replica` (senha literalmente `COLE-A-SENHA`) e **fechar a regra de firewall `0.0.0.0 – 255.255.255.255`**; guardar o dump final fora do servidor; **decidir o desligamento** da assinatura (crédito acaba ~17/12/2026) | J + G | P | ⬜ **tem data** |
+| N8 | **Rotacionar segredos que apareceram em capturas de tela/conversa:** `SESSAO_SEGREDO`, senhas dos papéis (`radar_leitor`, `radar_app`, `radar_email`, `radar_expurgo`, `radar_monitor`), senha de app do Gmail e a senha do usuário `prevendas` (procedimento em [OPERACAO.md](OPERACAO.md) / ONPREM) | J + TI | P | ⬜ |
+| N9 | **Remover a chave SSH `claude-radar-onprem`** de `~prevendas/.ssh/authorized_keys` | J | P | ⬜ (ao fim da virada) |
+| N10 | **nginx `allow`:** trocar as faixas genéricas pelas **sub-redes reais da VPN/rede** (vale também para `/status/`) | TI | P | ⬜ |
+| N11 | **Revogar o que não serve mais:** secrets `DATABASE_URL*`/`SMTP_*` e tokens do GitHub; senha de app antiga; projeto Pages, Hyperdrive e Access antigos na Cloudflare (após ~1 semana sem problema); espelho no Supabase; backup antigo no Drive (guardar o último) | J | P | ⬜ |
+| N12 | **Chaves de API:** revogar a chave sandbox do `radar-tic` e a de teste, e passar a rotação trimestral (item S3) | J | P | ⬜ |
+
+### C. Plataforma e operação (próximas semanas)
+
+| # | Item | Quem | Tam. | Estado |
+|---|---|---|---|---|
+| N13 | **Pipeline antigo:** retirar o job *Production* (Cloudflare/Azure) para não criar execução aguardando aprovação a cada push; deixar só CI + Pacote on-prem | D | P | ⬜ (hoje cancelo as execuções) |
+| N14 | **Monitor externo** (Zabbix/Uptime Kuma) em `/status/status.json` e `/healthz` com alerta por e-mail/Teams (substitui o item 1 do levantamento de 24/11) | TI + J | P | ⬜ |
+| N15 | **Alerta de falha pelo próprio painel:** e-mail quando `estado_geral` ≠ ok por mais de N minutos | D | M | ⬜ |
+| N16 | **Teste de restauração do backup local** em banco descartável (mensal) e custódia da `backup.pass` com 2 pessoas | J + TI | P | ⬜ |
+| N17 | **Cópia fora do servidor:** o Veeam leva o disco e a pasta de backups; confirmar o destino e fazer um teste de recuperação ponta a ponta (servidor único, sem alta disponibilidade; registrar RTO/RPO) | TI | M | ⬜ |
+| N18 | **DNS interno e HTTPS** (por exemplo `radar.ctctech.com.br`): endereço amigável, cookie `Secure` e senha criptografada na rede ([ONPREM.md](ONPREM.md) §6.4; [ONPREM-PEDIDO-TI.md](ONPREM-PEDIDO-TI.md)) | TI | M | ⬜ |
+| N19 | **Limite de uso global da API externa** (hoje 60/min por IP e por chave, em memória): regra de rate limiting na Cloudflare para o Worker | D + J | M | ⬜ |
+| N20 | **Alerta de picos de 401/429** na API externa (juntar ao painel) | D | M | ⬜ |
+| N21 | **Redefinição de senha mais fácil:** hoje só o administrador gera senha temporária; avaliar autoatendimento por e-mail (e política de expiração) | D | M | ⬜ |
+| N22 | **Regerar os diagramas SVG** D02, D03, D12, D15, D17 e D21 para a hospedagem nova (os Mermaid de [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md) já valem) | D | M | ⬜ |
+| N23 | **Limpeza do repositório** após o período de segurança: código e configuração só de Cloudflare Pages/Functions, `wrangler.toml`, Hyperdrive, workflows do Azure e do Supabase, referências a Neon; manter o Homolog no Render | D | M | ⬜ |
+
+### D. Decisões e futuro
+
+| # | Item | Quem | Tam. | Estado |
+|---|---|---|---|---|
+| N24 | **Planner:** decidir entre rodar no servidor (Python + login Microsoft do Planner, conta de serviço) ou manter fora; destrava os itens 3, 4, 10, 11, 13, 19, 20 e 21 | G + D | G | ⬜ decisão |
+| N25 | **Monitor de licitações (PNCP):** validar com um certame vinculado e ligar `radar-monitor.timer` | D + J | M | ⬜ |
+| N26 | **Login Microsoft (Entra ID)** como alternativa ao login local, se a TI liberar DNS, https e o registro do aplicativo | TI + D | M | ⬜ opcional |
+| N27 | **ConLicitações / IP fixo:** o IP de saída agora é o da empresa; pedir ao fornecedor a autorização se a fonte for usada ([REQUISITOS-INFRA.md](REQUISITOS-INFRA.md) Parte E) | TI + J | P | ⬜ |
+| N28 | **Acesso de fora da VPN** (se desejado): só com HTTPS, autenticação forte e decisão de segurança; hoje a única entrada pela internet é o Worker da API | G + TI | G | ⬜ decisão |
+
+**Itens antigos afetados pela virada** (marcados nas seções seguintes): monitor de disponibilidade (virou N14), capacidade do Cloudflare/Hyperdrive, fim do teste do Azure, firewall do banco (virou N7), endpoint de saúde (já existe `/healthz`), permissões por lista nominal no Access (agora o login é por pessoa), domínio próprio (virou N18), Neon pago, rate limiting no WAF (N19) e todos os itens do Planner (N24).
 ## 1. Onde estamos
 
 | Entrega | Estado |
@@ -28,13 +83,13 @@ O código, os testes, o CI/CD e a segurança do aplicativo estão num bom nível
 
 | # | Item | Tamanho | Quem decide/faz | Estado |
 |---|---|---|---|---|
-| 1 | Monitor de disponibilidade com alerta (hoje só se descobre a queda quando alguém reclama) | P | Responsável do projeto ([OPERACAO.md](OPERACAO.md) 4.6-A) | ⬜ |
+| 1 | **[Superado pela virada, ver §0]** Monitor de disponibilidade com alerta (hoje só se descobre a queda quando alguém reclama) | P | Responsável do projeto ([OPERACAO.md](OPERACAO.md) 4.6-A) | ⬜ |
 | 2 | Proteção de branch na `main` (PR + checks obrigatórios) | P | Responsável do projeto ([OPERACAO.md](OPERACAO.md) 4.6-B) | ⬜ |
-| 3 | Capacidade do Cloudflare gratuito: cache (#165, hoje 60 s) feito; **Hyperdrive** ligado em 28/11/2026 (#169, papel `radar_hd`, cache de consultas desligado, com volta para a conexão direta) ([OPERACAO.md](OPERACAO.md) 4.7); se ainda faltar folga, plano pago | P a M | Time + gestão (custo) | 🟡 acompanhar Metrics |
-| 4 | Fim do teste gratuito do Azure (~17/12/2026): decidir plano do banco | M | Gestão + Infra | ⬜ **tem data** |
-| 5 | Firewall do banco aberto à internet (regra `0.0.0.0 – 255.255.255.255`, porque Cloudflare e GitHub Actions não têm IP fixo); mitigar já com senhas aleatórias longas em todos os papéis e apagar as regras de IP avulsas ([OPERACAO.md](OPERACAO.md) 4.8); fechar de verdade com Hyperdrive + Cloudflare Tunnel e IP fixo para o Actions | M | Infra | ⬜ (senha do `radar_hd` já trocada em 28/11/2026) |
+| 3 | **[Superado pela virada, ver §0]** Capacidade do Cloudflare gratuito: cache (#165, hoje 60 s) feito; **Hyperdrive** ligado em 28/11/2026 (#169, papel `radar_hd`, cache de consultas desligado, com volta para a conexão direta) ([OPERACAO.md](OPERACAO.md) 4.7); se ainda faltar folga, plano pago | P a M | Time + gestão (custo) | 🟡 acompanhar Metrics |
+| 4 | **[Superado pela virada, ver §0]** Fim do teste gratuito do Azure (~17/12/2026): decidir plano do banco | M | Gestão + Infra | ⬜ **tem data** |
+| 5 | **[Superado pela virada, ver §0]** Firewall do banco aberto à internet (regra `0.0.0.0 – 255.255.255.255`, porque Cloudflare e GitHub Actions não têm IP fixo); mitigar já com senhas aleatórias longas em todos os papéis e apagar as regras de IP avulsas ([OPERACAO.md](OPERACAO.md) 4.8); fechar de verdade com Hyperdrive + Cloudflare Tunnel e IP fixo para o Actions | M | Infra | ⬜ (senha do `radar_hd` já trocada em 28/11/2026) |
 | 6 | Custódia da `BACKUP_PASSPHRASE` com 2 pessoas no cofre | P | Responsável + gestão | confirmar |
-| 7 | Endpoint público de saúde (`/api/externo/saude`) para o monitor cobrir também o banco | P | Desenvolvimento | ⬜ |
+| 7 | **[Superado pela virada, ver §0]** Endpoint público de saúde (`/api/externo/saude`) para o monitor cobrir também o banco | P | Desenvolvimento | ⬜ |
 | 8 | Homolog no Render: **ligada em 29/11/2026** (merge → homolog com 10 oportunidades fictícias em memória, link aberto, sem banco e sem Cloudflare → aprovação do revisor do environment `production` → production; migração de produção só depois da aprovação). Validada de ponta a ponta. Detalhes em [HOMOLOG.md](HOMOLOG.md) | M | Responsável do projeto | ✅ **ligada** |
 | 9 | Limpeza: `vercel.json` e `api/pncp/` só servem à pré-visualização na Vercel (confirmar se ainda é usada antes de remover); referências a "Neon" em docs antigos | P | Desenvolvimento | ⬜ confirmar uso da Vercel |
 | 10 | **Ligar o expurgo das arquivadas (a cada 10 dias).** Migração `030` aplicada (28/11/2026); papel `radar_expurgo` com login, secret `DATABASE_URL_EXPURGO` e variáveis `EXPURGO_ENABLED` e `EXPURGO_REAL` criados. Simulação conferida e primeira execução real em 29/11/2026 (59 oportunidades apagadas). Detalhes em [OPERACAO.md](OPERACAO.md) 4.9 | P | Responsável do projeto | ✅ **ligado, apagando de verdade** |
@@ -77,10 +132,10 @@ O código, os testes, o CI/CD e a segurança do aplicativo estão num bom nível
 |---|---|---|---|
 | 8 | ~~Gravar o código na planilha~~ **Descartado:** o Excel não será alterado; a planilha será desativada (item 9). Até lá, a chave instável (processo + órgão + data + torre) segue como limitação conhecida da carga | O código `AAAA-NNNN` já identifica a oportunidade no Radar e no Planner, sem depender do Excel | — |
 | 9 | **Encerrar a convivência com a planilha** (data de corte; planilha somente leitura; depois desligar o agente) | Elimina duplo lançamento e a dependência da máquina local | M |
-| 10 | **Planner: propagar arquivamento e mudança de torre** (arquivar → mover para CANCELLED/concluir; trocar de plano) | Hoje o cartão fica órfão nesses casos | M |
-| 11 | **Planner: conta de serviço** do time (login do `planner-auto` fora de pessoa) ou permissão de aplicativo | O computador já não é necessário (item 12), mas o login Microsoft ainda é o do João e expira em ~90 dias sem uso | M |
+| 10 | **[Suspenso: Planner fora desta versão, ver §0 item N23]** **Planner: propagar arquivamento e mudança de torre** (arquivar → mover para CANCELLED/concluir; trocar de plano) | Hoje o cartão fica órfão nesses casos | M |
+| 11 | **[Suspenso: Planner fora desta versão, ver §0 item N23]** **Planner: conta de serviço** do time (login do `planner-auto` fora de pessoa) ou permissão de aplicativo | O computador já não é necessário (item 12), mas o login Microsoft ainda é o do João e expira em ~90 dias sem uso | M |
 | 12 | ~~**Rodar a integração fora da máquina local** (runner agendado)~~ **Feito em 27/10/2026:** GitHub Actions disparado pelo Radar ao salvar, estado cifrado no banco (migração 018). Falta só desativar a tarefa do Windows | Mesma razão; exigia o item 11 | G |
-| 13 | **Planner: alertas e relatório semanal** (atrasadas, vencendo, sem responsável) — Fase 1 do plano do `planner-auto` | Valor imediato para o time, sem tela nova | M |
+| 13 | **[Suspenso: Planner fora desta versão, ver §0 item N23]** **Planner: alertas e relatório semanal** (atrasadas, vencendo, sem responsável) — Fase 1 do plano do `planner-auto` | Valor imediato para o time, sem tela nova | M |
 | 14 | **Visões salvas e exportação CSV/Excel** na aba Oportunidades | Substitui o uso do Excel para consulta e envio | M |
 | 15 | **Duplicatas:** tela de revisão (hoje só aviso no cadastro) e mesclagem | 6 grupos duplicados vindos da planilha | M |
 | 16 | **Notificação de edição simultânea** em tempo real (ou aviso ao abrir) | Hoje só detecta ao salvar (409) | M |
@@ -95,12 +150,12 @@ O código, os testes, o CI/CD e a segurança do aplicativo estão num bom nível
 
 | # | Item | Por quê | Tam. |
 |---|---|---|---|
-| 19 | **Eventos dos Fluxos 1 a 3** (parecer GO/NO GO, aderência) e **agenda** (sessão do pregão, limite de impugnação) no Planner | Une o processo de análise ao acompanhamento; precisa compatibilizar a chave (UASG + ano + pregão) com `RAD-<id>` | G |
-| 20 | **Sincronização com a lista "Pipeline Oportunidades"** (SharePoint) | Uma só visão no M365; direção única Radar → lista | M |
-| 21 | **Painel web do Planner** (funil, prazos, carga por responsável) integrado ao Radar | Visões que o Planner não tem | G |
-| 22 | **Permissões ainda mais finas:** lista nominal no Access (hoje todo o domínio entra e quem não está em `usuarios` é editor), perfis por torre/plano | Os perfis administrador/editor/visualizador já existem (22/10/2026) | M |
-| 23 | **Domínio próprio** e política de retenção/LGPD (histórico, e-mails dos usuários) | Profissionalização | M |
-| 24 | **Neon pago** (histórico maior, sem limites de computação) ou segundo backup em outra região | Folga operacional se o volume crescer | P |
+| 19 | **[Suspenso: Planner fora desta versão, ver §0 item N23]** **Eventos dos Fluxos 1 a 3** (parecer GO/NO GO, aderência) e **agenda** (sessão do pregão, limite de impugnação) no Planner | Une o processo de análise ao acompanhamento; precisa compatibilizar a chave (UASG + ano + pregão) com `RAD-<id>` | G |
+| 20 | **[Suspenso: Planner fora desta versão, ver §0 item N23]** **Sincronização com a lista "Pipeline Oportunidades"** (SharePoint) | Uma só visão no M365; direção única Radar → lista | M |
+| 21 | **[Suspenso: Planner fora desta versão, ver §0 item N23]** **Painel web do Planner** (funil, prazos, carga por responsável) integrado ao Radar | Visões que o Planner não tem | G |
+| 22 | **[Superado pela virada, ver §0]** **Permissões ainda mais finas:** lista nominal no Access (hoje todo o domínio entra e quem não está em `usuarios` é editor), perfis por torre/plano | Os perfis administrador/editor/visualizador já existem (22/10/2026) | M |
+| 23 | **[Superado pela virada, ver §0]** **Domínio próprio** e política de retenção/LGPD (histórico, e-mails dos usuários) | Profissionalização | M |
+| 24 | **[Superado pela virada, ver §0]** **Neon pago** (histórico maior, sem limites de computação) ou segundo backup em outra região | Folga operacional se o volume crescer | P |
 | 25 | **SLA real de triagem** (campo de data da decisão Go/No Go) | Hoje o indicador é um proxy distribuição → pregão | M |
 | 26 | **ESLint** quando o `typescript-eslint` suportar TypeScript 7 | Hoje o gate é só o `tsc` | P |
 | 27 | **Observabilidade:** métricas de uso, erros da API e tempo de resposta (Cloudflare Analytics / logs) | Hoje não há visão de uso | M |
@@ -109,7 +164,7 @@ O código, os testes, o CI/CD e a segurança do aplicativo estão num bom nível
 
 | # | Item | Por quê | Tam. |
 |---|---|---|---|
-| S1 | **Rate limiting no Cloudflare para `/api/externo`** (WAF: `URI Path starts with "/api/externo"`, por IP; 60 req/min, ou 10 req/10 s no plano gratuito). Depende do item 23 (domínio próprio na conta Cloudflare) | O limite atual vive na função: é por instância (não global), só atua depois que a requisição chega ao código e não segura um flood grande | M |
+| S1 | **[Superado pela virada, ver §0]** **Rate limiting no Cloudflare para `/api/externo`** (WAF: `URI Path starts with "/api/externo"`, por IP; 60 req/min, ou 10 req/10 s no plano gratuito). Depende do item 23 (domínio próprio na conta Cloudflare) | O limite atual vive na função: é por instância (não global), só atua depois que a requisição chega ao código e não segura um flood grande | M |
 | S2 | **Limite global compartilhado** (contador no banco ou Durable Object) enquanto não houver WAF | A contagem em memória se perde a cada instância nova e não soma entre instâncias | M |
 | S3 | **Revogar a chave sandbox do `radar-tic`** e rotacionar chaves de API em ciclo trimestral (item 5) | Chave de teste não deve continuar válida | P |
 | S4 | **Apagar do histórico do Neon SQL Editor** o script que criou o papel `radar_monitor` (contém senha) e rotacionar a senha se houver dúvida | Credencial gravada no histórico da ferramenta | P |
@@ -119,7 +174,10 @@ O código, os testes, o CI/CD e a segurança do aplicativo estão num bom nível
 
 | Risco | Itens |
 |---|---|
-| Dependência do computador do João (carga, Planner) | 4, 9, 11, 12 |
+| Dependência do computador do João (carga, Planner) | 4, 9, 11, 12 (a carga e o Planner na nuvem foram superados pela virada; ver N24) |
+| Servidor único, sem alta disponibilidade | N5, N16, N17 |
+| Senha em texto claro na rede interna (http) e credenciais expostas | N8, N18 |
+| Sistema antigo ainda existente (Azure aberto, chaves, workflows) | N7, N11, N13 |
 | Perda de vínculo ao corrigir a planilha | 8, 9 |
 | Cartões órfãos no Planner | 10 |
 | Credenciais antigas circulando | 5 |
