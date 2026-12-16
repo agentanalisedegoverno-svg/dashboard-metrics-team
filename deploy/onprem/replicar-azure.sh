@@ -32,7 +32,7 @@ if [ "$migr_azure" != "$migr_local" ]; then
 fi
 
 echo "Baixando dados do Azure..."
-pg_dump "$DATABASE_URL_AZURE" --data-only --format=custom --no-owner --no-privileges --exclude-table-data=schema_migracoes --file="$TMP/dados.dump"
+pg_dump "$DATABASE_URL_AZURE" --data-only --format=custom --no-owner --no-privileges --exclude-table-data=schema_migracoes --exclude-table-data=credenciais_locais --file="$TMP/dados.dump"
 [ "$(stat -c %s "$TMP/dados.dump")" -ge 1000 ] || { echo "Dump do Azure suspeito (muito pequeno)." >&2; exit 1; }
 
 echo "Substituindo os dados do banco local..."
@@ -41,7 +41,7 @@ do $$
 declare lista text;
 begin
   select string_agg(format('%I.%I', schemaname, tablename), ', ') into lista
-  from pg_tables where schemaname = 'public' and tablename <> 'schema_migracoes';
+  from pg_tables where schemaname = 'public' and tablename not in ('schema_migracoes', 'credenciais_locais');
   if lista is not null then execute 'truncate ' || lista || ' restart identity cascade'; end if;
 end $$;
 SQL
