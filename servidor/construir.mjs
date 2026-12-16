@@ -87,4 +87,6 @@ const tarefas = {
 for (const [nome, arquivo] of Object.entries(tarefas)) {
   await build({ ...comum, entryPoints: [join(raiz, arquivo)], outfile: join(saida, 'tarefas', `${nome}.mjs`) })
 }
+// Comando do operador: define a senha de uma pessoa no login local (instalado como /usr/local/sbin/radar-senha).
+await build({ ...comum, entryPoints: [join(raiz, 'servidor', 'definir-senha.ts')], outfile: join(saida, 'tarefas', 'definir-senha.mjs') })
 console.log(`Servidor próprio: ${rotasApi.length} rotas de API, ${rotasFontes.length} de fontes e ${Object.keys(tarefas).length} tarefas empacotadas em servidor/dist.`)

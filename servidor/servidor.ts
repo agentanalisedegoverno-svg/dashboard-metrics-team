@@ -15,6 +15,8 @@ import { extname, join, normalize, resolve, sep } from 'node:path'
 import { criarRoteador, type ArquivoDeRota, type Modulo } from '../homolog/roteador.ts'
 import { concluirLogin, ErroLogin, iniciarLogin, type ConfigEntra } from './entra.ts'
 import { assinar, lerCookie, montarCookie, verificar, SEGREDO_MINIMO, type Sessao } from './sessao.ts'
+import { conferirSenha, criarLimitador, gerarHash, gerarSenhaTemporaria, validarNovaSenha } from './senha.ts'
+import { paginaAdmin, paginaLogin, paginaSenha } from './paginas.ts'
 import { conectar, encerrarConexoes } from './banco.ts'
 
 export type Configuracao = {
@@ -45,22 +47,30 @@ export type ConfigServidor = {
   entra: ConfigEntra | null
   /** Modo intranet sem login: quem alcança o servidor (VPN + nginx) usa o Radar como esta identidade fixa. */
   acessoAberto: { email: string } | null
+  /** Login local (AUTENTICACAO=local): e-mail e senha por pessoa, guardados no banco; o perfil vem da tabela `usuarios`. */
+  local: boolean
   /** O que as rotas enxergam como "variáveis do Cloudflare". */
   envRotas: Record<string, unknown>
 }
 
 /** Lê e valida a configuração. Falha fechada: faltou algo, o serviço nem sobe (melhor do que subir aberto). */
 export function lerConfiguracao(e: Ambiente): ConfigServidor {
-  // Acesso aberto só existe se pedido por extenso; qualquer outro valor (ou ausência) mantém o login Microsoft obrigatório.
-  const aberto = e.AUTENTICACAO?.trim().toLowerCase() === 'aberta'
+  // Os modos sem login Microsoft só existem se pedidos por extenso; qualquer outro valor (ou ausência) mantém o login Microsoft obrigatório.
+  //  - aberta: sem login, identidade única (ACESSO_ABERTO_EMAIL);  - local: login por e-mail e senha guardada no banco (credenciais_locais).
+  const modoAut = e.AUTENTICACAO?.trim().toLowerCase()
+  const aberto = modoAut === 'aberta'
+  const local = modoAut === 'local'
+  const semMicrosoft = aberto || local
   const obrigatorias = aberto
     ? ['URL_PUBLICA', 'SESSAO_SEGREDO', 'ACESSO_ABERTO_EMAIL', 'DATABASE_URL']
-    : ['URL_PUBLICA', 'SESSAO_SEGREDO', 'ENTRA_TENANT_ID', 'ENTRA_CLIENT_ID', 'ENTRA_CLIENT_SECRET', 'ENTRA_DOMINIOS', 'DATABASE_URL']
+    : local
+      ? ['URL_PUBLICA', 'SESSAO_SEGREDO', 'DATABASE_URL', 'DATABASE_URL_APP']
+      : ['URL_PUBLICA', 'SESSAO_SEGREDO', 'ENTRA_TENANT_ID', 'ENTRA_CLIENT_ID', 'ENTRA_CLIENT_SECRET', 'ENTRA_DOMINIOS', 'DATABASE_URL']
   const faltam = obrigatorias.filter((k) => !e[k]?.trim())
   if (faltam.length) throw new Error(`Configuração incompleta. Faltam: ${faltam.join(', ')}.`)
   const urlPublica = new URL(e.URL_PUBLICA as string)
-  if (!aberto && urlPublica.protocol !== 'https:') throw new Error('URL_PUBLICA precisa ser https (o login da Microsoft e o cookie seguro exigem).')
-  if (aberto && urlPublica.protocol !== 'https:' && urlPublica.protocol !== 'http:') throw new Error('URL_PUBLICA precisa ser http ou https.')
+  if (!semMicrosoft && urlPublica.protocol !== 'https:') throw new Error('URL_PUBLICA precisa ser https (o login da Microsoft e o cookie seguro exigem).')
+  if (semMicrosoft && urlPublica.protocol !== 'https:' && urlPublica.protocol !== 'http:') throw new Error('URL_PUBLICA precisa ser http ou https.')
   const segredo = e.SESSAO_SEGREDO as string
   if (segredo.length < SEGREDO_MINIMO) throw new Error(`SESSAO_SEGREDO precisa ter pelo menos ${SEGREDO_MINIMO} caracteres.`)
   const horas = Number(e.SESSAO_HORAS ?? 8)
@@ -70,8 +80,8 @@ export function lerConfiguracao(e: Ambiente): ConfigServidor {
     const email = (e.ACESSO_ABERTO_EMAIL as string).trim().toLowerCase()
     if (!/^[^@\s]+@[^@\s]+$/.test(email)) throw new Error('ACESSO_ABERTO_EMAIL precisa ser um e-mail válido (é o autor registrado nas alterações).')
     acessoAberto = { email }
-  } else {
-    const dominios = (e.ENTRA_DOMINIOS as string).split(',').map((d) => d.trim().toLowerCase()).filter(Boolean)
+  } else if (!local) {
+    const dominios =(e.ENTRA_DOMINIOS as string).split(',').map((d) => d.trim().toLowerCase()).filter(Boolean)
     if (!dominios.length) throw new Error('ENTRA_DOMINIOS está vazio.')
     entra = {
       tenantId: e.ENTRA_TENANT_ID as string,
@@ -89,6 +99,7 @@ export function lerConfiguracao(e: Ambiente): ConfigServidor {
     segredo,
     entra,
     acessoAberto,
+    local,
     envRotas: {
       DATABASE_URL: e.DATABASE_URL,
       DATABASE_URL_APP: e.DATABASE_URL_APP,
@@ -186,6 +197,125 @@ export function iniciar(cfg: Configuracao, c: ConfigServidor) {
     }
   }
 
+  // ---------------------------------------------------------------- login local (AUTENTICACAO=local)
+  const cookieSeguro = c.urlPublica.protocol === 'https:'
+  const falhasLogin = criarLimitador(5, 10 * 60_000) // por e-mail
+  const falhasIp = criarLimitador(30, 10 * 60_000) // por endereço
+  const html = (status: number, corpo: string) =>
+    new Response(corpo, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } })
+  const ipDe = (req: IncomingMessage) => String(req.headers['x-real-ip'] ?? req.socket.remoteAddress ?? 'sem-ip')
+  /** Só destinos internos do próprio site (nunca outro endereço, nunca as telas de login). */
+  const destinoSeguro = (d: string | null | undefined) => (d && /^\/(?!\/|\\|auth\/)[^\s]*$/.test(d) ? d : '/')
+  /** POST de formulário só vale se vier da própria página do Radar (Origin igual ao endereço configurado). */
+  const mesmaOrigem = (req: IncomingMessage) => req.headers.origin === c.urlPublica.origin
+  const lerForm = async (req: IncomingMessage) => new URLSearchParams((await lerCorpo(req, 10_000))?.toString('utf8') ?? '')
+  const cookieDeSessao = async (email: string, trocar: boolean) =>
+    montarCookie(COOKIE_SESSAO, await assinar<Sessao>({ email, exp: Math.floor(Date.now() / 1000) + cookieSessaoSegundos, ...(trocar ? { trocar: true } : {}) }, c.segredo), { maxAge: cookieSessaoSegundos, seguro: cookieSeguro })
+  const credencial = async (email: string) => {
+    const sql = conectar(String(c.envRotas.DATABASE_URL_APP))
+    const [r] = await sql`select obter_credencial_local(${email}) as r`
+    return (r?.r ?? null) as { hash: string; trocar: boolean } | null
+  }
+  const sessaoDe = (req: IncomingMessage) => verificar<Sessao>(lerCookie(req.headers.cookie, COOKIE_SESSAO), c.segredo)
+
+  /** Trata todo pedido sob /auth/ no modo local. */
+  const rotasLocais = async (req: IncomingMessage, res: ServerResponse, url: URL, caminho: string): Promise<void> => {
+    const ehPost = req.method === 'POST'
+    const ehGet = req.method === 'GET' || req.method === 'HEAD'
+    const apagar = montarCookie(COOKIE_SESSAO, '', { maxAge: 0, seguro: cookieSeguro })
+
+    if (caminho === '/auth/login' && ehGet) {
+      const atual = await sessaoDe(req)
+      if (atual && !atual.trocar) return await enviar(res, redirecionar(destinoSeguro(url.searchParams.get('destino'))))
+      await enviar(res, html(200, paginaLogin({ destino: destinoSeguro(url.searchParams.get('destino')) })), seguranca)
+      return
+    }
+    if (caminho === '/auth/login' && ehPost) {
+      if (!mesmaOrigem(req)) return await enviar(res, json(403, { error: 'Origem não permitida.' }))
+      const f = await lerForm(req)
+      const email = (f.get('email') ?? '').trim().toLowerCase().slice(0, 200)
+      const senha = (f.get('senha') ?? '').slice(0, 1000)
+      const destino = destinoSeguro(f.get('destino'))
+      const ip = ipDe(req)
+      const espera = Math.max(falhasLogin.bloqueadoPor(`em:${email}`), falhasIp.bloqueadoPor(ip))
+      if (espera) {
+        console.log(JSON.stringify({ evt: 'login', ok: false, motivo: 'bloqueado' }))
+        await enviar(res, html(429, paginaLogin({ erro: `Muitas tentativas. Aguarde ${Math.ceil(espera / 60)} minuto(s) e tente de novo.`, email, destino })), seguranca)
+        return
+      }
+      const cred = email ? await credencial(email) : null
+      const ok = await conferirSenha(senha, cred?.hash) // roda sempre: o tempo não revela se o e-mail existe
+      if (!ok || !cred) {
+        falhasLogin.registrarFalha(`em:${email}`)
+        falhasIp.registrarFalha(ip)
+        console.log(JSON.stringify({ evt: 'login', ok: false, motivo: 'credencial' }))
+        await enviar(res, html(401, paginaLogin({ erro: 'E-mail ou senha incorretos.', email, destino })), seguranca)
+        return
+      }
+      falhasLogin.limpar(`em:${email}`)
+      console.log(JSON.stringify({ evt: 'login', ok: true }))
+      await enviar(res, redirecionar(cred.trocar ? '/auth/senha' : destino, [await cookieDeSessao(email, cred.trocar)]))
+      return
+    }
+    if (caminho === '/auth/logout') {
+      await enviar(res, redirecionar('/auth/login', [apagar]))
+      return
+    }
+
+    // As telas abaixo exigem sessão.
+    const sessao = await sessaoDe(req)
+    if (!sessao) {
+      await enviar(res, redirecionar(`/auth/login?destino=${encodeURIComponent(caminho)}`))
+      return
+    }
+    if (caminho === '/auth/senha' && ehGet) {
+      await enviar(res, html(200, paginaSenha({ email: sessao.email, obrigatoria: Boolean(sessao.trocar) })), seguranca)
+      return
+    }
+    if (caminho === '/auth/senha' && ehPost) {
+      if (!mesmaOrigem(req)) return await enviar(res, json(403, { error: 'Origem não permitida.' }))
+      const f = await lerForm(req)
+      const atual = f.get('atual') ?? ''
+      const nova = f.get('nova') ?? ''
+      const volta = (erro: string) => enviar(res, html(400, paginaSenha({ email: sessao.email, obrigatoria: Boolean(sessao.trocar), erro })), seguranca)
+      const espera = falhasLogin.bloqueadoPor(`em:${sessao.email}`)
+      if (espera) return await enviar(res, html(429, paginaSenha({ email: sessao.email, obrigatoria: Boolean(sessao.trocar), erro: 'Muitas tentativas. Aguarde alguns minutos.' })), seguranca)
+      const cred = await credencial(sessao.email)
+      if (!cred) return await enviar(res, redirecionar('/auth/login', [apagar]))
+      if (!(await conferirSenha(atual, cred.hash))) {
+        falhasLogin.registrarFalha(`em:${sessao.email}`)
+        return await volta('A senha atual não confere.')
+      }
+      if (nova !== (f.get('confirma') ?? '')) return await volta('A confirmação é diferente da nova senha.')
+      if (nova === atual) return await volta('A nova senha precisa ser diferente da atual.')
+      const motivo = validarNovaSenha(nova, sessao.email)
+      if (motivo) return await volta(motivo)
+      const sql = conectar(String(c.envRotas.DATABASE_URL_APP))
+      await sql`select trocar_credencial_local(${sessao.email}, ${await gerarHash(nova)})`
+      console.log(JSON.stringify({ evt: 'senha-trocada' }))
+      await enviar(res, redirecionar('/', [await cookieDeSessao(sessao.email, false)]))
+      return
+    }
+    if (caminho === '/auth/admin' && (ehGet || ehPost)) {
+      if (sessao.trocar) return await enviar(res, redirecionar('/auth/senha'))
+      const sql = conectar(String(c.envRotas.DATABASE_URL_APP))
+      const [{ admin }] = await sql`select eh_admin(${sessao.email}) as admin`
+      if (!admin) return await enviar(res, pagina(403, 'Acesso negado', 'Somente administradores redefinem senhas.'), seguranca)
+      const usuarios = (await sql`select nome, email from usuarios where ativo and email is not null order by nome`) as unknown as { nome: string; email: string }[]
+      if (ehGet) return await enviar(res, html(200, paginaAdmin({ usuarios })), seguranca)
+      if (!mesmaOrigem(req)) return await enviar(res, json(403, { error: 'Origem não permitida.' }))
+      const alvo = ((await lerForm(req)).get('alvo') ?? '').trim().toLowerCase()
+      if (!usuarios.some((u) => u.email === alvo)) return await enviar(res, html(400, paginaAdmin({ usuarios, erro: 'Pessoa não encontrada.' })), seguranca)
+      const temporaria = gerarSenhaTemporaria()
+      await sql`select redefinir_credencial_local(${alvo}, ${await gerarHash(temporaria)}, ${sessao.email})`
+      console.log(JSON.stringify({ evt: 'senha-redefinida' }))
+      await enviar(res, html(200, paginaAdmin({ usuarios, temporaria: { email: alvo, senha: temporaria } })), seguranca)
+      return
+    }
+    await enviar(res, json(404, { error: 'Não encontrado.' }))
+    return
+  }
+
   const servidor = createServer(async (req, res) => {
     const inicio = Date.now()
     let rotuloLog = ''
@@ -202,7 +332,9 @@ export function iniciar(cfg: Configuracao, c: ConfigServidor) {
       }
 
       // Modo aberto (intranet/VPN): sem login. Não existe tela de login; /auth/* volta para o início.
-      if (!c.entra && caminho.startsWith('/auth/')) return await enviar(res, redirecionar('/'))
+      if (c.acessoAberto && caminho.startsWith('/auth/')) return await enviar(res, redirecionar('/'))
+      // Login local: telas de entrada, troca de senha e redefinição pelo administrador.
+      if (c.local && caminho.startsWith('/auth/')) return await rotasLocais(req, res, url, caminho)
 
       // Login Microsoft
       if (c.entra && caminho === '/auth/login') {
@@ -257,6 +389,11 @@ export function iniciar(cfg: Configuracao, c: ConfigServidor) {
         if (ehApi || ehFonte) return await enviar(res, json(401, { error: 'Não autorizado.' }))
         if (req.method !== 'GET' && req.method !== 'HEAD') return await enviar(res, json(401, { error: 'Não autorizado.' }))
         return await enviar(res, redirecionar(`/auth/login?destino=${encodeURIComponent(caminho + url.search)}`))
+      }
+      // Senha temporária (definida por um administrador): só a tela de troca de senha funciona até a pessoa definir a própria.
+      if (sessao.trocar) {
+        if (ehApi || ehFonte) return await enviar(res, json(403, { error: 'Troque a senha temporária em /auth/senha antes de continuar.', trocarSenha: true }))
+        return await enviar(res, redirecionar('/auth/senha'))
       }
 
       if (ehApi || ehFonte) {

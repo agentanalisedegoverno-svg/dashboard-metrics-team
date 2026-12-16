@@ -36,6 +36,23 @@ describe('lerConfiguracao', () => {
     expect(() => lerConfiguracao({ ...ok, URL_PUBLICA: 'ftp://x' })).toThrow(/http/)
   })
 
+  it('modo local: login por senha no banco, sem Entra, http aceito, exige o banco da aplicação', () => {
+    const ok = { ...base, AUTENTICACAO: ' Local ', DATABASE_URL_APP: 'postgres://app@localhost/radar' }
+    const c = lerConfiguracao(ok)
+    expect(c.local).toBe(true)
+    expect(c.entra).toBeNull()
+    expect(c.acessoAberto).toBeNull()
+    expect(() => lerConfiguracao({ ...ok, DATABASE_URL_APP: '' })).toThrow(/DATABASE_URL_APP/)
+    expect(() => lerConfiguracao({ ...ok, SESSAO_SEGREDO: 'curto' })).toThrow(/pelo menos/)
+    expect(() => lerConfiguracao({ ...ok, URL_PUBLICA: 'ftp://x' })).toThrow(/http/)
+  })
+
+  it('modo local nunca vira acesso aberto (e vice-versa)', () => {
+    const l = lerConfiguracao({ ...base, AUTENTICACAO: 'local', DATABASE_URL_APP: 'postgres://a@h/r', ACESSO_ABERTO_EMAIL: 'a@b.com' })
+    expect(l.acessoAberto).toBeNull()
+    expect(lerConfiguracao({ ...base, AUTENTICACAO: 'aberta', ACESSO_ABERTO_EMAIL: 'a@b.com' }).local).toBe(false)
+  })
+
   it('nunca repassa ACESSO_PUBLICO às rotas', () => {
     const c = lerConfiguracao({ ...base, AUTENTICACAO: 'aberta', ACESSO_ABERTO_EMAIL: 'a@b.com', ACESSO_PUBLICO: '1' })
     expect(c.envRotas.ACESSO_PUBLICO).toBeUndefined()

@@ -123,6 +123,19 @@ SESSAO_SEGREDO=...  DATABASE_URL=...                # como antes (as variáveis 
 - Consequências assumidas: todos compartilham a mesma identidade (histórico não distingue pessoas; sem perfis por pessoa — o perfil é o da conta de `ACESSO_ABERTO_EMAIL` na tabela `usuarios`); tráfego em HTTP dentro da rede; botões "copiar" do navegador podem não funcionar fora de `localhost` (contexto não seguro).
 - Voltar ao login Microsoft: remover `AUTENTICACAO`/`ACESSO_ABERTO_EMAIL`, preencher `ENTRA_*`, usar https e `radar.conf`.
 
+### 6.1.1 Modo intranet com login local (`AUTENTICACAO=local`): segregação por pessoa, sem TI
+
+Mantém administrador, editor e visualizador **por pessoa**, sem Entra ID, sem certificado e sem DNS. O perfil continua vindo da tabela `usuarios` (tela Administração → Usuários e perfis); a prova de identidade é e-mail e senha, guardada **só como hash scrypt** em `credenciais_locais` (migração 031, nenhum papel lê a tabela direto).
+
+`/etc/radar/radar.env`: `AUTENTICACAO=local`, `URL_PUBLICA=http://10.10.101.172` (o endereço que as pessoas digitam), `SESSAO_SEGREDO`, `DATABASE_URL`, `DATABASE_URL_APP`. Não usa `ACESSO_ABERTO_EMAIL` nem `ENTRA_*`.
+
+- **Primeira senha (administrador):** `sudo radar-senha pessoa@ctctech.com.br` (a senha é pedida no terminal, não aparece na tela). A pessoa precisa estar ativa e com e-mail em `usuarios`. Faça isso **antes** de trocar para `AUTENTICACAO=local`, senão ninguém entra.
+- **Demais pessoas:** o administrador abre `/auth/admin`, escolhe a pessoa e gera uma **senha temporária** (aparece uma vez); a pessoa entra e é obrigada a definir a própria em `/auth/senha`.
+- **Trocar a própria senha:** `/auth/senha` (mínimo 10 caracteres). **Esqueceu:** o administrador redefine em `/auth/admin`; sem administrador, `sudo radar-senha`.
+- Proteções: 5 falhas por e-mail e 30 por endereço em 10 minutos bloqueiam a entrada; resposta igual para e-mail inexistente e senha errada; POST só da própria origem; o cookie só é `Secure` quando o endereço é https (em http puro a senha trafega em texto claro na rede interna: aceito para intranet/VPN).
+- Desativar uma pessoa em `usuarios` impede novo login, mas a sessão já aberta vale até expirar (8 h por padrão, `SESSAO_HORAS`). Mudanças de perfil valem na hora.
+- A cópia de dados do Azure **não pode apagar as senhas**: ao copiar, excluir a tabela (`pg_dump --exclude-table-data=credenciais_locais` e esvaziar as demais sem `credenciais_locais`; ver `ONPREM-VIRADA.md`).
+
 ### 6.2 Aviso aos usuários (modelo)
 
 > O Radar Pré-Vendas passou a rodar na rede interna da CTC. Novo endereço: **http://10.10.101.172** (acesse conectado à rede da empresa ou à VPN; não há login). O endereço antigo (radar-prevendas.pages.dev) será desativado em DD/MM. Atualize seus favoritos. Dúvidas: [responsável].

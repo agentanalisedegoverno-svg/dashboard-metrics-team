@@ -15,7 +15,8 @@ export const deBase64Url = (s: string): Uint8Array<ArrayBuffer> => Uint8Array.fr
 
 const chave = (segredo: string) => crypto.subtle.importKey('raw', enc.encode(segredo), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify'])
 
-export type Sessao = { email: string; exp: number }
+/** `trocar`: login local com senha temporária; só pode usar a tela de troca de senha até definir a própria. */
+export type Sessao = { email: string; exp: number; trocar?: boolean }
 
 /** Assina um objeto com `exp` (segundos). Formato: base64url(json).base64url(hmac). */
 export async function assinar<T extends { exp: number }>(dados: T, segredo: string): Promise<string> {
@@ -51,7 +52,7 @@ export function lerCookie(cabecalho: string | null | undefined, nome: string): s
   return null
 }
 
-/** `Set-Cookie` seguro: HttpOnly, Secure e SameSite=Lax. `maxAge` 0 apaga o cookie. */
-export function montarCookie(nome: string, valor: string, { maxAge, caminho = '/' }: { maxAge: number; caminho?: string }): string {
-  return `${nome}=${valor}; Path=${caminho}; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`
+/** `Set-Cookie` seguro: HttpOnly, Secure e SameSite=Lax. `maxAge` 0 apaga o cookie. `seguro: false` só no login local em HTTP puro (intranet). */
+export function montarCookie(nome: string, valor: string, { maxAge, caminho = '/', seguro = true }: { maxAge: number; caminho?: string; seguro?: boolean }): string {
+  return `${nome}=${valor}; Path=${caminho}; Max-Age=${maxAge}; HttpOnly;${seguro ? ' Secure;' : ''} SameSite=Lax`
 }

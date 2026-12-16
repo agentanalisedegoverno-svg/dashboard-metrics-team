@@ -16,7 +16,7 @@ const TABELAS = [
   'oportunidades', 'oportunidades_historico', 'opcoes', 'usuarios', 'carga_status', 'linhas_torre', 'codigo_sequencia',
   'planner_marco', 'planner_exportacao', 'planner_auto_estado', 'email_config', 'email_destinatarios', 'email_fila', 'api_clientes', 'api_idempotencia',
   'monitor_licitacoes', 'monitor_licitacoes_coletas', 'monitor_licitacoes_snapshots', 'monitor_licitacoes_eventos', 'monitor_licitacoes_alertas', 'monitor_licitacoes_auditoria',
-  'expurgo_arquivadas_log',
+  'expurgo_arquivadas_log', 'credenciais_locais',
 ] as const
 
 /** Tabelas do monitor de licitações (migração 021): a API do cadastro (radar_app) lê e grava; o painel (radar_leitor) só lê. */
@@ -120,6 +120,9 @@ const FUNCAO_PERMITIDA: Record<string, string[] | 'PUBLIC'> = {
   _lista_ok: [],
   sincronizar_planilha: ['radar_escritor'],
   expurgar_arquivadas: ['radar_expurgo'],
+  obter_credencial_local: ['radar_app'], // login local (migração 031): só a aplicação; nenhum papel lê a tabela direto
+  trocar_credencial_local: ['radar_app'],
+  redefinir_credencial_local: ['radar_app'],
   torre_da_linha: 'PUBLIC', // só traduz linha -> torre
   _carga_total_permitida: 'PUBLIC', // só levanta erro; sem efeito
 }

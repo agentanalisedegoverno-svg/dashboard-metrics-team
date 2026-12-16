@@ -38,6 +38,7 @@ install -m 0755 -o root -g root "$AQUI/backup-local.sh" /usr/local/sbin/radar-ba
 install -m 0755 -o root -g root "$AQUI/replicar-azure.sh" /usr/local/sbin/radar-replicar
 install -m 0755 -o root -g root "$AQUI/modo.sh" /usr/local/sbin/radar-modo
 install -m 0755 -o root -g root "$AQUI/comparar-bases.sh" /usr/local/sbin/radar-comparar
+install -m 0755 -o root -g root "$AQUI/senha.sh" /usr/local/sbin/radar-senha
 
 # sudoers mínimo: o deploy só pode reiniciar o serviço e pedir o backup pré-deploy. Validado antes de ativar.
 tmp="$(mktemp)"; cat > "$tmp" <<'EOF'
