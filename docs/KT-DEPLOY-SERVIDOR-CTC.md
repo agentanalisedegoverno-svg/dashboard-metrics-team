@@ -352,6 +352,19 @@ O próximo marco é configurar a aplicação Node, os arquivos de ambiente, o ng
 - PR #201: `/opt/radar` com escrita para o grupo `radar-deploy` (sticky), para criar o link `current`.
 - PR #202: nginx restrito à rede interna (`listen` no IP interno e `allow`/`deny` nas redes privadas).
 
+### Registro de 16/12/2026: CI, Cloudflare, Azure e gate da homolog
+
+| Item | O que foi feito | Motivo / resultado |
+|---|---|---|
+| `package-lock.json` | 3 hotfixes diretos na `main` (`bec5b04`, `3be207f`, `6c9928b`). O lock passou a ser gerado **no Linux com npm 10** | `npm ci` falhava no CI (lock gerado com npm 11 no Windows não trazia os binários nativos de todas as plataformas). Detalhe em OPERACAO.md |
+| `@vitest/istanbul-lib-report` | Fixado em `2.1.1` via `overrides` no `package.json` | A `2.1.2` não tem chave de assinatura no registro npm e quebrava `npm audit signatures` (reproduzido fora do CI). **Remover o override quando o registro publicar a chave** |
+| Execução antiga do Pipeline `47919273312` (deploy do #184, aguardando aprovação desde 07/12) | Cancelada | Ocupava a vaga única de deploy de produção; a `main` atual já contém o #184 |
+| Azure PostgreSQL `radar-prevendas-pg` | Criada a regra de firewall `radar-onprem-177-136-204-92` (só o IP de saída do servidor) | Replicação em modo paralelo. **Já existe a regra `liberar-cloudflare-github` (0.0.0.0 a 255.255.255.255), banco acessível de qualquer IP; avaliar remover** |
+| Cloudflare Pages `radar-prevendas` | **Deploys automáticos da integração Git desativados** (produção e preview) | A integração buildava sem comando de build e sem instalar dependências, falhando em todos os commits desde o #179 (`Could not resolve "zod"`). A produção é publicada só pelo Pipeline (`wrangler pages deploy`), com aprovação |
+| Pipeline: job Homolog | **Deixou de bloquear a production** (espera de 10 min; falha vira aviso) | O Render é só para teste e não será mantido. A aprovação manual de `production` continua |
+
+O site de produção no Cloudflare ficou no commit `55bb236` (29/11) até a próxima aprovação de deploy; as mudanças desde então são de dependências, documentação e arquivos on-prem.
+
 ### Decisões registradas
 
 - Conceito **intranet**: sem exposição à internet; HTTPS com certificado de **CA interna** continua obrigatório (o Entra ID só aceita redirecionamento HTTPS, e o cookie de sessão é `Secure`).

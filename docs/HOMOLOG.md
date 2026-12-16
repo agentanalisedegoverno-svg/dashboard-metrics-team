@@ -24,7 +24,7 @@ merge na main
                        └─►  job PRODUCTION:  migra o banco radar  →  build  →  deploy  →  smoke test
 ```
 
-- **A production só segue se a homolog passar.** Falha na homolog bloqueia a production.
+- **A homolog é informativa e NÃO bloqueia a production** (decisão de 16/12/2026: o Render é só para teste e pode estar parado ou dormindo). O job espera até 10 minutos pelo commit; se falhar, o Production mostra um aviso e segue, ainda com a **sua aprovação manual** no environment `production`. Cancelar o workflow à mão continua parando tudo. Para voltar ao comportamento antigo (falha da homolog bloqueia), remova `|| needs.homolog.result == 'failure'` da condição do job `production` em `.github/workflows/pipeline.yml`.
 - **A migração do banco de produção roda só no job Production**, depois da aprovação, junto com o deploy. Se ela falhar, o site **não** é publicado.
 - **A aprovação é um clique** em *Actions → a execução → Review deployments → production → Approve*.
 - **Nenhum segredo é necessário na homolog:** o Render puxa o código do GitHub e o pipeline só consulta o endereço público `/healthz`.
