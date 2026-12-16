@@ -19,6 +19,8 @@
 - [INTEGRACAO-PLANNER.md](INTEGRACAO-PLANNER.md): Integração Radar → Microsoft Planner
 - [MONITORAMENTO-LICITACOES.md](MONITORAMENTO-LICITACOES.md): Módulo de monitoramento de licitações
 - [API-EXTERNA.md](API-EXTERNA.md): API externa: criar oportunidades a partir de outra aplicação
+- [MANUAL-API-PASSO-A-PASSO.md](MANUAL-API-PASSO-A-PASSO.md): manual da API (URL do servidor da CTC, chave, exemplos, erros) para ajustar a outra solução
+- [MANUAL-USUARIOS-E-SENHAS.md](MANUAL-USUARIOS-E-SENHAS.md): criar usuário, perfis e redefinir senha (login local)
 - [API-LEITURA.md](API-LEITURA.md): API de leitura: consultar as oportunidades (somente visualização, para agentes e relatórios)
 - [DIAGNOSTICO.md](DIAGNOSTICO.md): Diagnóstico de erros (503/502): origem da resposta, código da requisição, log e `/api/diagnostico`
 - [MCP-REMOTO.md](MCP-REMOTO.md): MCP remoto somente leitura (Claude.ai, Copilot Studio, Gemini, GPT personalizado): como liberar para outras pessoas
