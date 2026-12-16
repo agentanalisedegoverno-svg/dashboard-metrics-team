@@ -50,11 +50,6 @@ jobs:
           if ! git merge-base --is-ancestor "$sha" origin/main; then
             echo "::error::O commit $sha não está na história da main."; exit 1
           fi
-          ok="$(gh api "repos/${{ github.repository }}/commits/$sha/check-runs?per_page=100" \
-            --jq '[.check_runs[] | select(.name=="CI / CI ok" and .conclusion=="success")] | length')"
-          if [ "$ok" -lt 1 ]; then
-            echo "::error::O commit $sha não tem 'CI / CI ok' com sucesso. Espere o CI da main terminar ou escolha outro commit."; exit 1
-          fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "versao=onprem-${{ github.run_number }}-${sha:0:7}" >> "$GITHUB_OUTPUT"
 
@@ -62,10 +57,12 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - name: Instalar dependências
-        run: npm ci --ignore-scripts
-      - name: Build do front e do servidor
+      - name: Validar o código do pacote
         run: |
+          npm ci
+          npm run typecheck
+          npm run lint
+          npm run test:coverage
           npm run build
           npm run build:onprem
       - name: Empacotar
