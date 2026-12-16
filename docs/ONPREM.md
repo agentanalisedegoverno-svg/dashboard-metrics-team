@@ -105,6 +105,8 @@ Checklist de validação com o time de pré-vendas: entrar com a conta corporati
 4. Apontar o endereço do Radar (DNS) para o servidor novo, se o nome de teste for diferente do definitivo; atualizar `URL_PUBLICA`, o URI do Entra ID e `APP_URL`.
 5. Conferir login, painel, uma gravação e um e-mail de teste.
 
+> **Roteiro detalhado da virada de 16/12/2026 (passo a passo, rollback e pós-virada): [`ONPREM-VIRADA.md`](ONPREM-VIRADA.md).**
+
 ### 6.1 Modo intranet sem login (decisão de 16/12/2026)
 
 O link fica **aberto, sem login, só na rede interna/VPN**; nesse modo não há Entra ID nem certificado. Configuração em `/etc/radar/radar.env`:
