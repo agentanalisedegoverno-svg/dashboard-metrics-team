@@ -311,3 +311,49 @@ O próximo marco é configurar a aplicação Node, os arquivos de ambiente, o ng
    - manter plano de rollback.
 
 > Nenhuma credencial, senha, token ou connection string deve ser adicionada ao repositório ou enviada pelo chat.
+
+## 11. Registro de 15/12/2026 (noite): primeiro deploy no servidor
+
+**Pedido consolidado à TI e à gestão: [ONPREM-PEDIDO-TI.md](ONPREM-PEDIDO-TI.md).**
+
+### Alterações feitas no servidor (registro)
+
+| Quem | O quê | Resultado |
+|---|---|---|
+| Responsável do projeto | Instalou a chave SSH do assistente de implantação (`claude-radar-onprem`) em `~prevendas/.ssh/authorized_keys` | Acesso por chave, somente leitura na prática (o `sudo` exige senha). **Remover ao final.** |
+| Responsável do projeto | `sudo usermod -aG adm,systemd-journal prevendas` | O usuário lê os logs do `journalctl` |
+| Responsável do projeto | `sudo chgrp radar-deploy /opt/radar && sudo chmod 1775 /opt/radar` | Corrigiu a falha `ln: failed to create symbolic link '/opt/radar/current.novo': Permission denied` (PR #201 leva a correção ao instalador) |
+| Responsável do projeto | `sudo systemctl start radar-puxar.service` | Criou `/opt/radar/current -> releases/onprem-4-5ef4af8`; backup pré-deploy e migrações (29 aplicadas, 0 pendentes) OK |
+
+### Estado depois do primeiro deploy
+
+- A release `onprem-4-5ef4af8` está instalada e o `radar.service` foi reiniciado, mas **recusa iniciar de propósito** sem configuração de login: `Configuração incompleta. Faltam: URL_PUBLICA, ENTRA_TENANT_ID, ENTRA_CLIENT_ID, ENTRA_CLIENT_SECRET.` (a aplicação falha fechada).
+- Como o `healthz` não respondeu em 60 s, a puxada gravou o arquivo `/opt/radar/shared/PIN` (deploy travado). **Para liberar:** `sudo rm /opt/radar/shared/PIN` depois de configurar o Entra ID. O serviço fica em reinício automático até lá; `sudo systemctl stop radar.service` interrompe o ruído no log.
+- Modo: `paralelo`. Nenhum usuário tem acesso. Nada foi replicado. Cloudflare e Azure não foram alterados.
+
+### Verificações de rede feitas a partir do servidor (somente leitura)
+
+| Destino | Resultado |
+|---|---|
+| `login.microsoftonline.com` (chaves de validação do login) | 200 |
+| `api.github.com` (releases) | 200 |
+| PNCP (endpoint de consulta usado pela aplicação) | 200 |
+| Compras.gov | 302 (normal) |
+| `radar-prevendas-pg.postgres.database.azure.com:5432` | Alcança (falta liberar o IP no firewall do Azure, com aprovação) |
+| `smtp.office365.com:587` | Alcança |
+| `radar.intra.ctctech.com.br` (DNS) | **Não resolve** (pedido ao DNS interno) |
+| NTP | Sincronizado |
+| IP público de **saída** | **`177.136.204.92`**, diferente do `177.136.204.146` informado como IP público. Confirmar com a TI qual vale para o firewall do Azure e para a ConLicitações. |
+| `ufw` | Ativo; falta regra de entrada 443/80 para a LAN/VPN |
+
+### Correções de código desta etapa
+
+- PR #200: script `radar-comparar` (compara Azure x local, contagem e checksum, somente leitura).
+- PR #201: `/opt/radar` com escrita para o grupo `radar-deploy` (sticky), para criar o link `current`.
+- PR #202: nginx restrito à rede interna (`listen` no IP interno e `allow`/`deny` nas redes privadas).
+
+### Decisões registradas
+
+- Conceito **intranet**: sem exposição à internet; HTTPS com certificado de **CA interna** continua obrigatório (o Entra ID só aceita redirecionamento HTTPS, e o cookie de sessão é `Secure`).
+- Origem dos dados da replicação: **Azure** (`radar-prevendas-pg`, banco `radar`); as menções a Neon são históricas.
+- Prazo crítico: crédito do Azure termina ≈ **17/12/2026**.

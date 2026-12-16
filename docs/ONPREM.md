@@ -1,6 +1,8 @@
 # Radar no servidor da empresa (on-prem)
 
 > **Estado (15/12/2026): Fase 1 pronta, aguardando revisão.** Esta entrega é só código e roteiros. **Nada foi instalado no servidor da empresa, nada mudou na produção do Cloudflare e nada mudou no banco do Azure.**
+> **Pedido à TI e à gestão (DNS, certificado, Entra ID, rede, SMTP, backup): [ONPREM-PEDIDO-TI.md](ONPREM-PEDIDO-TI.md). Registro do deploy no servidor: [KT-DEPLOY-SERVIDOR-CTC.md](KT-DEPLOY-SERVIDOR-CTC.md).**
+>
 > **Princípio:** a produção atual (Cloudflare Pages + Azure) continua intacta até a virada. O servidor novo é montado em paralelo, recebe uma cópia dos dados e só vira produção por decisão da gestão. Voltar atrás é trocar o endereço de volta.
 
 ## 1. Como fica
