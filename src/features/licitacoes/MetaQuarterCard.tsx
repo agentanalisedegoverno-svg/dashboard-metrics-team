@@ -121,7 +121,7 @@ export function MetaQuarterCard({ oportunidades, admin }: { oportunidades: reado
           <span className="grid size-8 place-items-center rounded-lg bg-gold-soft text-gold"><Target className="size-4.5" aria-hidden="true" /></span>
           <div>
             <p className="text-xs font-semibold uppercase tracking-[.12em] text-gold">Meta do quarter</p>
-            <h2 className="text-base font-semibold text-ink">{meta?.titulo ? `${meta.titulo} · ` : ''}{rotulo(sel)}</h2>
+            <p className="text-base font-semibold text-ink">{meta?.titulo ? `${meta.titulo} · ` : ''}{rotulo(sel)}</p>
           </div>
         </div>
         <div className="flex items-center gap-1.5">

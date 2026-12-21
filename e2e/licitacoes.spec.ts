@@ -23,6 +23,8 @@ async function abrir(page: Page, pncpItens: unknown[] = []) {
   await page.route('**/api/me', (r) => r.fulfill({ json: { email: 'a@b.com', nome: 'Ana', admin: false, preVendas: false, somenteLeitura: false, perfil: 'editor' } }))
   await page.route('**/api/opcoes', (r) => r.fulfill({ json: { listas: { status: [], torre: [], uf: [], motivo_no_go: [], linha_servico: [], unidade_fornecimento: [] }, preVendas: [], linhasTorre: {} } }))
   await page.route('**/api/oportunidades**', (r) => r.fulfill({ json: { rows } }))
+  const hoje = new Date()
+  await page.route('**/api/metas-quarter', (r) => r.fulfill({ json: { metas: [{ ano: hoje.getFullYear(), trimestre: Math.floor(hoje.getMonth() / 3) + 1, titulo: 'Meta comercial', valor_meta: 1000000, qtd_meta: 5, observacao: '', atualizado_por: 'admin@b.com', atualizado_em: hoje.toISOString() }] } }))
   await page.route('**/pncp/consulta/**', (r) => {
     chamadas.push(new URL(r.request().url()).search)
     return r.fulfill({ json: { data: pncpItens, totalPaginas: 1 } })
@@ -67,6 +69,15 @@ test('painel por urgência: hoje, amanhã, semana, atrasado e sem data, com a pr
   expect(titulos.map((t) => t.replace(/\s*\(\d+\)$/, ''))).toEqual(['Pregão já passou', 'Hoje', 'Amanhã', 'Próximos 7 dias', 'Mais adiante', 'Sem data de pregão'])
   // abrir a tela não dispara nenhuma consulta às fontes externas
   expect(chamadas).toEqual([])
+})
+
+test('meta do quarter: todos veem o realizado x meta; so administrador ve o botao de cadastrar', async ({ page }) => {
+  await abrir(page)
+  const meta = page.getByRole('region', { name: 'Meta do quarter' })
+  await expect(meta).toContainText('Meta comercial')
+  await expect(meta.getByRole('progressbar', { name: /Valor/ })).toBeVisible()
+  await expect(meta.getByRole('progressbar', { name: /Quantidade/ })).toBeVisible()
+  await expect(meta.getByRole('button', { name: /Editar meta|Cadastrar meta/ })).toHaveCount(0) // a pessoa do teste nao e administradora
 })
 
 test('placar por faixa: mostra a contagem, filtra ao clicar e volta ao clicar de novo', async ({ page }) => {
