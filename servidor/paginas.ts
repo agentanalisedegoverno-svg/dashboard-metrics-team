@@ -54,17 +54,16 @@ const ARTE = `<svg class="arte" viewBox="0 0 560 400" aria-hidden="true" focusab
 <g fill="#e0a94a"><circle cx="226" cy="146" r="4.5"/><circle cx="118" cy="244" r="4"/><circle cx="214" cy="262" r="3.5"/><circle cx="140" cy="132" r="3.5"/>
 <circle class="eco" cx="226" cy="146" r="4.5"/><circle class="eco" style="animation-delay:1s" cx="118" cy="244" r="4"/><circle class="eco" style="animation-delay:2s" cx="214" cy="262" r="3.5"/></g>
 <circle cx="170" cy="200" r="5" fill="#0f1522" stroke="#e0a94a" stroke-width="2"/>
-<g fill="none" stroke="#e0a94a" stroke-opacity=".7" stroke-width="1.5" stroke-linecap="round"><path class="fluxo" d="M226 146C300 120 330 84 372 84"/><path class="fluxo" d="M302 200C330 200 346 200 372 200"/><path class="fluxo" d="M214 262C290 290 330 316 372 316"/></g>
+<g fill="none" stroke="#e0a94a" stroke-opacity=".7" stroke-width="1.5" stroke-linecap="round"><path class="fluxo" d="M226 146C300 130 330 52 372 52"/><path class="fluxo" d="M302 200C330 200 340 148 372 148"/><path class="fluxo" d="M214 262C300 268 330 244 372 244"/><path class="fluxo" d="M214 262C280 330 330 340 372 340"/></g>
 <g>
-<rect x="372" y="52" width="184" height="64" rx="12" fill="#18202f" stroke="#2a3550"/>
-<g transform="translate(404 84)"><g class="engr" fill="#e0a94a"><circle r="9" fill="none" stroke="#e0a94a" stroke-width="3"/><rect x="-2" y="-14" width="4" height="6" rx="1"/><rect x="-2" y="8" width="4" height="6" rx="1"/><rect x="-14" y="-2" width="6" height="4" rx="1"/><rect x="8" y="-2" width="6" height="4" rx="1"/></g></g>
-<text x="428" y="82" fill="#eef0f6" font-size="13" font-weight="600" font-family="system-ui,sans-serif">Captura</text><text x="428" y="99" fill="#8b93a8" font-size="10.5" font-family="system-ui,sans-serif">PNCP · Compras.gov · API</text>
-<rect x="372" y="168" width="184" height="64" rx="12" fill="#18202f" stroke="#e0a94a" stroke-opacity=".55"/>
-<path transform="translate(404 200)" d="M0-14 3.6-3.6 14 0 3.6 3.6 0 14-3.6 3.6-14 0-3.6-3.6Z" fill="#e0a94a"/><circle cx="418" cy="186" r="2.2" fill="#e0a94a"/><circle cx="391" cy="214" r="1.8" fill="#e0a94a"/>
-<text x="428" y="198" fill="#eef0f6" font-size="13" font-weight="600" font-family="system-ui,sans-serif">Análise</text><text x="428" y="215" fill="#8b93a8" font-size="10.5" font-family="system-ui,sans-serif">regras e inteligência</text>
-<rect x="372" y="284" width="184" height="64" rx="12" fill="#18202f" stroke="#2a3550"/>
-<circle cx="404" cy="316" r="13" fill="none" stroke="#e0a94a" stroke-width="2.5"/><path d="M397.5 316.5l5 5 9-10" fill="none" stroke="#e0a94a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="428" y="314" fill="#eef0f6" font-size="13" font-weight="600" font-family="system-ui,sans-serif">Decisão</text><text x="428" y="331" fill="#8b93a8" font-size="10.5" font-family="system-ui,sans-serif">Go / No Go com histórico</text>
+<rect x="372" y="20" width="184" height="64" rx="12" fill="#18202f" stroke="#2a3550"/><text x="428" y="49" fill="#eef0f6" font-size="13" font-weight="600" font-family="system-ui,sans-serif">Detecta</text><text x="428" y="66" fill="#8b93a8" font-size="10.5" font-family="system-ui,sans-serif">PNCP · Compras.gov · API</text>
+<g transform="translate(404 52)"><g class="engr" fill="#e0a94a"><circle r="9" fill="none" stroke="#e0a94a" stroke-width="3"/><rect x="-2" y="-14" width="4" height="6" rx="1"/><rect x="-2" y="8" width="4" height="6" rx="1"/><rect x="-14" y="-2" width="6" height="4" rx="1"/><rect x="8" y="-2" width="6" height="4" rx="1"/></g></g>
+<rect x="372" y="116" width="184" height="64" rx="12" fill="#18202f" stroke="#e0a94a" stroke-opacity=".55"/><text x="428" y="145" fill="#eef0f6" font-size="13" font-weight="600" font-family="system-ui,sans-serif">Qualifica</text><text x="428" y="162" fill="#8b93a8" font-size="10.5" font-family="system-ui,sans-serif">regras e inteligência</text>
+<path transform="translate(404 148)" d="M0-14 3.6-3.6 14 0 3.6 3.6 0 14-3.6 3.6-14 0-3.6-3.6Z" fill="#e0a94a"/><circle cx="418" cy="134" r="2.2" fill="#e0a94a"/><circle cx="391" cy="162" r="1.8" fill="#e0a94a"/>
+<rect x="372" y="212" width="184" height="64" rx="12" fill="#18202f" stroke="#2a3550"/><text x="428" y="241" fill="#eef0f6" font-size="13" font-weight="600" font-family="system-ui,sans-serif">Decide</text><text x="428" y="258" fill="#8b93a8" font-size="10.5" font-family="system-ui,sans-serif">Go / No Go com histórico</text>
+<circle cx="404" cy="244" r="13" fill="none" stroke="#e0a94a" stroke-width="2.5"/><path d="M397.5 244.5l5 5 9-10" fill="none" stroke="#e0a94a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="372" y="308" width="184" height="64" rx="12" fill="#18202f" stroke="#2a3550"/><text x="428" y="337" fill="#eef0f6" font-size="13" font-weight="600" font-family="system-ui,sans-serif">Acompanha</text><text x="428" y="354" fill="#8b93a8" font-size="10.5" font-family="system-ui,sans-serif">prazos e avisos por e-mail</text>
+<g transform="translate(404 340)" fill="none" stroke="#e0a94a" stroke-width="2.5" stroke-linecap="round"><circle r="13"/><path d="M0-7V0l5 4"/></g>
 </g>
 </svg>`
 
@@ -76,7 +75,7 @@ const molduraLogin = (titulo: string, corpo: string) =>
 <h2>Cada oportunidade no <em>radar</em>. Cada decisão no tempo certo.</h2>
 <p class="lead">Do edital ao Go / No Go: automação que captura, inteligência que organiza e um histórico que sustenta a decisão do time de pré-vendas.</p>
 ${ARTE}
-<ul class="chips"><li>Captura automática</li><li>Regras e alertas</li><li>Go / No Go com dados</li></ul></section>
+<ul class="chips"><li>Detecção automática</li><li>Regras e alertas</li><li>Go / No Go com dados</li></ul></section>
 <div class="painel"><main>${corpo}<p class="rodape">Uso interno · acesso restrito a colaboradores da CTC Tech.</p></main></div></div></body></html>`
 
 const aviso = (erro?: string | null, ok?: string | null) =>
