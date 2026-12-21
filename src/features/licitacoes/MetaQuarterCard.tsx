@@ -53,9 +53,9 @@ function Barra({ titulo, atual, meta, pct, esperado, formato, onDetalhe }: { tit
   const batida = pct >= 100
   const atrasada = !batida && pct < esperado - 10
   return (
-    <div>
+    <div className="relative -m-2 cursor-pointer rounded-lg p-2 transition-colors hover:bg-surface-2/60">
       <div className="flex flex-wrap items-baseline justify-between gap-2 text-[13px]">
-        <button type="button" onClick={onDetalhe} title="Ver o que está sendo computado" className="cursor-pointer rounded text-left font-semibold text-ink underline decoration-dotted underline-offset-4 hover:text-brand focus-visible:ring-2 focus-visible:ring-gold/40 focus-visible:outline-none">{titulo}</button>
+        <button type="button" onClick={onDetalhe} aria-haspopup="dialog" className="cursor-pointer rounded text-left font-semibold text-ink after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-gold/40 focus-visible:outline-none">{titulo}</button>
         <span className="text-ink-soft"><b className="font-mono tabular-nums text-ink">{formato(atual)}</b> de <span className="font-mono tabular-nums">{formato(meta)}</span> · <b className="font-mono tabular-nums">{pct.toFixed(0)}%</b></span>
       </div>
       <div className="relative mt-1.5 h-2.5 rounded-full bg-surface-2" role="progressbar" aria-label={titulo} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(100, pct))}>
@@ -177,7 +177,7 @@ export function MetaQuarterCard({ oportunidades, admin }: { oportunidades: reado
           <Barra titulo="Valor (Valor CTC das oportunidades Win)" atual={acomp.realizadoValor} meta={meta.valor_meta} pct={acomp.pctValor ?? 0} esperado={esperado} formato={fmtBRL} onDetalhe={() => setDetalhe(true)} />
           {meta.qtd_meta ? <Barra titulo="Quantidade de oportunidades Win" atual={acomp.realizadoQtd} meta={meta.qtd_meta} pct={acomp.pctQtd ?? 0} esperado={esperado} formato={(n) => String(Math.round(n))} onDetalhe={() => setDetalhe(true)} /> : <p className="self-center text-xs text-muted">Sem meta de quantidade neste trimestre. Realizado: {acomp.realizadoQtd} Win.</p>}
           {meta.observacao && <p className="text-xs text-ink-soft md:col-span-2">{meta.observacao}</p>}
-          <p className="text-xs text-muted md:col-span-2">Definida por {meta.atualizado_por}. Realizado = Win com Data Pregão dentro do trimestre. <button type="button" onClick={() => setDetalhe(true)} className="cursor-pointer font-semibold text-brand underline underline-offset-2">Ver o que está sendo computado ({acomp.realizadoQtd})</button></p>
+          <p className="text-xs text-muted md:col-span-2">Definida por {meta.atualizado_por}. Realizado = Win com Data Pregão dentro do trimestre.</p>
         </div>}
 
       <Dialog open={detalhe} onOpenChange={setDetalhe}>
