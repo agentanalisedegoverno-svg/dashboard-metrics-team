@@ -14,11 +14,76 @@ code{font-size:1.15rem;letter-spacing:.05em;background:#0f1522;padding:.2rem .4r
 const moldura = (titulo: string, corpo: string) =>
   `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(titulo)}</title><style>${CSS}</style><body><main>${corpo}</main></body></html>`
 
+/** Layout da tela de entrada: painel de marca (nome, frase e desenho de automação/inteligência) + cartão de login. Só HTML/CSS/SVG inline, sem JavaScript. */
+const CSS_LOGIN = `body{display:block;background:#0f1522;background-image:radial-gradient(60rem 40rem at 18% 12%,rgba(224,169,74,.13),transparent 60%),radial-gradient(40rem 30rem at 95% 90%,rgba(124,172,255,.09),transparent 60%)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(70% 70% at 30% 40%,#000,transparent);mask-image:radial-gradient(70% 70% at 30% 40%,#000,transparent)}
+.shell{position:relative;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);min-height:100vh;align-items:center}
+.hero{padding:2rem clamp(1.5rem,5vw,4.5rem);display:flex;flex-direction:column;gap:1.1rem}
+.marca{display:flex;align-items:center;gap:.75rem;font-weight:600;letter-spacing:.02em}
+.marca svg{flex:none}
+.marca small{display:block;font-weight:400;color:#9aa8c3;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase}
+.hero h2{font-family:Georgia,'Times New Roman',serif;font-weight:600;font-size:clamp(1.8rem,3.1vw,2.6rem);line-height:1.12;margin:0;max-width:18ch}
+.hero h2 em{font-style:normal;color:#e0a94a}
+.hero p.lead{margin:0;color:#b4bfd6;max-width:46ch;line-height:1.55}
+.arte{width:100%;max-width:31rem;height:auto;margin:.25rem 0}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none;margin:0;padding:0}
+.chips li{border:1px solid #2a3550;background:rgba(24,32,47,.7);border-radius:999px;padding:.35rem .8rem;font-size:.8rem;color:#c4cde0}
+.chips li::before{content:"";display:inline-block;width:.45rem;height:.45rem;border-radius:50%;background:#e0a94a;margin-right:.5rem}
+.painel{display:grid;place-items:center;padding:2rem clamp(1rem,4vw,3rem)}
+.painel main{width:min(26rem,100%);box-shadow:0 20px 60px rgba(0,0,0,.45);background:rgba(24,32,47,.92)}
+.painel h1{font-family:Georgia,'Times New Roman',serif;font-size:1.5rem}
+.rodape{margin:1.25rem 0 0;color:#6f7d99;font-size:.75rem}
+.varre{transform-origin:170px 200px;animation:gira 7s linear infinite}
+.eco{transform-box:fill-box;transform-origin:center;animation:pulsa 3.2s ease-out infinite}
+.fluxo{stroke-dasharray:5 7;animation:corre 1.6s linear infinite}
+.engr{transform-box:fill-box;transform-origin:center;animation:gira 14s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+@keyframes pulsa{0%{transform:scale(.6);opacity:1}70%,100%{transform:scale(2.6);opacity:0}}
+@keyframes corre{to{stroke-dashoffset:-24}}
+@media (max-width:900px){.shell{grid-template-columns:1fr;align-items:start}.hero{padding-bottom:0}.arte,.chips{display:none}.hero h2{font-size:1.75rem}}
+@media (prefers-reduced-motion:reduce){.varre,.eco,.fluxo,.engr{animation:none}}`
+
+const ARTE = `<svg class="arte" viewBox="0 0 560 400" aria-hidden="true" focusable="false">
+<defs>
+<linearGradient id="varr" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#e0a94a" stop-opacity="0"/><stop offset="1" stop-color="#e0a94a" stop-opacity=".55"/></linearGradient>
+<radialGradient id="halo" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#e0a94a" stop-opacity=".16"/><stop offset="1" stop-color="#e0a94a" stop-opacity="0"/></radialGradient>
+</defs>
+<circle cx="170" cy="200" r="150" fill="url(#halo)"/>
+<g fill="none" stroke="#2a3550" stroke-width="1.2"><circle cx="170" cy="200" r="44"/><circle cx="170" cy="200" r="88"/><circle cx="170" cy="200" r="132"/><path d="M38 200H302M170 68V332" stroke-dasharray="3 5"/></g>
+<g class="varre"><path d="M170 200L302 200A132 132 0 0 0 270.7 115.2Z" fill="url(#varr)"/><path d="M170 200L302 200" stroke="#e0a94a" stroke-width="2" stroke-linecap="round"/></g>
+<g fill="#e0a94a"><circle cx="226" cy="146" r="4.5"/><circle cx="118" cy="244" r="4"/><circle cx="214" cy="262" r="3.5"/><circle cx="140" cy="132" r="3.5"/>
+<circle class="eco" cx="226" cy="146" r="4.5"/><circle class="eco" style="animation-delay:1s" cx="118" cy="244" r="4"/><circle class="eco" style="animation-delay:2s" cx="214" cy="262" r="3.5"/></g>
+<circle cx="170" cy="200" r="5" fill="#0f1522" stroke="#e0a94a" stroke-width="2"/>
+<g fill="none" stroke="#e0a94a" stroke-opacity=".7" stroke-width="1.5" stroke-linecap="round"><path class="fluxo" d="M226 146C300 120 330 84 372 84"/><path class="fluxo" d="M302 200C330 200 346 200 372 200"/><path class="fluxo" d="M214 262C290 290 330 316 372 316"/></g>
+<g>
+<rect x="372" y="52" width="184" height="64" rx="12" fill="#18202f" stroke="#2a3550"/>
+<g transform="translate(404 84)"><g class="engr" fill="#e0a94a"><circle r="9" fill="none" stroke="#e0a94a" stroke-width="3"/><rect x="-2" y="-14" width="4" height="6" rx="1"/><rect x="-2" y="8" width="4" height="6" rx="1"/><rect x="-14" y="-2" width="6" height="4" rx="1"/><rect x="8" y="-2" width="6" height="4" rx="1"/></g></g>
+<text x="428" y="82" fill="#eef0f6" font-size="13" font-weight="600" font-family="system-ui,sans-serif">Captura</text><text x="428" y="99" fill="#8b93a8" font-size="10.5" font-family="system-ui,sans-serif">PNCP · Compras.gov · API</text>
+<rect x="372" y="168" width="184" height="64" rx="12" fill="#18202f" stroke="#e0a94a" stroke-opacity=".55"/>
+<path transform="translate(404 200)" d="M0-14 3.6-3.6 14 0 3.6 3.6 0 14-3.6 3.6-14 0-3.6-3.6Z" fill="#e0a94a"/><circle cx="418" cy="186" r="2.2" fill="#e0a94a"/><circle cx="391" cy="214" r="1.8" fill="#e0a94a"/>
+<text x="428" y="198" fill="#eef0f6" font-size="13" font-weight="600" font-family="system-ui,sans-serif">Análise</text><text x="428" y="215" fill="#8b93a8" font-size="10.5" font-family="system-ui,sans-serif">regras e inteligência</text>
+<rect x="372" y="284" width="184" height="64" rx="12" fill="#18202f" stroke="#2a3550"/>
+<circle cx="404" cy="316" r="13" fill="none" stroke="#e0a94a" stroke-width="2.5"/><path d="M397.5 316.5l5 5 9-10" fill="none" stroke="#e0a94a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="428" y="314" fill="#eef0f6" font-size="13" font-weight="600" font-family="system-ui,sans-serif">Decisão</text><text x="428" y="331" fill="#8b93a8" font-size="10.5" font-family="system-ui,sans-serif">Go / No Go com histórico</text>
+</g>
+</svg>`
+
+const MARCA = `<svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true" focusable="false"><circle cx="19" cy="19" r="17" fill="#18202f" stroke="#e0a94a" stroke-width="1.6"/><circle cx="19" cy="19" r="9" fill="none" stroke="#2a3550" stroke-width="1.4"/><path d="M19 19L33 14" stroke="#e0a94a" stroke-width="2" stroke-linecap="round"/><circle cx="19" cy="19" r="2.4" fill="#e0a94a"/><circle cx="27" cy="25" r="2" fill="#e0a94a"/></svg>`
+
+const molduraLogin = (titulo: string, corpo: string) =>
+  `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(titulo)}</title><style>${CSS}${CSS_LOGIN}</style><body><div class="shell">
+<section class="hero"><div class="marca">${MARCA}<div>Radar Pré-Vendas<small>CTC Tech</small></div></div>
+<h2>Cada oportunidade no <em>radar</em>. Cada decisão no tempo certo.</h2>
+<p class="lead">Do edital ao Go / No Go: automação que captura, inteligência que organiza e um histórico que sustenta a decisão do time de pré-vendas.</p>
+${ARTE}
+<ul class="chips"><li>Captura automática</li><li>Regras e alertas</li><li>Go / No Go com dados</li></ul></section>
+<div class="painel"><main>${corpo}<p class="rodape">Uso interno · acesso restrito a colaboradores da CTC Tech.</p></main></div></div></body></html>`
+
 const aviso = (erro?: string | null, ok?: string | null) =>
   (erro ? `<div class="erro" role="alert">${esc(erro)}</div>` : '') + (ok ? `<div class="ok" role="status">${esc(ok)}</div>` : '')
 
 export const paginaLogin = (o: { erro?: string | null; email?: string; destino?: string }) =>
-  moldura('Entrar no Radar', `<h1>Radar Pré-Vendas</h1><p class="sub">Entre com seu e-mail corporativo e sua senha.</p>${aviso(o.erro)}
+  molduraLogin('Entrar no Radar Pré-Vendas', `<h1>Entrar</h1><p class="sub">Use seu e-mail corporativo e sua senha.</p>${aviso(o.erro)}
 <form method="post" action="/auth/login"><input type="hidden" name="destino" value="${esc(o.destino ?? '/')}">
 <label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="username" required autofocus value="${esc(o.email ?? '')}">
 <label for="senha">Senha</label><input id="senha" name="senha" type="password" autocomplete="current-password" required>
