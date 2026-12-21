@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle2, Clock3, ExternalLink, Globe, RefreshCw, Se
 import { useMe, useOpcoes, useOportunidades } from '@/features/oportunidades/api'
 import { OportunidadeDrawer } from '@/features/oportunidades/OportunidadeDrawer'
 import type { Oportunidade } from '@/domain/oportunidade'
+import { MetaQuarterCard } from './MetaQuarterCard'
 import { useChecklistAoAbrir } from './useChecklistAoAbrir'
 import { FAIXAS, MOTIVOS, montar, rotuloDoSite, type Faixa, type Linha, type Motivo, type Nivel } from './noc'
 
@@ -331,6 +332,7 @@ export default function MonitorLicitacoesTab() {
       <div><p className="text-xs font-semibold uppercase tracking-[.12em] text-gold">Painel de certames</p><h1 className="mt-1 text-2xl text-ink">Monitoramento das oportunidades</h1><p className="mt-1 max-w-3xl text-sm text-muted">Placar por urgência das oportunidades em andamento: clique numa faixa para filtrar. Cada linha mostra a situação, a próxima ação e o que falta no cadastro.</p></div>
       <div className="flex items-center gap-3"><span className="text-xs text-muted" aria-live="polite">Atualizado às {atualizadoEm} · relê a cada 2 min</span><button onClick={atualizar} disabled={atualizando} className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm font-semibold text-ink hover:bg-surface-2 disabled:opacity-50"><RefreshCw className={'size-4 ' + (atualizando ? 'animate-spin' : '')} /> Atualizar</button></div>
     </div>
+    <MetaQuarterCard oportunidades={lista.data ?? []} admin={Boolean(me.data?.admin)} />
     {lista.error && <div role="alert" className="rounded-lg border border-st-critical/30 bg-surface p-4 text-sm text-ink-soft">Não foi possível ler as oportunidades do Radar: {(lista.error as Error).message}</div>}
     <div role="group" aria-label="Placar por urgência (clique para filtrar)" className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
       {placar('acao', 'Precisam de ação', precisaAcao, 'atencao', soAcao, () => setSoAcao(v => !v))}

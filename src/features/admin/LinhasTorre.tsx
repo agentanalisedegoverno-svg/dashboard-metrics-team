@@ -92,7 +92,7 @@ export function LinhasTorre({ opcoes }: { opcoes: Opcoes }) {
             {torres.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
         </label>
-        <Button type="submit" disabled={ocupado}>Cadastrar linha</Button>
+        <Button type="submit" variant="primary" loading={ocupado}>Cadastrar linha</Button>
       </form>
     </div>
   )

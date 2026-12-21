@@ -89,7 +89,7 @@ export function ListasAdmin({ opcoes }: { opcoes: Opcoes }) {
             }}
           >
             <input className={cn(campo, 'flex-1')} aria-label="Novo item da lista" placeholder="Novo item" value={novo} onChange={(e) => setNovo(e.target.value)} maxLength={120} />
-            <Button type="submit" disabled={salvar.isPending}>Adicionar</Button>
+            <Button type="submit" variant="primary" loading={salvar.isPending}>Adicionar</Button>
           </form>
           {lista === 'linha_servico' && (
             <p className="mt-2 text-xs text-muted">

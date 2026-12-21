@@ -88,6 +88,7 @@ describe('descoberta de rotas', () => {
       './externo/oportunidades/[codigo].ts',
       './linhas-torre.ts',
       './me.ts',
+      './metas-quarter.ts',
       './monitor-licitacoes/[id].ts',
       './monitor-licitacoes/alertas/[id].ts',
       './monitor-licitacoes/candidatos/[id].ts',
@@ -422,6 +423,8 @@ describe('CSRF: escritas só do próprio site', () => {
     ['./linhas-torre.ts', 'PUT'],
     ['./email-config.ts', 'PUT'],
     ['./email-config/teste.ts', 'POST'],
+    ['./metas-quarter.ts', 'PUT'],
+    ['./metas-quarter.ts', 'DELETE'],
   ] as const
 
   it.each(escritas)('%s %s sem o cabeçalho x-radar-csrf -> 403', async (t, method) => {
@@ -462,6 +465,7 @@ describe('autorização: rotas de administração', () => {
     ['./linhas-torre.ts', 'PUT', { linha: 'Service Desk', torre: 'ITS' }],
     ['./email-config.ts', 'PUT', { ativo: false, status: [], destinatarios: [] }],
     ['./email-config/teste.ts', 'POST', {}],
+    ['./metas-quarter.ts', 'PUT', { ano: 2026, trimestre: 4, valor_meta: 1000 }],
     ['./oportunidades/[id]/arquivar.ts', 'POST', {}],
     ['./oportunidades/[id]/restaurar.ts', 'POST', {}],
     ['./api-clientes.ts', 'POST', { nome: 'sistema-x' }],

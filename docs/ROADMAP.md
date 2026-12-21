@@ -58,6 +58,28 @@ Estado em 16/12/2026 (virada para o servidor da empresa; a seção 0 é o backlo
 | N27 | **ConLicitações / IP fixo:** o IP de saída agora é o da empresa; pedir ao fornecedor a autorização se a fonte for usada ([REQUISITOS-INFRA.md](REQUISITOS-INFRA.md) Parte E) | TI + J | P | ⬜ |
 | N28 | **Acesso de fora da VPN** (se desejado): só com HTTPS, autenticação forte e decisão de segurança; hoje a única entrada pela internet é o Worker da API | G + TI | G | ⬜ decisão |
 
+### E. Design system e interface (auditoria de 21/12/2026)
+
+Auditoria do design system (nota estimada 72/100): os tokens de cor e o tema claro/escuro estão bem resolvidos; faltam escala tipográfica e de raios, componentes de formulário e documentação. O item 1 da auditoria (Button) já foi feito: variantes `primary` e `danger`, tamanhos `md`/`sm` e estado `loading` em `src/components/ui/button.tsx`, aplicados nos botões de salvar/gerar/revogar da Administração.
+
+| # | Item | Quem | Tam. | Estado |
+|---|---|---|---|---|
+| N29 | **Migrar os `<button>` crus restantes para o `Button`** (40 no código, fora a Administração); botões desabilitados com dica (`title`) precisam de um invólucro, porque o `Button` desabilitado não recebe o mouse | D | M | ⬜ |
+| N30 | **Escala tipográfica:** hoje são 14 tamanhos `text-[Npx]` (10 a 34 px; 13 px aparece 79 vezes). Definir tokens (`xs` 11, `sm` 12,5, `base` 13, `lg` 15, `xl` 20) e trocar os arbitrários mais usados | D | M | ⬜ |
+| N31 | **Tokens de raio:** 9 variantes sem escala (`lg` 46×, `md` 24×, `[10px]` 22×, `xl`, `[14px]`...). Definir `--radius-sm/md/lg` | D | P | ⬜ |
+| N32 | **Componentes de formulário** `Input`, `Select` e `Field` (rótulo, ajuda e erro) em `components/ui/`; hoje cada tela repete as classes | D | M | ⬜ |
+| N33 | **Extrair o padrão `color-mix`** repetido em `Tag` e `NoteBox` para um componente com o tom (bom, alerta, crítico, info) como parâmetro | D | P | ⬜ |
+| N34 | **Tema escuro sem duplicação:** o bloco `@media (prefers-color-scheme: dark)` e o `[data-theme=dark]` repetem os mesmos ~20 tokens em `index.css`; gerar um a partir do outro ou criar teste que compare os dois | D | P | ⬜ |
+| N35 | **Documentar os componentes** (Button, Card, Tag, Dialog, KpiCard...) em uma página de catálogo e registrar a decisão do `zoom` em telas 4K/8K; conferir a codificação UTF-8 sem BOM de `index.css` e `Primitives.tsx` (comentários e rótulos apareceram com caracteres trocados na leitura do console) | D | M | ⬜ |
+
+### F. Meta do quarter (entregue em 21/12/2026)
+
+Entregue: a administração cadastra a meta de cada trimestre (valor em R$ e, opcionalmente, quantidade) em um bloco no topo da aba *Monitoramento das oportunidades*; todos veem o realizado e o ritmo esperado. O realizado é a soma do Valor CTC e a contagem das oportunidades **Win** com Data Pregão dentro do trimestre. Banco: migração `032_meta_quarter.sql`; API: `/api/metas-quarter` (GET qualquer pessoa autenticada; PUT e DELETE só administrador).
+
+| # | Item | Quem | Tam. | Estado |
+|---|---|---|---|---|
+| N36 | **Evolução das metas:** meta por torre ou segmento, comparação com o trimestre anterior, alerta (e-mail ou painel) quando o ritmo ficar abaixo do esperado; confirmar com a diretoria a regra do realizado (Win por Data Pregão) | G + D | M | ⬜ |
+
 **Itens antigos afetados pela virada** (marcados nas seções seguintes): monitor de disponibilidade (virou N14), capacidade do Cloudflare/Hyperdrive, fim do teste do Azure, firewall do banco (virou N7), endpoint de saúde (já existe `/healthz`), permissões por lista nominal no Access (agora o login é por pessoa), domínio próprio (virou N18), Neon pago, rate limiting no WAF (N19) e todos os itens do Planner (N24).
 ## 1. Onde estamos
 

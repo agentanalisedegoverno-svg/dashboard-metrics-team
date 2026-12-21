@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { marcarDadosDesatualizados } from '@/data/useRows'
 import type { EmailConfig,EmailConfigInput } from '@/domain/email'
+import type { MetaQuarter, MetaQuarterInput } from '@/domain/metaQuarter'
 import type { ErroCampo, Oportunidade, OportunidadeInput } from '@/domain/oportunidade'
 
 const API_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '')
@@ -138,6 +139,23 @@ export const useSalvarUsuario = () => {
 /** Administrador gera a senha temporária de uma pessoa (login local). A senha volta uma única vez. */
 export const useRedefinirSenha = () =>
   useMutation({ mutationFn: (email: string) => chamar<{ email: string; senha: string }>('/auth/redefinir-senha', { method: 'POST', body: { email } }) })
+
+/** Meta do quarter: qualquer pessoa le; so administrador grava ou exclui (o banco confere). */
+export const useMetasQuarter = () =>
+  useQuery({ queryKey: ['metas-quarter'], queryFn: ({ signal }) => chamar<{ metas: MetaQuarter[] }>('/metas-quarter', { signal }).then((r) => r.metas), staleTime: 60_000, retry: false })
+
+export function useSalvarMetaQuarter() {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: (m: MetaQuarterInput) => chamar('/metas-quarter', { method: 'PUT', body: m }), onSuccess: () => qc.invalidateQueries({ queryKey: ['metas-quarter'] }) })
+}
+
+export function useExcluirMetaQuarter() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (v: { ano: number; trimestre: number }) => chamar(`/metas-quarter?ano=${v.ano}&trimestre=${v.trimestre}`, { method: 'DELETE' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['metas-quarter'] }),
+  })
+}
 
 export const useEmailConfig = () =>
   useQuery({ queryKey: ['email-config'], queryFn: ({ signal }) => chamar<EmailConfig>('/email-config', { signal }), staleTime: 15_000, retry: false })

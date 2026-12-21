@@ -120,7 +120,7 @@ function ChavesApi() {
             <option value="leitura">Leitura (só consulta)</option>
           </select>
         </label>
-        <Button type="submit" disabled={criar.isPending}>
+        <Button type="submit" variant="primary" loading={criar.isPending}>
           <Plus className="size-4" aria-hidden /> Criar chave
         </Button>
       </form>
@@ -153,8 +153,10 @@ function ChavesApi() {
               {c.ativo && (
                 <Button
                   type="button"
+                  variant="danger"
+                  size="sm"
                   className="ml-auto"
-                  disabled={revogar.isPending}
+                  loading={revogar.isPending}
                   onClick={() => {
                     if (window.confirm(`Revogar a chave de “${c.nome}”? A aplicação deixa de conseguir usar a API.`)) {
                       revogar.mutate(c.id, { onSuccess: () => toast.success('Chave revogada.'), onError: (e) => toast.error(mensagemErro(e)) })

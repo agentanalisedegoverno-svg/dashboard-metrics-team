@@ -104,7 +104,7 @@ export function UsuariosAdmin({ usuarios, meuEmail }: { usuarios: UsuarioAdmin[]
             Pré-vendas
           </label>
           <div className="flex items-end gap-2">
-            <Button type="submit" disabled={salvar.isPending}>Salvar</Button>
+            <Button type="submit" variant="primary" loading={salvar.isPending}>Salvar</Button>
             <Button type="button" onClick={() => setNovo(false)}>Cancelar</Button>
           </div>
           <p className="text-xs text-muted sm:col-span-2 lg:col-span-5">
@@ -216,7 +216,8 @@ export function UsuariosAdmin({ usuarios, meuEmail }: { usuarios: UsuarioAdmin[]
                 <Button type="button" onClick={fecharSenha}>Cancelar</Button>
                 <Button
                   type="button"
-                  disabled={redefinir.isPending}
+                  variant="primary"
+                  loading={redefinir.isPending}
                   onClick={() => alvoSenha?.email && redefinir.mutate(alvoSenha.email, { onSuccess: (r) => setSenhaGerada(r.senha) })}
                 >
                   {redefinir.isPending ? 'Gerando…' : 'Gerar senha temporária'}
@@ -239,7 +240,7 @@ export function UsuariosAdmin({ usuarios, meuEmail }: { usuarios: UsuarioAdmin[]
                 </Button>
               </div>
               <p className="mt-3 text-xs text-muted">Endereço de acesso: {window.location.origin}</p>
-              <div className="mt-5 flex justify-end"><Button type="button" onClick={fecharSenha}>Concluir</Button></div>
+              <div className="mt-5 flex justify-end"><Button type="button" variant="primary" onClick={fecharSenha}>Concluir</Button></div>
             </>
           )}
         </DialogContent>

@@ -184,7 +184,7 @@ export function EmailsAdmin({ opcoes }: { opcoes: Opcoes }) {
 
         {erroForm && <p role="alert" className="mt-3 text-xs text-st-critical">{erroForm}</p>}
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <Button type="button" onClick={gravar} disabled={!sujo || salvar.isPending}>Salvar configuração</Button>
+          <Button type="button" variant="primary" onClick={gravar} disabled={!sujo} loading={salvar.isPending}>Salvar configuração</Button>
           <Button type="button" onClick={() => { setEdit(null); setErroForm(null) }} disabled={!sujo || salvar.isPending}>Descartar alterações</Button>
           {sujo && <span className="text-xs text-muted">Há alterações não salvas.</span>}
           {!sujo && data.atualizado_por && <span className="text-xs text-muted">Última alteração por {data.atualizado_por} em {dataHoraBr(data.atualizado_em)}.</span>}
