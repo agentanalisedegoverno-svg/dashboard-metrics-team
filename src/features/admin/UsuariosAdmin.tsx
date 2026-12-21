@@ -1,9 +1,10 @@
-import { Plus } from 'lucide-react'
+import { Check, Copy, KeyRound, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
-import { useSalvarUsuario, type Perfil, type UsuarioAdmin } from '../oportunidades/api'
+import { useRedefinirSenha, useSalvarUsuario, type Perfil, type UsuarioAdmin } from '../oportunidades/api'
 
 const PERFIS: { valor: Perfil; rotulo: string; descricao: string }[] = [
   { valor: 'administrador', rotulo: 'Administrador', descricao: 'Tudo: cadastra, edita, arquiva e gerencia listas e perfis' },
@@ -18,6 +19,11 @@ const campo = 'rounded-lg border border-line bg-surface px-2.5 py-[7px] text-[13
 
 export function UsuariosAdmin({ usuarios, meuEmail }: { usuarios: UsuarioAdmin[]; meuEmail: string }) {
   const salvar = useSalvarUsuario()
+  const redefinir = useRedefinirSenha()
+  const [alvoSenha, setAlvoSenha] = useState<UsuarioAdmin | null>(null)
+  const [senhaGerada, setSenhaGerada] = useState<string | null>(null)
+  const [copiada, setCopiada] = useState(false)
+  const fecharSenha = () => { setAlvoSenha(null); setSenhaGerada(null); setCopiada(false); redefinir.reset() }
   const [busca, setBusca] = useState('')
   const [filtro, setFiltro] = useState<'' | Perfil>('')
   const [novo, setNovo] = useState(false)
@@ -125,6 +131,7 @@ export function UsuariosAdmin({ usuarios, meuEmail }: { usuarios: UsuarioAdmin[]
               <th scope="col" className="px-3 py-2 text-left font-semibold">Perfil</th>
               <th scope="col" className="px-3 py-2 text-center font-semibold">Pré-vendas</th>
               <th scope="col" className="px-3 py-2 text-center font-semibold">Ativo</th>
+              <th scope="col" className="px-3 py-2 text-center font-semibold">Senha</th>
             </tr>
           </thead>
           <tbody>
@@ -176,15 +183,67 @@ export function UsuariosAdmin({ usuarios, meuEmail }: { usuarios: UsuarioAdmin[]
                     <input type="checkbox" aria-label={`${u.nome} está ativo`} title={dica} className="size-4 accent-[var(--gold)]" checked={u.ativo} disabled={eu || salvar.isPending}
                       onChange={(e) => aplica(u, { ativo: e.target.checked }, `${u.nome}: ${e.target.checked ? 'ativado' : 'desativado'}.`)} />
                   </td>
+                  <td className="px-3 py-2 text-center">
+                    <button
+                      type="button"
+                      disabled={!u.ativo || !u.email || eu}
+                      title={eu ? 'Para a sua própria senha use "Trocar minha senha" (canto superior direito).' : !u.email ? 'Cadastre o e-mail para poder gerar a senha.' : !u.ativo ? 'Pessoa inativa.' : 'Gerar uma senha temporária'}
+                      aria-label={`Redefinir a senha de ${u.nome}`}
+                      onClick={() => setAlvoSenha(u)}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-line px-2 py-1 text-xs font-semibold text-ink-soft hover:border-gold hover:text-gold focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:text-ink-soft"
+                    >
+                      <KeyRound className="size-3.5" /> Redefinir
+                    </button>
+                  </td>
                 </tr>
               )
-            })}
-            {linhas.length === 0 && (
-              <tr><td colSpan={5} className="px-3 py-6 text-center text-muted">Nenhum usuário com esses filtros.</td></tr>
+            })}            {linhas.length === 0 && (
+              <tr><td colSpan={6} className="px-3 py-6 text-center text-muted">Nenhum usuário com esses filtros.</td></tr>
             )}
           </tbody>
         </table>
       </div>
+      <Dialog open={alvoSenha !== null} onOpenChange={(aberto) => { if (!aberto) fecharSenha() }}>
+        <DialogContent className="max-w-md p-6">
+          {senhaGerada === null ? (
+            <>
+              <DialogTitle className="font-serif text-lg font-semibold text-ink">Redefinir a senha de {alvoSenha?.nome}?</DialogTitle>
+              <DialogDescription className="mt-2 text-[13px] text-ink-soft">
+                Será gerada uma <strong>senha temporária</strong> para <strong>{alvoSenha?.email}</strong>. A senha atual deixa de valer, e a pessoa precisa definir uma nova no primeiro acesso.
+              </DialogDescription>
+              {redefinir.isError && <p role="alert" className="mt-3 text-[12.5px] text-st-critical">{redefinir.error instanceof Error ? redefinir.error.message : 'Não foi possível gerar a senha.'}</p>}
+              <div className="mt-5 flex justify-end gap-2">
+                <Button type="button" onClick={fecharSenha}>Cancelar</Button>
+                <Button
+                  type="button"
+                  disabled={redefinir.isPending}
+                  onClick={() => alvoSenha?.email && redefinir.mutate(alvoSenha.email, { onSuccess: (r) => setSenhaGerada(r.senha) })}
+                >
+                  {redefinir.isPending ? 'Gerando…' : 'Gerar senha temporária'}
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <DialogTitle className="font-serif text-lg font-semibold text-ink">Senha temporária de {alvoSenha?.nome}</DialogTitle>
+              <DialogDescription className="mt-2 text-[13px] text-ink-soft">
+                Ela aparece <strong>só agora</strong>. Envie por um canal seguro (nunca por e-mail em grupo). No primeiro acesso a pessoa define a própria senha.
+              </DialogDescription>
+              <div className="mt-4 flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2.5">
+                <code className="flex-1 select-all break-all font-mono text-[15px] tracking-wide text-ink">{senhaGerada}</code>
+                <Button
+                  type="button"
+                  onClick={() => void navigator.clipboard.writeText(senhaGerada).then(() => setCopiada(true)).catch(() => toast.error('Não foi possível copiar: selecione e copie à mão.'))}
+                >
+                  {copiada ? <Check className="size-4" /> : <Copy className="size-4" />} {copiada ? 'Copiada' : 'Copiar'}
+                </Button>
+              </div>
+              <p className="mt-3 text-xs text-muted">Endereço de acesso: {window.location.origin}</p>
+              <div className="mt-5 flex justify-end"><Button type="button" onClick={fecharSenha}>Concluir</Button></div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

@@ -135,6 +135,10 @@ export const useSalvarUsuario = () => {
   return useMutation({ mutationFn: (u: UsuarioAdmin) => chamar('/usuarios', { method: 'PUT', body: u }), onSuccess: invalidar })
 }
 
+/** Administrador gera a senha temporária de uma pessoa (login local). A senha volta uma única vez. */
+export const useRedefinirSenha = () =>
+  useMutation({ mutationFn: (email: string) => chamar<{ email: string; senha: string }>('/auth/redefinir-senha', { method: 'POST', body: { email } }) })
+
 export const useEmailConfig = () =>
   useQuery({ queryKey: ['email-config'], queryFn: ({ signal }) => chamar<EmailConfig>('/email-config', { signal }), staleTime: 15_000, retry: false })
 

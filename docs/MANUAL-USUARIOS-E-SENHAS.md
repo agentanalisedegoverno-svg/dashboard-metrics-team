@@ -14,7 +14,7 @@ Vale para o servidor da CTC (`http://10.10.101.172`), que usa **login local**: c
 | Editor | Cadastra e edita (não arquiva nem administra) |
 | Visualizador | Somente consulta (exige e-mail) |
 
-Páginas de acesso (todas em `http://10.10.101.172`): `/auth/login` (entrar), `/auth/senha` (trocar a própria senha), `/auth/admin` (administrador gera senha temporária), `/auth/logout` (sair).
+Páginas de acesso (todas em `http://10.10.101.172`): `/auth/login` (entrar), `/auth/senha` (trocar a própria senha; também em **Trocar minha senha**, no canto superior direito do Radar) e `/auth/logout` (**Sair**). A senha temporária de outra pessoa é gerada **dentro do Radar**, em *Administração → Usuários e perfis*, pelo botão **Redefinir** da linha da pessoa (só administradores veem e usam).
 
 ## 2. Criar um novo usuário (administrador)
 
@@ -29,8 +29,8 @@ Páginas de acesso (todas em `http://10.10.101.172`): `/auth/login` (entrar), `/
 4. Clique em **Salvar**.
 
 **Passo 2: gerar a senha temporária**
-1. Abra `http://10.10.101.172/auth/admin` (logado como administrador).
-2. Escolha a pessoa e gere a **senha temporária**. Ela aparece **uma única vez**: copie.
+1. No Radar, ainda em **Administração → Usuários e perfis**, localize a pessoa e clique em **Redefinir** (coluna *Senha*).
+2. Confirme em **Gerar senha temporária**. Ela aparece **uma única vez** na janela: clique em **Copiar**.
 3. Entregue à pessoa por um canal seguro (pessoalmente, ou mensagem direta; nunca em grupo).
 
 **Passo 3: primeiro acesso da pessoa**
@@ -48,7 +48,7 @@ A senha é pedida no terminal e não aparece na tela. A pessoa precisa já estar
 
 **Caso 1: a pessoa esqueceu**
 1. Ela avisa um administrador. Não existe "esqueci minha senha" por e-mail.
-2. O administrador abre `/auth/admin`, escolhe a pessoa e gera uma **nova senha temporária**.
+2. O administrador abre *Administração → Usuários e perfis*, clica em **Redefinir** na linha da pessoa e gera uma **nova senha temporária**.
 3. A pessoa entra com ela e define a própria senha em `/auth/senha`.
 
 **Caso 2: a pessoa quer trocar a própria senha**
@@ -78,11 +78,11 @@ No servidor: `sudo radar-senha admin@ctctech.com.br` (define a senha direto).
 
 | Sintoma | O que fazer |
 |---|---|
-| "E-mail ou senha incorretos" com dados certos | a pessoa está inativa ou sem e-mail em *Usuários e perfis*, ou ainda não tem senha: gere a temporária em `/auth/admin` |
+| "E-mail ou senha incorretos" com dados certos | a pessoa está inativa ou sem e-mail em *Usuários e perfis*, ou ainda não tem senha: gere a temporária em *Administração → Usuários e perfis → Redefinir* |
 | Bloqueio por tentativas | aguarde 10 minutos |
 | Pede para trocar a senha toda vez | a senha ainda é a temporária: defina a própria em `/auth/senha` |
 | Página não abre | confirme que está na rede interna ou na VPN e use exatamente `http://10.10.101.172` (não `https`) |
-| Pessoa não aparece em `/auth/admin` | cadastre-a antes em *Usuários e perfis*, ativa e com e-mail |
+| Botão **Redefinir** desabilitado | a pessoa está inativa, sem e-mail ou é você mesmo (para a sua use **Trocar minha senha**) |
 
 ## 7. Referência técnica
 

@@ -14,7 +14,7 @@ Estado em 16/12/2026 (virada para o servidor da empresa; a seção 0 é o backlo
 
 | # | Item | Quem | Tam. | Estado |
 |---|---|---|---|---|
-| N1 | **Senhas temporárias** das 5 pessoas ativas (Flávio, Jefferson, Júlio, Maiza, Nicolly) em `/auth/admin` e **aviso** com o endereço e a regra de VPN/rede interna ([MANUAL-USUARIOS-E-SENHAS.md](MANUAL-USUARIOS-E-SENHAS.md)) | J | P | ⬜ |
+| N1 | **Senhas temporárias** das 5 pessoas ativas (Flávio, Jefferson, Júlio, Maiza, Nicolly) em *Administração → Usuários e perfis → Redefinir* e **aviso** com o endereço e a regra de VPN/rede interna ([MANUAL-USUARIOS-E-SENHAS.md](MANUAL-USUARIOS-E-SENHAS.md)) | J | P | ⬜ |
 | N2 | **Outra solução troca a URL da API** (Worker), mantém a chave, usa `POST`, e faz antes uma chamada com `?simular=true`; **acompanhar a rodada das 12h de 17/12** (`journalctl -u radar`, oportunidades `api:<aplicação>`, painel `/status/`) ([MANUAL-API-PASSO-A-PASSO.md](MANUAL-API-PASSO-A-PASSO.md)) | I + J | P | ⬜ **tem hora** |
 | N3 | **Teste real de e-mail** (remetente, link `http://10.10.101.172/...`, conteúdo) com uma oportunidade de teste; depois arquivar | J | P | ⬜ |
 | N4 | **Validar com um visualizador** (não edita) e conferir edição/histórico com um editor | J | P | ⬜ |

@@ -62,6 +62,14 @@ export function Header({ total, all, updatedAt, noYear }: { total: number; all: 
           <a href="/status/" className="font-semibold text-gold underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-gold">
             Status do servidor
           </a>
+          <span aria-hidden="true" className="mx-1.5 text-line">·</span>
+          <a href="/auth/senha" className="font-semibold text-gold underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-gold">
+            Trocar minha senha
+          </a>
+          <span aria-hidden="true" className="mx-1.5 text-line">·</span>
+          <a href="/auth/logout" className="font-semibold text-gold underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-gold">
+            Sair
+          </a>
         </div>
       </div>
     </header>

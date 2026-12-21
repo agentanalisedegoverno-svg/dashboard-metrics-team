@@ -16,7 +16,7 @@ import { criarRoteador, type ArquivoDeRota, type Modulo } from '../homolog/rotea
 import { concluirLogin, ErroLogin, iniciarLogin, type ConfigEntra } from './entra.ts'
 import { assinar, lerCookie, montarCookie, verificar, SEGREDO_MINIMO, type Sessao } from './sessao.ts'
 import { conferirSenha, criarLimitador, gerarHash, gerarSenhaTemporaria, validarNovaSenha } from './senha.ts'
-import { paginaAdmin, paginaLogin, paginaSenha } from './paginas.ts'
+import { paginaLogin, paginaSenha } from './paginas.ts'
 import { conectar, encerrarConexoes } from './banco.ts'
 
 export type Configuracao = {
@@ -296,22 +296,8 @@ export function iniciar(cfg: Configuracao, c: ConfigServidor) {
       await enviar(res, redirecionar('/', [await cookieDeSessao(sessao.email, false)]))
       return
     }
-    if (caminho === '/auth/admin' && (ehGet || ehPost)) {
-      if (sessao.trocar) return await enviar(res, redirecionar('/auth/senha'))
-      const sql = conectar(String(c.envRotas.DATABASE_URL_APP))
-      const [{ admin }] = await sql`select eh_admin(${sessao.email}) as admin`
-      if (!admin) return await enviar(res, pagina(403, 'Acesso negado', 'Somente administradores redefinem senhas.'), seguranca)
-      const usuarios = (await sql`select nome, email from usuarios where ativo and email is not null order by nome`) as unknown as { nome: string; email: string }[]
-      if (ehGet) return await enviar(res, html(200, paginaAdmin({ usuarios })), seguranca)
-      if (!mesmaOrigem(req)) return await enviar(res, json(403, { error: 'Origem não permitida.' }))
-      const alvo = ((await lerForm(req)).get('alvo') ?? '').trim().toLowerCase()
-      if (!usuarios.some((u) => u.email === alvo)) return await enviar(res, html(400, paginaAdmin({ usuarios, erro: 'Pessoa não encontrada.' })), seguranca)
-      const temporaria = gerarSenhaTemporaria()
-      await sql`select redefinir_credencial_local(${alvo}, ${await gerarHash(temporaria)}, ${sessao.email})`
-      console.log(JSON.stringify({ evt: 'senha-redefinida' }))
-      await enviar(res, html(200, paginaAdmin({ usuarios, temporaria: { email: alvo, senha: temporaria } })), seguranca)
-      return
-    }
+    // A redefinição de senha mudou para Administração → Usuários e perfis (botão por pessoa); o endereço antigo só leva ao Radar.
+    if (caminho === '/auth/admin') return await enviar(res, redirecionar('/'))
     await enviar(res, json(404, { error: 'Não encontrado.' }))
     return
   }
@@ -397,7 +383,25 @@ export function iniciar(cfg: Configuracao, c: ConfigServidor) {
       }
 
       if (ehApi || ehFonte) {
-        const cabecalhos = cabecalhosDe(req)
+        // Redefinição de senha pelo administrador (Administração → Usuários e perfis). Só no login local; devolve a senha temporária UMA vez.
+        if (c.local && caminho === '/api/auth/redefinir-senha') {
+          const privado = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
+          const resp = (status: number, corpo: unknown) => new Response(JSON.stringify(corpo), { status, headers: privado })
+          if (req.method !== 'POST') return await enviar(res, resp(405, { error: 'Método não permitido.' }))
+          if (req.headers['x-radar-csrf'] !== '1' || !mesmaOrigem(req)) return await enviar(res, resp(403, { error: 'Origem não permitida.' }))
+          const sql = conectar(String(c.envRotas.DATABASE_URL_APP))
+          const [{ admin }] = await sql`select eh_admin(${sessao.email}) as admin`
+          if (!admin) return await enviar(res, resp(403, { error: 'Somente administradores redefinem senhas.' }))
+          let alvo = ''
+          try { alvo = String((JSON.parse((await lerCorpo(req, 10_000))?.toString('utf8') ?? '{}') as { email?: unknown }).email ?? '').trim().toLowerCase() } catch { /* corpo inválido */ }
+          if (alvo === sessao.email.toLowerCase()) return await enviar(res, resp(422, { error: 'Para a sua própria senha use "Trocar minha senha".' }))
+          const [existe] = await sql`select 1 as ok from usuarios where ativo and lower(email) = ${alvo}`
+          if (!alvo || !existe) return await enviar(res, resp(404, { error: 'Pessoa não encontrada ou inativa.' }))
+          const temporaria = gerarSenhaTemporaria()
+          await sql`select redefinir_credencial_local(${alvo}, ${await gerarHash(temporaria)}, ${sessao.email})`
+          console.log(JSON.stringify({ evt: 'senha-redefinida' }))
+          return await enviar(res, resp(200, { email: alvo, senha: temporaria }))
+        }        const cabecalhos = cabecalhosDe(req)
         cabecalhos.delete('cookie')
         cabecalhos.delete('cf-access-jwt-assertion') // nunca confiar no que o cliente mandou
         cabecalhos.set('cf-access-jwt-assertion', tokenSessao as string)

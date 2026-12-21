@@ -107,7 +107,7 @@ sequenceDiagram
 ```
 
 - Perfis: **administrador** (tudo), **editor** (cadastra/edita), **visualizador** (consulta). Vêm da tabela `usuarios` (Administração → Usuários e perfis).
-- Senhas: só hash **scrypt** em `credenciais_locais`; senha temporária gerada pelo administrador em `/auth/admin`, com troca obrigatória no primeiro acesso; `sudo radar-senha` para o primeiro administrador. Manual: [MANUAL-USUARIOS-E-SENHAS.md](MANUAL-USUARIOS-E-SENHAS.md).
+- Senhas: só hash **scrypt** em `credenciais_locais`; senha temporária gerada pelo administrador em Administração → Usuários e perfis (botão **Redefinir**; API `POST /api/auth/redefinir-senha`, só administrador), com troca obrigatória no primeiro acesso; `sudo radar-senha` para o primeiro administrador. Manual: [MANUAL-USUARIOS-E-SENHAS.md](MANUAL-USUARIOS-E-SENHAS.md).
 - Proteções: 5 falhas por e-mail e 30 por IP em 10 min bloqueiam; resposta igual para e-mail inexistente e senha errada; POST só da própria origem; escritas exigem `x-radar-csrf`.
 - **Limitação aceita:** em `http` puro a senha trafega sem criptografia **na rede interna/VPN**. Se a empresa fornecer DNS e certificado, basta `URL_PUBLICA=https://...` e usar `nginx/radar.conf` (o cookie passa a `Secure`).
 - Quem usa o painel não passa pela internet: o nginx só aceita redes privadas.

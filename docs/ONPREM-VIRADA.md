@@ -86,7 +86,7 @@ shred -u /tmp/azure-dados.dump /tmp/restaurar-dump.sh
 
 1. Entrar em `http://10.10.101.172` com o seu e-mail e a sua senha. Se não entrar (e-mail fora de *Usuários e perfis* ou sem senha), no servidor: `sudo radar-senha seu.email@ctctech.com.br`.
 2. *Administração → Usuários e perfis*: conferir que **todas as pessoas e perfis** estão corretos (administrador, editor, visualizador).
-3. Para cada pessoa sem senha: abrir `/auth/admin`, gerar a **senha temporária** e entregar por canal seguro. No primeiro acesso a pessoa define a própria (`/auth/senha`).
+3. Para cada pessoa sem senha: em *Administração → Usuários e perfis*, clicar em **Redefinir** na linha da pessoa e gerar a **senha temporária** e entregar por canal seguro. No primeiro acesso a pessoa define a própria (`/auth/senha`).
 4. Remover ou desativar `radar-intranet@ctctech.com.br` se ainda existir (era do modo sem login).
 
 Procedimento completo: [MANUAL-USUARIOS-E-SENHAS.md](MANUAL-USUARIOS-E-SENHAS.md).

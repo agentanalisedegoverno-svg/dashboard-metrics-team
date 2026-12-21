@@ -97,10 +97,3 @@ export const paginaSenha = (o: { erro?: string | null; ok?: string | null; email
 <label for="nova">Nova senha (mínimo 10 caracteres)</label><input id="nova" name="nova" type="password" autocomplete="new-password" minlength="10" required>
 <label for="confirma">Repita a nova senha</label><input id="confirma" name="confirma" type="password" autocomplete="new-password" minlength="10" required>
 <button type="submit">Salvar senha</button></form>${o.obrigatoria ? '' : '<p class="sub" style="margin-top:1rem"><a href="/">Voltar ao Radar</a></p>'}`)
-
-export const paginaAdmin = (o: { erro?: string | null; usuarios: { nome: string; email: string }[]; temporaria?: { email: string; senha: string } }) =>
-  moldura('Redefinir senha', `<h1>Redefinir senha</h1><p class="sub">Somente administradores. A senha temporária aparece uma única vez; a pessoa troca no primeiro acesso.</p>${aviso(o.erro)}
-${o.temporaria ? `<div class="ok" role="status">Senha temporária de <b>${esc(o.temporaria.email)}</b>:<br><code>${esc(o.temporaria.senha)}</code><br>Envie por um canal seguro. Ela não será mostrada de novo.</div>` : ''}
-<form method="post" action="/auth/admin"><label for="alvo">Pessoa</label>
-<select id="alvo" name="alvo" required>${o.usuarios.map((u) => `<option value="${esc(u.email)}">${esc(u.nome)} · ${esc(u.email)}</option>`).join('')}</select>
-<button type="submit">Gerar senha temporária</button></form><p class="sub" style="margin-top:1rem"><a href="/">Voltar ao Radar</a></p>`)
