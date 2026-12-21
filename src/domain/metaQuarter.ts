@@ -30,6 +30,17 @@ export function limitesDoTrimestre({ ano, trimestre }: Trimestre): { de: string;
 
 type Linha = { status?: string | null; valor_ctc?: number | string | null; data_pregao_dt?: string | null }
 
+/** As oportunidades que entram no realizado do trimestre: status Win com Data Pregao dentro dele (mais recentes primeiro). */
+export function itensDoTrimestre<T extends Linha>(t: Trimestre, linhas: readonly T[]): T[] {
+  const { de, ate } = limitesDoTrimestre(t)
+  return linhas
+    .filter((o) => {
+      const dia = (o.data_pregao_dt ?? '').slice(0, 10)
+      return o.status === 'Win' && Boolean(dia) && dia >= de && dia <= ate
+    })
+    .sort((a, b) => (b.data_pregao_dt ?? '').localeCompare(a.data_pregao_dt ?? ''))
+}
+
 export type Acompanhamento = {
   realizadoValor: number
   realizadoQtd: number
@@ -43,11 +54,9 @@ export type Acompanhamento = {
 export function acompanhar(meta: Pick<MetaQuarterInput, 'ano' | 'trimestre' | 'valor_meta' | 'qtd_meta'>, linhas: readonly Linha[], hoje: Date): Acompanhamento {
   const { de, ate } = limitesDoTrimestre({ ano: meta.ano, trimestre: meta.trimestre as Trimestre['trimestre'] })
   let realizadoValor = 0
-  let realizadoQtd = 0
-  for (const o of linhas) {
-    const dia = (o.data_pregao_dt ?? '').slice(0, 10)
-    if (o.status !== 'Win' || !dia || dia < de || dia > ate) continue
-    realizadoQtd += 1
+  const computadas = itensDoTrimestre({ ano: meta.ano, trimestre: meta.trimestre as Trimestre['trimestre'] }, linhas)
+  const realizadoQtd = computadas.length
+  for (const o of computadas) {
     const v = Number(o.valor_ctc ?? 0)
     if (Number.isFinite(v)) realizadoValor += v
   }

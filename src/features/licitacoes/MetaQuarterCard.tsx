@@ -3,7 +3,7 @@ import { useId, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { acompanhar, lerReal, trimestreDe, type MetaQuarter, type Trimestre } from '@/domain/metaQuarter'
+import { acompanhar, itensDoTrimestre, lerReal, limitesDoTrimestre, trimestreDe, type MetaQuarter, type Trimestre } from '@/domain/metaQuarter'
 import type { Oportunidade } from '@/domain/oportunidade'
 import { fmtBRL } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -12,14 +12,50 @@ import { ApiError, useExcluirMetaQuarter, useMetasQuarter, useSalvarMetaQuarter 
 const campo = 'w-full rounded-lg border border-line bg-surface px-2.5 py-[7px] text-[13px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-gold/40 disabled:opacity-60'
 const rotulo = (t: Trimestre) => `${t.trimestre}º trimestre de ${t.ano}`
 
-function Barra({ titulo, atual, meta, pct, esperado, formato }: { titulo: string; atual: number; meta: number; pct: number; esperado: number; formato: (n: number) => string }) {
+const fmtDia = (s: string | null | undefined) => (s ? s.slice(0, 10).split('-').reverse().join('/') : '—')
+
+function DetalheRealizado({ trimestre, itens }: { trimestre: Trimestre; itens: readonly Oportunidade[] }) {
+  const total = itens.reduce((s, o) => s + (Number.isFinite(Number(o.valor_ctc)) ? Number(o.valor_ctc ?? 0) : 0), 0)
+  const { de, ate } = limitesDoTrimestre(trimestre)
+  return (
+    <div className="mt-3">
+      <p className="text-xs text-muted">Entram na conta as oportunidades com status <b>Win</b> e <b>Data Pregão</b> entre {fmtDia(de)} e {fmtDia(ate)}. Valor somado: <b>Valor CTC</b>.</p>
+      {itens.length === 0 ? <p className="mt-4 text-sm text-ink-soft">Nenhuma oportunidade Win neste trimestre até agora.</p> : (
+        <div className="mt-3 max-h-[55vh] overflow-auto rounded-lg border border-line">
+          <table className="w-full text-left text-[13px]">
+            <caption className="sr-only">Oportunidades que compõem o realizado do trimestre</caption>
+            <thead className="sticky top-0 bg-surface-2 text-xs text-ink-soft">
+              <tr><th scope="col" className="px-3 py-2">Data Pregão</th><th scope="col" className="px-3 py-2">Órgão / processo</th><th scope="col" className="px-3 py-2">Torre</th><th scope="col" className="px-3 py-2">Analista</th><th scope="col" className="px-3 py-2 text-right">Valor CTC</th></tr>
+            </thead>
+            <tbody>
+              {itens.map((o) => (
+                <tr key={o.id} className="border-t border-line align-top">
+                  <td className="whitespace-nowrap px-3 py-2 font-mono tabular-nums">{fmtDia(o.data_pregao_dt)}</td>
+                  <td className="px-3 py-2"><span className="font-medium text-ink">{o.orgao ?? '—'}</span>{o.processo && <span className="block text-xs text-muted">{o.processo}</span>}</td>
+                  <td className="px-3 py-2">{o.torre ?? '—'}</td>
+                  <td className="px-3 py-2">{o.analista ?? '—'}</td>
+                  <td className="whitespace-nowrap px-3 py-2 text-right font-mono tabular-nums">{o.valor_ctc != null ? fmtBRL(Number(o.valor_ctc)) : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr className="border-t-2 border-line bg-surface-2 font-semibold"><td className="px-3 py-2" colSpan={4}>Total · {itens.length} {itens.length === 1 ? 'oportunidade' : 'oportunidades'}</td><td className="whitespace-nowrap px-3 py-2 text-right font-mono tabular-nums">{fmtBRL(total)}</td></tr>
+            </tfoot>
+          </table>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Barra({ titulo, atual, meta, pct, esperado, formato, onDetalhe }: { titulo: string; atual: number; meta: number; pct: number; esperado: number; formato: (n: number) => string; onDetalhe: () => void }) {
   const largura = Math.min(100, pct)
   const batida = pct >= 100
   const atrasada = !batida && pct < esperado - 10
   return (
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-2 text-[13px]">
-        <span className="font-semibold text-ink">{titulo}</span>
+        <button type="button" onClick={onDetalhe} title="Ver o que está sendo computado" className="cursor-pointer rounded text-left font-semibold text-ink underline decoration-dotted underline-offset-4 hover:text-brand focus-visible:ring-2 focus-visible:ring-gold/40 focus-visible:outline-none">{titulo}</button>
         <span className="text-ink-soft"><b className="font-mono tabular-nums text-ink">{formato(atual)}</b> de <span className="font-mono tabular-nums">{formato(meta)}</span> · <b className="font-mono tabular-nums">{pct.toFixed(0)}%</b></span>
       </div>
       <div className="relative mt-1.5 h-2.5 rounded-full bg-surface-2" role="progressbar" aria-label={titulo} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(100, pct))}>
@@ -108,6 +144,8 @@ export function MetaQuarterCard({ oportunidades, admin }: { oportunidades: reado
   const atual = useMemo(() => trimestreDe(hoje), [hoje])
   const [sel, setSel] = useState<Trimestre>(atual)
   const [editando, setEditando] = useState(false)
+  const [detalhe, setDetalhe] = useState(false)
+  const itens = useMemo(() => itensDoTrimestre(sel, oportunidades), [sel, oportunidades])
   const meta = metas.data?.find((m) => m.ano === sel.ano && m.trimestre === sel.trimestre)
   const acomp = useMemo(() => (meta ? acompanhar(meta, oportunidades, hoje) : null), [meta, oportunidades, hoje])
   const andar = (d: number) => setSel((s) => { const i = s.ano * 4 + (s.trimestre - 1) + d; return { ano: Math.floor(i / 4), trimestre: ((i % 4) + 1) as Trimestre['trimestre'] } })
@@ -136,11 +174,19 @@ export function MetaQuarterCard({ oportunidades, admin }: { oportunidades: reado
         : metas.isError ? <p role="alert" className="mt-3 text-sm text-ink-soft">Não foi possível ler a meta do quarter: {(metas.error as Error).message}</p>
         : !meta || !acomp ? <p className="mt-3 text-sm text-muted">{admin ? 'Nenhuma meta cadastrada para este trimestre. Use “Cadastrar meta”.' : 'A meta deste trimestre ainda não foi cadastrada pela administração.'}</p>
         : <div className="mt-4 grid gap-5 md:grid-cols-2">
-          <Barra titulo="Valor (Valor CTC das oportunidades Win)" atual={acomp.realizadoValor} meta={meta.valor_meta} pct={acomp.pctValor ?? 0} esperado={esperado} formato={fmtBRL} />
-          {meta.qtd_meta ? <Barra titulo="Quantidade de oportunidades Win" atual={acomp.realizadoQtd} meta={meta.qtd_meta} pct={acomp.pctQtd ?? 0} esperado={esperado} formato={(n) => String(Math.round(n))} /> : <p className="self-center text-xs text-muted">Sem meta de quantidade neste trimestre. Realizado: {acomp.realizadoQtd} Win.</p>}
+          <Barra titulo="Valor (Valor CTC das oportunidades Win)" atual={acomp.realizadoValor} meta={meta.valor_meta} pct={acomp.pctValor ?? 0} esperado={esperado} formato={fmtBRL} onDetalhe={() => setDetalhe(true)} />
+          {meta.qtd_meta ? <Barra titulo="Quantidade de oportunidades Win" atual={acomp.realizadoQtd} meta={meta.qtd_meta} pct={acomp.pctQtd ?? 0} esperado={esperado} formato={(n) => String(Math.round(n))} onDetalhe={() => setDetalhe(true)} /> : <p className="self-center text-xs text-muted">Sem meta de quantidade neste trimestre. Realizado: {acomp.realizadoQtd} Win.</p>}
           {meta.observacao && <p className="text-xs text-ink-soft md:col-span-2">{meta.observacao}</p>}
-          <p className="text-xs text-muted md:col-span-2">Definida por {meta.atualizado_por}. Realizado = Win com Data Pregão dentro do trimestre.</p>
+          <p className="text-xs text-muted md:col-span-2">Definida por {meta.atualizado_por}. Realizado = Win com Data Pregão dentro do trimestre. <button type="button" onClick={() => setDetalhe(true)} className="cursor-pointer font-semibold text-brand underline underline-offset-2">Ver o que está sendo computado ({acomp.realizadoQtd})</button></p>
         </div>}
+
+      <Dialog open={detalhe} onOpenChange={setDetalhe}>
+        <DialogContent className="max-w-3xl p-6">
+          <DialogTitle className="font-serif text-lg font-semibold text-ink">O que compõe o realizado · {rotulo(sel)}</DialogTitle>
+          <DialogDescription className="mt-1 text-[13px] text-ink-soft">Lista das oportunidades que estão somando na meta do quarter.</DialogDescription>
+          {detalhe && <DetalheRealizado trimestre={sel} itens={itens} />}
+        </DialogContent>
+      </Dialog>
 
       {admin && (
         <Dialog open={editando} onOpenChange={setEditando}>

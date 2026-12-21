@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { acompanhar, lerReal, limitesDoTrimestre, metaQuarterInput, trimestreDe } from './metaQuarter'
+import { acompanhar, itensDoTrimestre, lerReal, limitesDoTrimestre, metaQuarterInput, trimestreDe } from './metaQuarter'
 
 
 describe('trimestre', () => {
@@ -41,6 +41,23 @@ describe('acompanhar', () => {
     expect(acompanhar({ ...meta, valor_meta: 0 }, linhas, new Date(2026, 9, 1)).pctValor).toBeNull()
     expect(acompanhar(meta, [], new Date(2025, 0, 1)).decorrido).toBe(0)
     expect(acompanhar(meta, [], new Date(2027, 0, 1)).decorrido).toBe(1)
+  })
+})
+
+describe('itensDoTrimestre', () => {
+  it('lista so Win do trimestre, mais recentes primeiro, igual ao que acompanhar soma', () => {
+    const linhas = [
+      { id: 1, status: 'Win', valor_ctc: 100, data_pregao_dt: '2026-10-05' },
+      { id: 2, status: 'Win', valor_ctc: 50, data_pregao_dt: '2026-12-20' },
+      { id: 3, status: 'No Go', valor_ctc: 999, data_pregao_dt: '2026-11-01' },
+      { id: 4, status: 'Win', valor_ctc: 7, data_pregao_dt: '2026-09-30' },
+      { id: 5, status: 'Win', valor_ctc: 8, data_pregao_dt: null },
+    ]
+    const itens = itensDoTrimestre({ ano: 2026, trimestre: 4 }, linhas)
+    expect(itens.map((o) => o.id)).toEqual([2, 1])
+    const a = acompanhar({ ano: 2026, trimestre: 4, valor_meta: 1000, qtd_meta: null }, linhas, new Date('2026-12-21T12:00:00'))
+    expect(a.realizadoQtd).toBe(itens.length)
+    expect(a.realizadoValor).toBe(150)
   })
 })
 
