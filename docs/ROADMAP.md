@@ -25,7 +25,7 @@ Estado em 16/12/2026 (virada para o servidor da empresa; a seção 0 é o backlo
 
 | # | Item | Quem | Tam. | Estado |
 |---|---|---|---|---|
-| N7 | **Azure:** remover a role `radar_replica` (senha literalmente `COLE-A-SENHA`) e **fechar a regra de firewall `0.0.0.0 – 255.255.255.255`**; guardar o dump final fora do servidor; **decidir o desligamento** da assinatura (crédito acaba ~17/12/2026) | J + G | P | ⬜ **tem data** |
+| N7 | **Azure:** remover a role `radar_replica` (senha literalmente `COLE-A-SENHA`) e **fechar a regra de firewall `0.0.0.0 – 255.255.255.255`**; guardar o dump final fora do servidor; **decidir o desligamento** da assinatura (crédito acaba ~17/12/2026) | J + G | P | 🟡 **22/12/2026:** regra `liberar-cloudflare-github` (0.0.0.0–255.255.255.255) **removida** no portal (restam 2 regras de IP único: `FirewallIPAddress_2026-11-17_23-22-16` e `admin-177-92-64-90`); porta 5432 deixou de responder da internet. **Falta:** `ALTER ROLE radar_replica NOLOGIN;` (depois `DROP OWNED BY`/`DROP ROLE`), remover as 2 regras restantes, dump final fora do servidor e decidir o desligamento (portal mostra crédito R$ 0,00) |
 | N8 | **Rotacionar segredos que apareceram em capturas de tela/conversa:** `SESSAO_SEGREDO`, senhas dos papéis (`radar_leitor`, `radar_app`, `radar_email`, `radar_expurgo`, `radar_monitor`), senha de app do Gmail e a senha do usuário `prevendas` (procedimento em [OPERACAO.md](OPERACAO.md) / ONPREM) | J + TI | P | ⬜ |
 | N9 | **Remover a chave SSH `claude-radar-onprem`** de `~prevendas/.ssh/authorized_keys` | J | P | ⬜ (ao fim da virada) |
 | N10 | **nginx `allow`:** trocar as faixas genéricas pelas **sub-redes reais da VPN/rede** (vale também para `/status/`) | TI | P | ⬜ |
