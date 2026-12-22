@@ -5,7 +5,7 @@ import { assinar, deBase64Url, paraBase64Url } from './sessao.ts'
 const SEGREDO = 'segredo-de-teste-com-mais-de-32-caracteres!!'
 const TENANT = '11111111-2222-3333-4444-555555555555'
 const CLIENTE = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'
-const cfg: ConfigEntra = { tenantId: TENANT, clientId: CLIENTE, clientSecret: 's', redirectUri: 'https://radar.exemplo.com.br/auth/callback', dominios: ['ctctech.com.br'] }
+const cfg: ConfigEntra = { tenantId: TENANT, clientId: CLIENTE, clientSecret: 'segredo-de-teste-nao-aparece-na-url', redirectUri: 'https://radar.exemplo.com.br/auth/callback', dominios: ['ctctech.com.br'] }
 const agora = Date.UTC(2026, 11, 15, 12, 0, 0)
 const seg = Math.floor(agora / 1000)
 const enc = new TextEncoder()
