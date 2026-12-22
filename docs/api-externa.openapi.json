@@ -188,7 +188,7 @@
             "example": "00000000000191"
           },
           "simulacao_mc_arrematante": {
-            "description": "Simulação da MC × arrematante (%). Qual seria a nossa MC se praticássemos o valor do vencedor. fração (0.185 = 18,5%)",
+            "description": "Simulação da MC × arrematante (%). Calculada sozinha: (valor vencedor × (1 − impostos) − custo total) ÷ (valor vencedor × (1 − impostos)). Preencha valor vencedor, impostos e custo total. fração (0.185 = 18,5%)",
             "type": "number",
             "example": 0.185
           },

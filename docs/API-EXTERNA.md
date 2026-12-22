@@ -166,7 +166,7 @@ Mesmos campos do formulário *Nova oportunidade*. Nomes em `snake_case`, exatame
 | `valor_ctc` | Proposta e margem da CTC | sim, se status = Win | número em reais, com ponto decimal (ex.: 1234.56) | Valor CTC (R$) |
 | `custo_total_ctc` | Proposta e margem da CTC | não | número em reais, com ponto decimal (ex.: 1234.56) | Custo total CTC (R$) |
 | `mc_ctc` | Proposta e margem da CTC | não | fração (0.185 = 18,5%) | MC CTC |
-| `simulacao_mc_arrematante` | Resultado do certame | não | fração (0.185 = 18,5%) | Simulação da MC × arrematante |
+| `simulacao_mc_arrematante` | Resultado do certame | não | fração (0.185 = 18,5%) | Simulação da MC × arrematante. No formulário web é calculada sozinha ((valor vencedor × (1 − impostos) − custo total) ÷ (valor vencedor × (1 − impostos))); pela API vale o valor enviado |
 | `impostos` | Proposta e margem da CTC | não | fração (0.0865 = 8,65%) | Impostos |
 | `valor_vencedor` | Resultado do certame | não | número em reais, com ponto decimal (ex.: 1234.56) | Valor vencedor (R$) |
 | `empresa_vencedora_cnpj` | Resultado do certame | não | 14 dígitos (com ou sem máscara) | Empresa vencedora. A razão social e matriz/filial vêm da Receita |

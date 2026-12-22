@@ -100,7 +100,7 @@ export const SECOES: Secao[] = [
     campos: [
       { nome: 'valor_vencedor', grupo: 'Quem venceu', rotulo: 'Valor vencedor (R$)', tipo: 'dinheiro' },
       { nome: 'empresa_vencedora_cnpj', grupo: 'Quem venceu', rotulo: 'Empresa vencedora (CNPJ)', tipo: 'cnpj', dica: 'Informe só o CNPJ: a razão social e se é matriz ou filial vêm da Receita Federal' },
-      { nome: 'simulacao_mc_arrematante', grupo: 'Quem venceu', rotulo: 'Simulação da MC × arrematante (%)', tipo: 'percentual', dica: 'Qual seria a nossa MC se praticássemos o valor do vencedor' },
+      { nome: 'simulacao_mc_arrematante', grupo: 'Quem venceu', rotulo: 'Simulação da MC × arrematante (%)', tipo: 'percentual', calculado: true, dica: 'Calculada sozinha: (valor vencedor × (1 − impostos) − custo total) ÷ (valor vencedor × (1 − impostos)). Preencha valor vencedor, impostos e custo total' },
       { nome: 'posicao_lance', grupo: 'Nossa colocação', rotulo: 'Posição pós-lance CTC', tipo: 'inteiro' },
       { nome: 'situacao_lance', grupo: 'Nossa colocação', rotulo: 'Situação do lance', tipo: 'lista', dica: 'Use quando não há posição (ex.: Desclassificada)' },
       { nome: 'motivo_lost', grupo: 'Por que não ganhamos', rotulo: 'Motivo do Lost', tipo: 'lista', quando: ['Lost'] },

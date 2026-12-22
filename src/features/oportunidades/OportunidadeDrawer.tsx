@@ -10,7 +10,10 @@ import { CAMPO_LISTA, regrasNegocio, SEGMENTOS, torreDaLinha, type ErroCampo, ty
 import { cn } from '@/lib/utils'
 import { ApiError, useArquivar, useAtualizar, useConsultaCnpj, useCriar, useHistorico, type Me, type Opcoes } from './api'
 import { SECOES, ROTULO, TIPO_CAMPO, type Campo } from './campos'
+import { lerPercentualDoForm, lerReaisDoForm, simularMcArrematante } from '@/domain/margem'
 import { dataHoraBr, deForm, mascaraReal, paraForm, pct, type FormValores } from './formato'
+
+const fmtNumForm = (n: number) => String(n).replace('.', ',')
 
 type Props = {
   aberto: boolean
@@ -309,6 +312,17 @@ export function OportunidadeDrawer({ aberto, onFechar, registro: registroProp, o
     if (t && form.getValues('torre') !== t) form.setValue('torre', t, { shouldDirty: true })
   }, [linha, opcoes.linhasTorre, form])
 
+  // Simulação da MC × arrematante: calculada pelo valor vencedor, impostos e custo total (ver domain/margem.ts).
+  const vencedorTxt = form.watch('valor_vencedor')
+  const impostosTxt = form.watch('impostos')
+  const custoTxt = form.watch('custo_total_ctc')
+  const mcSimulada = simularMcArrematante(lerReaisDoForm(vencedorTxt), lerPercentualDoForm(impostosTxt), lerReaisDoForm(custoTxt))
+  useEffect(() => {
+    if (!editando || mcSimulada === null) return
+    const txt = fmtNumForm(Math.round(mcSimulada * 10000) / 100)
+    if (form.getValues('simulacao_mc_arrematante') !== txt) form.setValue('simulacao_mc_arrematante', txt, { shouldDirty: true, shouldValidate: true })
+  }, [mcSimulada, editando, form])
+
   useEffect(() => {
     if (aberto) {
       setBase(registroProp)
@@ -506,7 +520,7 @@ export function OportunidadeDrawer({ aberto, onFechar, registro: registroProp, o
                                 opcoes={opcoes}
                                 erro={erroDe.get(c.nome)}
                                 valorAtual={String(form.getValues(c.nome as keyof FormValores) ?? '')}
-                                desabilitado={travado || (c.nome === 'orcamento' && sigiloso) || (c.nome === 'torre' && Boolean(linha))}
+                                desabilitado={travado || (c.nome === 'orcamento' && sigiloso) || (c.nome === 'torre' && Boolean(linha)) || (c.nome === 'simulacao_mc_arrematante' && mcSimulada !== null)}
                               />
                             </Fragment>
                           ))}
