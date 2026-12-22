@@ -161,13 +161,13 @@ Mesmos campos do formulário *Nova oportunidade*. Nomes em `snake_case`, exatame
 | `analista` | Escopo e responsável | não | texto: nome(s) de pré-vendas ativos, separados por vírgula | Pré-vendas (vira o responsável do cartão do Planner) |
 | `documentos_nome` | Documentação | não | texto | Nome da pasta de documentação (ex.: `Pasta XPTO`). Até 80 caracteres. Se enviar o nome, envie também o link |
 | `documentos_url` | Documentação | não | link que começa com https:// (sem espaços, até 2000 caracteres) | Link da pasta (OneDrive, SharePoint ou outra) com a documentação já anexada da oportunidade. Só `https://`; aparece no formulário (botão *Abrir pasta*), no e-mail e no cartão do Planner |
-| `orcamento` | Valores e margens | não | número em reais, com ponto decimal (ex.: 1234.56) | Orçamento (R$) |
-| `orcamento_sigiloso` | Valores e margens | não | true ou false | Orçamento sigiloso (esconde o valor no e-mail e no Planner) |
-| `valor_ctc` | Valores e margens | sim, se status = Win | número em reais, com ponto decimal (ex.: 1234.56) | Valor CTC (R$) |
-| `custo_total_ctc` | Valores e margens | não | número em reais, com ponto decimal (ex.: 1234.56) | Custo total CTC (R$) |
-| `mc_ctc` | Valores e margens | não | fração (0.185 = 18,5%) | MC CTC |
-| `simulacao_mc_arrematante` | Valores e margens | não | fração (0.185 = 18,5%) | Simulação da MC × arrematante |
-| `impostos` | Valores e margens | não | fração (0.0865 = 8,65%) | Impostos |
+| `orcamento` | Proposta e margem da CTC | não | número em reais, com ponto decimal (ex.: 1234.56) | Orçamento (R$) |
+| `orcamento_sigiloso` | Proposta e margem da CTC | não | true ou false | Orçamento sigiloso (esconde o valor no e-mail e no Planner) |
+| `valor_ctc` | Proposta e margem da CTC | sim, se status = Win | número em reais, com ponto decimal (ex.: 1234.56) | Valor CTC (R$) |
+| `custo_total_ctc` | Proposta e margem da CTC | não | número em reais, com ponto decimal (ex.: 1234.56) | Custo total CTC (R$) |
+| `mc_ctc` | Proposta e margem da CTC | não | fração (0.185 = 18,5%) | MC CTC |
+| `simulacao_mc_arrematante` | Resultado do certame | não | fração (0.185 = 18,5%) | Simulação da MC × arrematante |
+| `impostos` | Proposta e margem da CTC | não | fração (0.0865 = 8,65%) | Impostos |
 | `valor_vencedor` | Resultado do certame | não | número em reais, com ponto decimal (ex.: 1234.56) | Valor vencedor (R$) |
 | `empresa_vencedora_cnpj` | Resultado do certame | não | 14 dígitos (com ou sem máscara) | Empresa vencedora. A razão social e matriz/filial vêm da Receita |
 | `posicao_lance` | Resultado do certame | não | número inteiro | Posição pós-lance CTC |

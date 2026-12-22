@@ -111,7 +111,7 @@ describe('e-mail com todas as informações da oportunidade (como a anotação d
   }
   const nova = montarEmail({ ...base, codigo: '2026-3162', dados }, 'https://radar.example')
   it('traz as seções e os rótulos do formulário, inclusive campos em branco', () => {
-    for (const t of ['IDENTIFICAÇÃO', 'EDITAL E DISPUTA', 'ESCOPO E RESPONSÁVEL', 'VALORES E MARGENS', 'RESULTADO DO CERTAME', 'Sigla: TJRN', 'Processo/Pregão: 32/2026', 'Data do pregão: 10/11/2026',
+    for (const t of ['IDENTIFICAÇÃO', 'EDITAL E DISPUTA', 'ESCOPO E RESPONSÁVEL', 'PROPOSTA E MARGEM DA CTC', 'RESULTADO DO CERTAME', 'Sigla: TJRN', 'Processo/Pregão: 32/2026', 'Data do pregão: 10/11/2026',
       'Hora do pregão: 14:00', 'Pré-vendas: Flávio Santanna, Júlio César', 'Critério: Menor Preço', 'Impostos (%): —', 'Pendências: nenhuma', 'Cadastrada por: nicolly@x.com', 'Radar 2026-3162 (v2) — dados da oportunidade']) {
       expect(nova.texto, t).toContain(t)
     }

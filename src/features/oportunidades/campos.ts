@@ -18,6 +18,8 @@ export type Campo = {
   casas?: number
   /** Campo de preenchimento destacado em amarelo no formulário. */
   destaque?: boolean
+  /** Subtítulo mostrado no formulário antes do primeiro campo de cada grupo (só apresentação; não vai para a API). */
+  grupo?: string
 }
 
 export type Secao = { id: string; titulo: string; campos: Campo[] }
@@ -82,28 +84,28 @@ export const SECOES: Secao[] = [
   },
   {
     id: 'valores',
-    titulo: 'Valores e margens',
+    titulo: 'Proposta e margem da CTC',
     campos: [
-      { nome: 'orcamento', destaque: true, rotulo: 'Orçamento (R$)', tipo: 'dinheiro' },
-      { nome: 'orcamento_sigiloso', destaque: true, rotulo: 'Orçamento sigiloso', tipo: 'bool', dica: 'Marque quando o órgão não divulga o valor' },
-      { nome: 'valor_ctc', rotulo: 'Valor CTC (R$)', tipo: 'dinheiro' },
-      { nome: 'custo_total_ctc', rotulo: 'Custo total CTC (R$)', tipo: 'dinheiro' },
-      { nome: 'mc_ctc', rotulo: 'MC CTC (%)', tipo: 'percentual' },
-      { nome: 'simulacao_mc_arrematante', rotulo: 'Simulação da MC × arrematante (%)', tipo: 'percentual' },
-      { nome: 'impostos', rotulo: 'Impostos (%)', tipo: 'percentual', casas: 2, dica: 'Percentual com duas casas decimais (ex.: 8,65)' },
+      { nome: 'orcamento', grupo: 'Referência do órgão', destaque: true, rotulo: 'Orçamento (R$)', tipo: 'dinheiro', dica: 'Valor de referência divulgado no edital' },
+      { nome: 'orcamento_sigiloso', grupo: 'Referência do órgão', destaque: true, rotulo: 'Orçamento sigiloso', tipo: 'bool', dica: 'Marque quando o órgão não divulga o valor' },
+      { nome: 'valor_ctc', grupo: 'Nossa proposta', rotulo: 'Valor CTC (R$)', tipo: 'dinheiro', dica: 'Preço da proposta da CTC' },
+      { nome: 'custo_total_ctc', grupo: 'Nossa proposta', rotulo: 'Custo total CTC (R$)', tipo: 'dinheiro', dica: 'Quanto custa entregar o contrato' },
+      { nome: 'impostos', grupo: 'Nossa proposta', rotulo: 'Impostos (%)', tipo: 'percentual', casas: 2, dica: 'Percentual com duas casas decimais (ex.: 8,65)' },
+      { nome: 'mc_ctc', grupo: 'Nossa proposta', rotulo: 'MC CTC (%)', tipo: 'percentual', dica: 'Margem de contribuição da nossa proposta' },
     ],
   },
   {
     id: 'resultado',
     titulo: 'Resultado do certame',
     campos: [
-      { nome: 'valor_vencedor', rotulo: 'Valor vencedor (R$)', tipo: 'dinheiro' },
-      { nome: 'empresa_vencedora_cnpj', rotulo: 'Empresa vencedora (CNPJ)', tipo: 'cnpj', largo: true, dica: 'Informe só o CNPJ: a razão social e se é matriz ou filial vêm da Receita Federal' },
-      { nome: 'posicao_lance', rotulo: 'Posição pós-lance CTC', tipo: 'inteiro' },
-      { nome: 'situacao_lance', rotulo: 'Situação do lance', tipo: 'lista', dica: 'Use quando não há posição (ex.: Desclassificada)' },
-      { nome: 'motivo_lost', rotulo: 'Motivo do Lost', tipo: 'lista', quando: ['Lost'] },
-      { nome: 'motivo_no_go', rotulo: 'Motivo do No Go', tipo: 'lista', quando: ['No Go'] },
-      { nome: 'detalhe_no_go', rotulo: 'Descrição do No Go', tipo: 'longo', largo: true, quando: ['No Go'], dica: 'Obrigatória: explique o motivo com clareza. Ela vai destacada no e-mail de aviso.' },
+      { nome: 'valor_vencedor', grupo: 'Quem venceu', rotulo: 'Valor vencedor (R$)', tipo: 'dinheiro' },
+      { nome: 'empresa_vencedora_cnpj', grupo: 'Quem venceu', rotulo: 'Empresa vencedora (CNPJ)', tipo: 'cnpj', dica: 'Informe só o CNPJ: a razão social e se é matriz ou filial vêm da Receita Federal' },
+      { nome: 'simulacao_mc_arrematante', grupo: 'Quem venceu', rotulo: 'Simulação da MC × arrematante (%)', tipo: 'percentual', dica: 'Qual seria a nossa MC se praticássemos o valor do vencedor' },
+      { nome: 'posicao_lance', grupo: 'Nossa colocação', rotulo: 'Posição pós-lance CTC', tipo: 'inteiro' },
+      { nome: 'situacao_lance', grupo: 'Nossa colocação', rotulo: 'Situação do lance', tipo: 'lista', dica: 'Use quando não há posição (ex.: Desclassificada)' },
+      { nome: 'motivo_lost', grupo: 'Por que não ganhamos', rotulo: 'Motivo do Lost', tipo: 'lista', quando: ['Lost'] },
+      { nome: 'motivo_no_go', grupo: 'Por que não ganhamos', rotulo: 'Motivo do No Go', tipo: 'lista', quando: ['No Go'] },
+      { nome: 'detalhe_no_go', grupo: 'Por que não ganhamos', rotulo: 'Descrição do No Go', tipo: 'longo', largo: true, quando: ['No Go'], dica: 'Obrigatória: explique o motivo com clareza. Ela vai destacada no e-mail de aviso.' },
     ],
   },
   {

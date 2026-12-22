@@ -1,6 +1,6 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { AlertTriangle, History, Loader2, Pencil, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -495,16 +495,20 @@ export function OportunidadeDrawer({ aberto, onFechar, registro: registroProp, o
                       <fieldset key={sec.id} className="min-w-0">
                         <legend className="mb-3 font-serif text-[15px] font-semibold text-ink">{sec.titulo}</legend>
                         <div className="grid gap-x-5 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
-                          {visiveis.map((c) => (
-                            <CampoInput
-                              key={c.nome}
-                              c={c}
-                              form={form}
-                              opcoes={opcoes}
-                              erro={erroDe.get(c.nome)}
-                              valorAtual={String(form.getValues(c.nome as keyof FormValores) ?? '')}
-                              desabilitado={travado || (c.nome === 'orcamento' && sigiloso) || (c.nome === 'torre' && Boolean(linha))}
-                            />
+                          {visiveis.map((c, i) => (
+                            <Fragment key={c.nome}>
+                              {c.grupo && c.grupo !== visiveis[i - 1]?.grupo && (
+                                <p className={cn('col-span-full text-[11px] font-semibold uppercase tracking-[.12em] text-gold', i > 0 && 'mt-2 border-t border-line pt-3')}>{c.grupo}</p>
+                              )}
+                              <CampoInput
+                                c={c}
+                                form={form}
+                                opcoes={opcoes}
+                                erro={erroDe.get(c.nome)}
+                                valorAtual={String(form.getValues(c.nome as keyof FormValores) ?? '')}
+                                desabilitado={travado || (c.nome === 'orcamento' && sigiloso) || (c.nome === 'torre' && Boolean(linha))}
+                              />
+                            </Fragment>
                           ))}
                         </div>
                       </fieldset>

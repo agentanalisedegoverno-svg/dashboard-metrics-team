@@ -145,7 +145,7 @@
             "type": "string"
           },
           "orcamento": {
-            "description": "Orçamento (R$). número em reais, com ponto decimal (ex.: 1234.56)",
+            "description": "Orçamento (R$). Valor de referência divulgado no edital. número em reais, com ponto decimal (ex.: 1234.56)",
             "type": "number",
             "minimum": 0,
             "example": 1234.56
@@ -155,29 +155,24 @@
             "type": "boolean"
           },
           "valor_ctc": {
-            "description": "Valor CTC (R$). número em reais, com ponto decimal (ex.: 1234.56)",
+            "description": "Valor CTC (R$). Preço da proposta da CTC. número em reais, com ponto decimal (ex.: 1234.56)",
             "type": "number",
             "minimum": 0,
             "example": 1234.56
           },
           "custo_total_ctc": {
-            "description": "Custo total CTC (R$). número em reais, com ponto decimal (ex.: 1234.56)",
+            "description": "Custo total CTC (R$). Quanto custa entregar o contrato. número em reais, com ponto decimal (ex.: 1234.56)",
             "type": "number",
             "minimum": 0,
             "example": 1234.56
           },
-          "mc_ctc": {
-            "description": "MC CTC (%). fração (0.185 = 18,5%)",
-            "type": "number",
-            "example": 0.185
-          },
-          "simulacao_mc_arrematante": {
-            "description": "Simulação da MC × arrematante (%). fração (0.185 = 18,5%)",
-            "type": "number",
-            "example": 0.185
-          },
           "impostos": {
             "description": "Impostos (%). Percentual com duas casas decimais (ex.: 8,65). fração (0.185 = 18,5%)",
+            "type": "number",
+            "example": 0.185
+          },
+          "mc_ctc": {
+            "description": "MC CTC (%). Margem de contribuição da nossa proposta. fração (0.185 = 18,5%)",
             "type": "number",
             "example": 0.185
           },
@@ -191,6 +186,11 @@
             "description": "Empresa vencedora (CNPJ). Informe só o CNPJ: a razão social e se é matriz ou filial vêm da Receita Federal. 14 dígitos (com ou sem máscara); razão social e matriz/filial vêm da Receita",
             "type": "string",
             "example": "00000000000191"
+          },
+          "simulacao_mc_arrematante": {
+            "description": "Simulação da MC × arrematante (%). Qual seria a nossa MC se praticássemos o valor do vencedor. fração (0.185 = 18,5%)",
+            "type": "number",
+            "example": 0.185
           },
           "posicao_lance": {
             "description": "Posição pós-lance CTC. número inteiro",
