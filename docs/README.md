@@ -40,7 +40,7 @@
 - [ARQUITETURA.md](ARQUITETURA.md): Arquitetura do Radar Pré-Vendas
 - [DIAGRAMAS.md](DIAGRAMAS.md): Diagramas do Radar Pré-Vendas
 - [TESTES.md](TESTES.md): Testes: regressão, carga, desempenho e segurança
-- [ROADMAP.md](ROADMAP.md): Roadmap de melhorias
+- [ROADMAP.md](ROADMAP.md): Roadmap por criticidade e entregas. **Regra: toda alteração na solução atualiza o roadmap** (cobrada no CI)
 
 ## Histórico (referência; parte pode estar superada)
 

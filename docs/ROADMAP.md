@@ -1,86 +1,106 @@
-# Roadmap de melhorias
+# Roadmap
 
-> **Dezembro/2026: a produção passou para o servidor da empresa** ([ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md)). O backlog vigente está na **seção 0**; as demais seções são o histórico e o backlog de produto, com os itens afetados marcados.`n>`n> **Atenção (18/11/2026):** o banco de produção migrou do Neon para o **Azure Database for PostgreSQL**. Onde este documento diz "Neon", leia o banco do Azure (o restante segue valendo). Ver [`MIGRACAO-AZURE.md`](MIGRACAO-AZURE.md).
+> **Atualizado em 26/12/2026.** Produção: servidor da empresa `srv-radar-prevendas` (`http://10.10.101.172`), versão publicada `onprem-19` (ver [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md)). O backlog vigente é a **seção 0**, ordenado por **criticidade** e, dentro de cada nível, por **prioridade**. As seções 1 em diante são histórico e backlog de produto antigo (parte superada pela virada para o servidor da empresa e pela migração Neon → Azure → servidor próprio; os itens afetados estão marcados).
 
-Estado em 16/12/2026 (virada para o servidor da empresa; a seção 0 é o backlog atual). Estado em 28/10/2026 (monitoramento de licitações atualizado em 02/11/2026) e o que vem a seguir. Cada item traz o **porquê** e o **tamanho** aproximado (P = horas, M = dias, G = semanas). A prioridade é uma sugestão para validação do time.
+## Regra de governança: o roadmap acompanha a solução
 
-## 0. Servidor da empresa: estado e backlog (16/12/2026)
+**Toda alteração na solução exige atualizar este roadmap no mesmo commit ou PR.** Isso vale para código da aplicação, banco (migrações), servidor e scripts de implantação, workflows, integrações e infraestrutura. Concretamente:
 
-**Feito na virada (16/12/2026):** servidor `srv-radar-prevendas` (`http://10.10.101.172`) em produção, modo `producao`; PostgreSQL 17 local com os dados do Azure (1102 oportunidades, chaves de API preservadas); login local por e-mail e senha (perfis por pessoa); API externa pelo Worker + túnel (só GET/POST); e-mails por SMTP do Gmail; backup local a cada 6 h + Veeam; deploy por puxada de Releases; painel aberto `/status/` e `/healthz`; manuais de API e de usuários/senhas; Swagger atualizado; sistema antigo (Cloudflare Pages + Azure) fechado e workflows do Azure desativados. Registro detalhado em [ONPREM-VIRADA.md](ONPREM-VIRADA.md).
+1. **Entregou algo?** Mova o item para a tabela **Entregas** (data, versão `onprem-N`, o que mudou) e remova-o do backlog ou marque ✅.
+2. **Criou trabalho novo, dívida ou risco?** Registre como item `N<número>` na criticidade certa, com quem faz, tamanho e estado.
+3. **Mudou o estado de um item?** Atualize a coluna *Estado* com a data (`dd/mm/aaaa`) e o que falta.
+4. **Reordene** se a criticidade mudou. A ordem da seção 0 é: 🔴 Crítico → 🟠 Alto → 🟡 Médio → 🟢 Baixo e decisões.
+5. Atualize a linha **"Atualizado em"** no topo.
 
-**Prioridade:** A = hoje/amanhã · B = esta semana · C = próximas semanas · D = decisão ou futuro. **Quem:** J = João (responsável) · D = desenvolvimento (Claude/João) · TI = infraestrutura · G = gestão · I = quem mantém a outra solução.
+**Como é cobrado:** (a) o CI falha (job *Roadmap atualizado*, `scripts/verificar-roadmap.mjs`) quando um push ou PR altera arquivos da solução sem tocar em `docs/ROADMAP.md` (**a ativação do job no CI aguarda o N38**; enquanto isso a regra vale por revisão); (b) o teste `src/roadmap.test.ts` falha se os itens saírem de ordem de criticidade, se houver número repetido ou item sem estado; (c) o modelo de PR traz o item no checklist. **Exceção rara** (erro de digitação, teste instável, ajuste sem efeito para o usuário): incluir `[sem-roadmap]` na mensagem do commit; o uso fica visível no histórico e deve ser justificado ali.
 
-### A. Imediato (liberar o uso)
+**Níveis de criticidade**
 
-| # | Item | Quem | Tam. | Estado |
-|---|---|---|---|---|
-| N1 | **Senhas temporárias** das 5 pessoas ativas (Flávio, Jefferson, Júlio, Maiza, Nicolly) em *Administração → Usuários e perfis → Redefinir* e **aviso** com o endereço e a regra de VPN/rede interna ([MANUAL-USUARIOS-E-SENHAS.md](MANUAL-USUARIOS-E-SENHAS.md)) | J | P | ⬜ |
-| N2 | **Outra solução troca a URL da API** (Worker), mantém a chave, usa `POST`, e faz antes uma chamada com `?simular=true`; **acompanhar a rodada das 12h de 17/12** (`journalctl -u radar`, oportunidades `api:<aplicação>`, painel `/status/`) ([MANUAL-API-PASSO-A-PASSO.md](MANUAL-API-PASSO-A-PASSO.md)) | I + J | P | ⬜ **tem hora** |
-| N3 | **Teste real de e-mail** (remetente, link `http://10.10.101.172/...`, conteúdo) com uma oportunidade de teste; depois arquivar | J | P | ⬜ |
-| N4 | **Validar com um visualizador** (não edita) e conferir edição/histórico com um editor | J | P | ⬜ |
-| N5 | **Primeiro backup pós-virada** (21:30): `ls -lt /var/backups/radar`; conferir o Veeam das 04:00 e que `credenciais_locais` está no backup | J + TI | P | ⬜ |
-| N6 | **Conferir o expurgo:** `EXPURGO_REAL`/`EXPURGO_DIAS` do servidor (apaga arquivadas de verdade; antes de ligar de vez, confirmar o desejado) | D + J | P | ⬜ (timer ligado 17:46) |
+| Nível | Quando usar | Prazo de referência |
+|---|---|---|
+| 🔴 Crítico | Risco de segurança ativo, risco de perder dados ou de parar a produção, ou o uso depende disso | dias |
+| 🟠 Alto | Reduz risco relevante, destrava uso ou dá visibilidade da operação | até 2 semanas |
+| 🟡 Médio | Melhoria de operação, qualidade ou produto | próximo ciclo |
+| 🟢 Baixo e decisões | Futuro, opcional ou à espera de decisão da gestão/TI | sem data |
 
-### B. Segurança (esta semana)
+**Quem:** J = João (responsável) · D = desenvolvimento (Claude/João) · TI = infraestrutura · G = gestão · I = quem mantém a outra solução. **Tamanho:** P = horas · M = dias · G = semanas.
 
-| # | Item | Quem | Tam. | Estado |
-|---|---|---|---|---|
-| N7 | **Azure:** remover a role `radar_replica` (senha literalmente `COLE-A-SENHA`) e **fechar a regra de firewall `0.0.0.0 – 255.255.255.255`**; guardar o dump final fora do servidor; **decidir o desligamento** da assinatura (crédito acaba ~17/12/2026) | J + G | P | 🟡 **22/12/2026:** regra `liberar-cloudflare-github` (0.0.0.0–255.255.255.255) **removida** no portal (restam 2 regras de IP único: `FirewallIPAddress_2026-11-17_23-22-16` e `admin-177-92-64-90`); porta 5432 deixou de responder da internet. **Falta:** `ALTER ROLE radar_replica NOLOGIN;` (depois `DROP OWNED BY`/`DROP ROLE`), remover as 2 regras restantes, dump final fora do servidor e decidir o desligamento (portal mostra crédito R$ 0,00) |
-| N8 | **Rotacionar segredos que apareceram em capturas de tela/conversa:** `SESSAO_SEGREDO`, senhas dos papéis (`radar_leitor`, `radar_app`, `radar_email`, `radar_expurgo`, `radar_monitor`), senha de app do Gmail e a senha do usuário `prevendas` (procedimento em [OPERACAO.md](OPERACAO.md) / ONPREM) | J + TI | P | ⬜ |
-| N9 | **Remover a chave SSH `claude-radar-onprem`** de `~prevendas/.ssh/authorized_keys` | J | P | ⬜ (ao fim da virada) |
-| N10 | **nginx `allow`:** trocar as faixas genéricas pelas **sub-redes reais da VPN/rede** (vale também para `/status/`) | TI | P | ⬜ |
-| N11 | **Revogar o que não serve mais:** secrets `DATABASE_URL*`/`SMTP_*` e tokens do GitHub; senha de app antiga; projeto Pages, Hyperdrive e Access antigos na Cloudflare (após ~1 semana sem problema); espelho no Supabase; backup antigo no Drive (guardar o último) | J | P | ⬜ |
-| N12 | **Chaves de API:** revogar a chave sandbox do `radar-tic` e a de teste, e passar a rotação trimestral (item S3) | J | P | ⬜ |
+## 0. Backlog vigente (por criticidade)
 
-### C. Plataforma e operação (próximas semanas)
+### 🔴 Crítico
 
 | # | Item | Quem | Tam. | Estado |
 |---|---|---|---|---|
-| N13 | **Pipeline antigo:** retirar o job *Production* (Cloudflare/Azure) para não criar execução aguardando aprovação a cada push; deixar só CI + Pacote on-prem | D | P | ⬜ (hoje cancelo as execuções) |
-| N14 | **Monitor externo** (Zabbix/Uptime Kuma) em `/status/status.json` e `/healthz` com alerta por e-mail/Teams (substitui o item 1 do levantamento de 24/11) | TI + J | P | ⬜ |
-| N15 | **Alerta de falha pelo próprio painel:** e-mail quando `estado_geral` ≠ ok por mais de N minutos | D | M | ⬜ |
-| N16 | **Teste de restauração do backup local** em banco descartável (mensal) e custódia da `backup.pass` com 2 pessoas | J + TI | P | ⬜ |
+| N7 | **Azure:** desabilitar e remover a role `radar_replica` (senha literalmente `COLE-A-SENHA`), remover as 2 regras de firewall restantes, guardar o dump final fora do servidor e **decidir o desligamento** da assinatura (o portal mostra crédito R$ 0,00) | J + G | P | 🟡 **22/12/2026:** regra aberta `liberar-cloudflare-github` (0.0.0.0–255.255.255.255) **removida**; restam `FirewallIPAddress_2026-11-17_23-22-16` e `admin-177-92-64-90`; a porta 5432 deixou de responder da internet. **Falta:** `ALTER ROLE radar_replica NOLOGIN;` (depois `DROP OWNED BY`/`DROP ROLE`), as 2 regras, o dump final e a decisão |
+| N8 | **Rotacionar segredos que apareceram em capturas de tela/conversa:** `SESSAO_SEGREDO`, senhas dos papéis (`radar_leitor`, `radar_app`, `radar_email`, `radar_expurgo`, `radar_monitor`), senha de app do Gmail e a senha do usuário `prevendas` (procedimento em [OPERACAO.md](OPERACAO.md) / [ONPREM.md](ONPREM.md)) | J + TI | P | ⬜ |
+| N37 | **Triar os alertas do Dependabot:** o GitHub avisa 3 vulnerabilidades na branch padrão (1 crítica, 2 altas). A CI (`npm audit --omit=dev`) passa, então podem estar em dependência de desenvolvimento; confirmar, corrigir ou registrar a exceção | D | P | ⬜ **novo (22/12/2026)** |
+| N5 | **Backup pós-virada:** confirmar que `radar-backup` gera arquivos (`ls -lt /var/backups/radar`, o timer roda a cada 6 h), que o Veeam das 04:00 leva a pasta e que `credenciais_locais` está no backup | J + TI | P | ⚠️ confirmar (o timer rodou às 09:30 de 22/12; o conteúdo não foi conferido) |
 | N17 | **Cópia fora do servidor:** o Veeam leva o disco e a pasta de backups; confirmar o destino e fazer um teste de recuperação ponta a ponta (servidor único, sem alta disponibilidade; registrar RTO/RPO) | TI | M | ⬜ |
+| N2 | **Outra solução troca a URL da API** (Worker), mantém a chave, usa `POST` e faz antes uma chamada com `?simular=true`; acompanhar a rodada das 12h (`journalctl -u radar`, oportunidades `api:<aplicação>`, painel `/status/`) ([MANUAL-API-PASSO-A-PASSO.md](MANUAL-API-PASSO-A-PASSO.md)) | I + J | P | ⚠️ confirmar (a rodada de 17/12 já passou; estado não registrado) |
+| N1 | **Senhas temporárias** das 5 pessoas ativas (Flávio, Jefferson, Júlio, Maiza, Nicolly) em *Administração → Usuários e perfis → Redefinir* e **aviso** com o endereço e a regra de VPN/rede interna ([MANUAL-USUARIOS-E-SENHAS.md](MANUAL-USUARIOS-E-SENHAS.md)) | J | P | ⚠️ confirmar |
+
+### 🟠 Alto
+
+| # | Item | Quem | Tam. | Estado |
+|---|---|---|---|---|
+| N10 | **nginx `allow`:** trocar as faixas genéricas pelas **sub-redes reais da VPN/rede** (vale também para `/status/`); mudança de firewall só com aprovação explícita | TI | P | ⬜ precisa das faixas da VPN |
+| N11 | **Revogar o que não serve mais:** secrets `DATABASE_URL*`/`SMTP_*` e tokens do GitHub; senha de app antiga; projeto Pages, Hyperdrive e Access antigos na Cloudflare; espelho no Supabase; backup antigo no Drive (guardar o último) | J | P | ⬜ |
+| N12 | **Chaves de API:** revogar a chave sandbox do `radar-tic` e a de teste (`teste-api`), **sem tocar na chave da integração externa**, e passar a rotação trimestral (item S3) | J | P | ⬜ |
+| N16 | **Teste de restauração do backup local** em banco descartável (mensal) e custódia da `backup.pass` com 2 pessoas | J + TI | P | ⬜ |
+| N14 | **Monitor externo** (Zabbix/Uptime Kuma) em `/status/status.json` e `/healthz` com alerta por e-mail/Teams (substitui o item 1 do levantamento de 24/11) | TI + J | P | ⬜ |
+| N3 | **Teste real de e-mail** (remetente, link `http://10.10.101.172/...`, conteúdo) com uma oportunidade de teste; depois arquivar | J | P | ⚠️ confirmar |
+| N4 | **Validar com um visualizador** (não edita) e conferir edição/histórico com um editor | J | P | ⚠️ confirmar |
+| N6 | **Conferir o expurgo:** `EXPURGO_REAL`/`EXPURGO_DIAS` do servidor (apaga arquivadas de verdade; antes de ligar de vez, confirmar o desejado) | D + J | P | ⚠️ confirmar (timer ligado desde 17/12; última execução 22/12 03:17) |
 | N18 | **DNS interno e HTTPS** (por exemplo `radar.ctctech.com.br`): endereço amigável, cookie `Secure` e senha criptografada na rede ([ONPREM.md](ONPREM.md) §6.4; [ONPREM-PEDIDO-TI.md](ONPREM-PEDIDO-TI.md)) | TI | M | ⬜ |
+| N15 | **Alerta de falha pelo próprio painel:** e-mail quando `estado_geral` ≠ ok por mais de N minutos | D | M | ⬜ |
+| N38 | **Ativar a cobrança do roadmap no CI:** o job *Roadmap atualizado* já está escrito (alteração em `.github/workflows/ci.yml`, mais o script `scripts/verificar-roadmap.mjs`), mas o GitHub recusou o push porque o token do `gh` não tem o escopo `workflow`. Renovar com `gh auth refresh -h github.com -s workflow` (autorização sua, no navegador) e publicar; ou colar o job pela web | J + D | P | ⬜ **novo (26/12/2026)**; script e teste já publicados |
+| N9 | **Remover a chave SSH `claude-radar-onprem`** de `~prevendas/.ssh/authorized_keys` — **por último**, depois de N7, N8, N10 e N37 | J | P | ⬜ (ao fim do trabalho de segurança) |
+
+### 🟡 Médio
+
+| # | Item | Quem | Tam. | Estado |
+|---|---|---|---|---|
+| N13 | **Pipeline antigo:** retirar o job *Production* (Cloudflare/Azure) para não criar execução aguardando aprovação a cada push; deixar só CI + Pacote on-prem | D | P | ⬜ (hoje cancelo as execuções paradas a cada publicação) |
+| N36 | **Evolução das metas do quarter:** meta por torre ou segmento, comparação com o trimestre anterior, alerta (e-mail ou painel) quando o ritmo ficar abaixo do esperado; confirmar com a diretoria a regra do realizado (Win por Data Pregão) | G + D | M | ⬜ |
 | N19 | **Limite de uso global da API externa** (hoje 60/min por IP e por chave, em memória): regra de rate limiting na Cloudflare para o Worker | D + J | M | ⬜ |
 | N20 | **Alerta de picos de 401/429** na API externa (juntar ao painel) | D | M | ⬜ |
-| N21 | **Redefinição de senha mais fácil:** hoje só o administrador gera senha temporária; avaliar autoatendimento por e-mail (e política de expiração) | D | M | ⬜ |
-| N22 | **Regerar os diagramas SVG** D02, D03, D12, D15, D17 e D21 para a hospedagem nova (os Mermaid de [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md) já valem) | D | M | ⬜ |
+| N21 | **Redefinição de senha mais fácil:** hoje só o administrador gera senha temporária (em *Administração → Usuários e perfis*); avaliar autoatendimento por e-mail e política de expiração | D | M | ⬜ |
+| N25 | **Monitor de licitações (PNCP):** validar com um certame vinculado e ligar `radar-monitor.timer` | D + J | M | ⬜ |
 | N23 | **Limpeza do repositório** após o período de segurança: código e configuração só de Cloudflare Pages/Functions, `wrangler.toml`, Hyperdrive, workflows do Azure e do Supabase, referências a Neon; manter o Homolog no Render | D | M | ⬜ |
+| N22 | **Regerar os diagramas SVG** D02, D03, D12, D15, D17 e D21 para a hospedagem nova (os Mermaid de [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md) já valem) | D | M | ⬜ |
 
-### D. Decisões e futuro
+### 🟢 Baixo e decisões
 
 | # | Item | Quem | Tam. | Estado |
 |---|---|---|---|---|
-| N24 | **Planner:** decidir entre rodar no servidor (Python + login Microsoft do Planner, conta de serviço) ou manter fora; destrava os itens 3, 4, 10, 11, 13, 19, 20 e 21 | G + D | G | ⬜ decisão |
-| N25 | **Monitor de licitações (PNCP):** validar com um certame vinculado e ligar `radar-monitor.timer` | D + J | M | ⬜ |
+| N24 | **Planner:** decidir entre rodar no servidor (Python + login Microsoft do Planner, conta de serviço) ou manter fora; destrava os itens 3, 4, 10, 11, 13, 19, 20 e 21 do histórico | G + D | G | ⬜ decisão |
+| N28 | **Acesso de fora da VPN** (se desejado): só com HTTPS, autenticação forte e decisão de segurança; hoje a única entrada pela internet é o Worker da API | G + TI | G | ⬜ decisão |
 | N26 | **Login Microsoft (Entra ID)** como alternativa ao login local, se a TI liberar DNS, https e o registro do aplicativo | TI + D | M | ⬜ opcional |
 | N27 | **ConLicitações / IP fixo:** o IP de saída agora é o da empresa; pedir ao fornecedor a autorização se a fonte for usada ([REQUISITOS-INFRA.md](REQUISITOS-INFRA.md) Parte E) | TI + J | P | ⬜ |
-| N28 | **Acesso de fora da VPN** (se desejado): só com HTTPS, autenticação forte e decisão de segurança; hoje a única entrada pela internet é o Worker da API | G + TI | G | ⬜ decisão |
-
-### E. Design system e interface (auditoria de 21/12/2026)
-
-Auditoria do design system (nota estimada 72/100): os tokens de cor e o tema claro/escuro estão bem resolvidos; faltam escala tipográfica e de raios, componentes de formulário e documentação. O item 1 da auditoria (Button) já foi feito: variantes `primary` e `danger`, tamanhos `md`/`sm` e estado `loading` em `src/components/ui/button.tsx`, aplicados nos botões de salvar/gerar/revogar da Administração.
-
-| # | Item | Quem | Tam. | Estado |
-|---|---|---|---|---|
 | N29 | **Migrar os `<button>` crus restantes para o `Button`** (40 no código, fora a Administração); botões desabilitados com dica (`title`) precisam de um invólucro, porque o `Button` desabilitado não recebe o mouse | D | M | ⬜ |
+| N32 | **Componentes de formulário** `Input`, `Select` e `Field` (rótulo, ajuda e erro) em `components/ui/`; hoje cada tela repete as classes | D | M | ⬜ |
 | N30 | **Escala tipográfica:** hoje são 14 tamanhos `text-[Npx]` (10 a 34 px; 13 px aparece 79 vezes). Definir tokens (`xs` 11, `sm` 12,5, `base` 13, `lg` 15, `xl` 20) e trocar os arbitrários mais usados | D | M | ⬜ |
 | N31 | **Tokens de raio:** 9 variantes sem escala (`lg` 46×, `md` 24×, `[10px]` 22×, `xl`, `[14px]`...). Definir `--radius-sm/md/lg` | D | P | ⬜ |
-| N32 | **Componentes de formulário** `Input`, `Select` e `Field` (rótulo, ajuda e erro) em `components/ui/`; hoje cada tela repete as classes | D | M | ⬜ |
 | N33 | **Extrair o padrão `color-mix`** repetido em `Tag` e `NoteBox` para um componente com o tom (bom, alerta, crítico, info) como parâmetro | D | P | ⬜ |
 | N34 | **Tema escuro sem duplicação:** o bloco `@media (prefers-color-scheme: dark)` e o `[data-theme=dark]` repetem os mesmos ~20 tokens em `index.css`; gerar um a partir do outro ou criar teste que compare os dois | D | P | ⬜ |
-| N35 | **Documentar os componentes** (Button, Card, Tag, Dialog, KpiCard...) em uma página de catálogo e registrar a decisão do `zoom` em telas 4K/8K; conferir a codificação UTF-8 sem BOM de `index.css` e `Primitives.tsx` (comentários e rótulos apareceram com caracteres trocados na leitura do console) | D | M | ⬜ |
+| N35 | **Documentar os componentes** (Button, Card, Tag, Dialog, KpiCard...) em uma página de catálogo e registrar a decisão do `zoom` em telas 4K/8K; conferir a codificação UTF-8 sem BOM de `index.css` e `Primitives.tsx` | D | M | ⬜ |
 
-### F. Meta do quarter (entregue em 21/12/2026)
+### Entregas (mais recentes primeiro)
 
-Entregue: a administração cadastra a meta de cada trimestre (valor em R$ e, opcionalmente, quantidade) em um bloco no topo da aba *Monitoramento das oportunidades*; todos veem o realizado e o ritmo esperado. O realizado é a soma do Valor CTC e a contagem das oportunidades **Win** com Data Pregão dentro do trimestre. Banco: migração `032_meta_quarter.sql`; API: `/api/metas-quarter` (GET qualquer pessoa autenticada; PUT e DELETE só administrador).
-
-| # | Item | Quem | Tam. | Estado |
-|---|---|---|---|---|
-| N36 | **Evolução das metas:** meta por torre ou segmento, comparação com o trimestre anterior, alerta (e-mail ou painel) quando o ritmo ficar abaixo do esperado; confirmar com a diretoria a regra do realizado (Win por Data Pregão) | G + D | M | ⬜ |
+| Data | Versão | Entrega |
+|---|---|---|
+| 26/12/2026 | — | **Governança do roadmap:** esta seção reordenada por criticidade, regra de atualização obrigatória, script de verificação `scripts/verificar-roadmap.mjs`, teste de estrutura `src/roadmap.test.ts`, item no modelo de PR e `CLAUDE.md`; novos itens N37 (Dependabot) e N38 (ativar o job no CI, pendente de escopo do token) |
+| 22/12/2026 | onprem-19 | Migração `033`: **Simulação da MC × arrematante** preenchida no legado onde havia valor vencedor, impostos e custo total (só campos vazios; histórico `migracao-033`) |
+| 22/12/2026 | onprem-18 | **Simulação da MC × arrematante calculada no cadastro** (`((vencedor × (1 − impostos)) − custo) ÷ (vencedor × (1 − impostos))`); teste de login Microsoft que falhava por acaso corrigido |
+| 22/12/2026 | onprem-17 | **Bloco financeiro do cadastro em sequência** (referência do órgão → nossa proposta → resultado → colocação → motivo), com subtítulos e dicas; seção "Valores e margens" virou "Proposta e margem da CTC" |
+| 22/12/2026 | — | **N7 parcial:** regra de firewall aberta do Azure removida (ver N7) |
+| 21/12/2026 | onprem-15 e 16 | **Meta do quarter:** clicar na barra abre a lista das oportunidades que compõem o realizado, com total |
+| 21/12/2026 | onprem-14 | **Meta do quarter** (migração `032`, `/api/metas-quarter`, bloco no topo do Monitoramento; só administrador cadastra); **Button** com variantes `primary`/`danger`, tamanho `sm` e estado `loading` |
+| até 21/12/2026 | onprem-13 | Redefinição de senha dentro de *Administração → Usuários e perfis* |
+| 16/12/2026 | — | **Virada para o servidor da empresa:** produção em `srv-radar-prevendas`, modo `producao`, PostgreSQL 17 local com os dados do Azure (1102 oportunidades, chaves de API preservadas), login local por e-mail e senha, API externa pelo Worker + túnel (só GET/POST), e-mails por SMTP do Gmail, backup local a cada 6 h + Veeam, deploy por puxada de Releases, painel aberto `/status/` e `/healthz`; sistema antigo (Cloudflare Pages + Azure) fechado e workflows do Azure desativados. Registro em [ONPREM-VIRADA.md](ONPREM-VIRADA.md) |
 
 **Itens antigos afetados pela virada** (marcados nas seções seguintes): monitor de disponibilidade (virou N14), capacidade do Cloudflare/Hyperdrive, fim do teste do Azure, firewall do banco (virou N7), endpoint de saúde (já existe `/healthz`), permissões por lista nominal no Access (agora o login é por pessoa), domínio próprio (virou N18), Neon pago, rate limiting no WAF (N19) e todos os itens do Planner (N24).
+
 ## 1. Onde estamos
 
 | Entrega | Estado |
@@ -207,5 +227,6 @@ O código, os testes, o CI/CD e a segurança do aplicativo estão num bom nível
 | Qualidade dos dados migrados | 2, 15 |
 
 ## 6. Como usar este roadmap
+- **Regra de governança (topo deste documento):** qualquer alteração na solução atualiza o roadmap no mesmo commit; o CI cobra. A seção 0 é a fonte de verdade do que está aberto, em ordem de criticidade.
 - Revisar a cada mês junto com o teste de restauração e o calendário de segurança ([OPERACAO.md](OPERACAO.md) §4.4).
 - Antes de começar um item médio/longo, abrir uma issue com o critério de aceite e o plano de teste.
