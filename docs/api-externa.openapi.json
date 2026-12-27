@@ -7,6 +7,10 @@
   },
   "servers": [
     {
+      "url": "/api/externo",
+      "description": "Este servidor (Radar no servidor da empresa; só pela rede interna ou VPN)."
+    },
+    {
       "url": "https://radar-api-externa.agentanalisedegoverno.workers.dev/api/externo",
       "description": "Servidor da CTC, pela Cloudflare (única entrada pela internet; só GET e POST). Use POST para criar (PUT devolve 405)."
     }
@@ -529,6 +533,54 @@
           },
           "401": {
             "description": "Chave ausente, inválida ou revogada."
+          }
+        }
+      }
+    },
+    "/resumo-executivo": {
+      "get": {
+        "summary": "Resumo executivo (só leitura; exige chave de LEITURA)",
+        "description": "Números agregados, sem listar oportunidades: oportunidades por status e Win Rate, valor de orçamento barrado por motivo de No Go e por certificação exigida, concorrentes que mais venceram (com desconto médio e órgãos) e lacunas de dados.",
+        "parameters": [
+          {
+            "name": "ano",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 2020,
+              "maximum": 2100
+            },
+            "description": "Ano das oportunidades; sem valor considera todos."
+          },
+          {
+            "name": "torre",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 60
+            },
+            "description": "Torre (ex.: ITS, DIGITAL); sem valor considera todas."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ recorte, por_status, win_rate_sobre_disputas_encerradas, no_go_por_motivo, no_go_por_certificacao, concorrentes_que_venceram, lacunas_de_dados, observacoes }"
+          },
+          "401": {
+            "description": "Chave ausente, inválida ou revogada."
+          },
+          "403": {
+            "description": "A chave é de escrita: use uma chave de leitura."
+          },
+          "422": {
+            "description": "Parâmetros inválidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
           }
         }
       }

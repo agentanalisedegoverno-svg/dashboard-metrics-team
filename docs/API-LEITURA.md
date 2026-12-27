@@ -13,6 +13,7 @@ Para **agentes, relatórios e outras aplicações** que só precisam **ver** as 
 | **Listar** | `GET /oportunidades` (paginado, com filtros) |
 | **Uma oportunidade** | `GET /oportunidades/{codigo}` (código `AAAA-NNNN` ou id numérico) |
 | **Campos e listas válidas** | `GET /campos` (aceita chave de leitura ou de escrita) |
+| **Resumo executivo** | `GET /resumo-executivo?ano=2026&torre=ITS` (só chave de leitura; agregados, sem listar oportunidades) |
 | **Erros** | `401` chave inválida/revogada · `403` chave de escrita (use a de leitura) · `404` não encontrada · `422` parâmetro inválido ou desconhecido (lista `erros`) · `429` limite de 60 por minuto · `503` banco de consulta indisponível |
 | **Especificação** | [api-externa.openapi.json](api-externa.openapi.json) |
 | **Chamar de onde** | sempre de servidor ou agente (nunca de navegador público: a chave ficaria exposta) |
@@ -46,6 +47,18 @@ curl -s "https://radar-api-externa.agentanalisedegoverno.workers.dev/api/externo
   -H "Authorization: Bearer $CHAVE_RADAR_LEITURA"
 ```
 
+## Documentação interativa (Swagger)
+
+No servidor da empresa, abra **`/api-docs/index.html`** (rede interna ou VPN). A página lista cada operação, aceita a chave (botão **Authorize**) e permite testar. A página funciona sem internet: o Swagger UI vem embutido no Radar (`swagger-ui-dist`, em `public/api-docs/`).
+
+As especificações OpenAPI para importar em qualquer ferramenta (Postman, Insomnia, agentes, geradores de cliente) estão em:
+
+- `/api-docs/leitura.json`: só consulta, a recomendada para IA;
+- `/api-docs/completa.json`: inclui a criação de oportunidades (exige chave de escrita).
+
+Elas são cópias de `docs/api-leitura.openapi.json` e `docs/api-externa.openapi.json`; um teste garante que estão em dia com o formulário. Para regenerar: `UPDATE_OPENAPI=1 npx vitest run functions/_lib/apiExterna.test.ts`.
+
+IA na nuvem (ChatGPT, Claude.ai web, Copilot Studio) **não alcança** o servidor interno. Use cliente MCP ou script na máquina de quem está na VPN.
 ## Como conectar a um agente
 
 1. O administrador cria a chave em *Administração → API* (nome da aplicação, tipo **Leitura**) e guarda em cofre de senhas. Ela aparece uma única vez.

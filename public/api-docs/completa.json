@@ -1,0 +1,589 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Radar Pré-Vendas: API externa",
+    "version": "1.0.0",
+    "description": "Chave de leitura: consulta as oportunidades, só para visualização. Chave de escrita: cria oportunidades no Radar como o cadastro manual (e-mail e cartão no Planner seguem o fluxo normal). Autenticação por chave de API (Bearer rdr_...). Texto completo: docs/API-EXTERNA.md."
+  },
+  "servers": [
+    {
+      "url": "/api/externo",
+      "description": "Este servidor (Radar no servidor da empresa; só pela rede interna ou VPN)."
+    },
+    {
+      "url": "https://radar-api-externa.agentanalisedegoverno.workers.dev/api/externo",
+      "description": "Servidor da CTC, pela Cloudflare (única entrada pela internet; só GET e POST). Use POST para criar (PUT devolve 405)."
+    }
+  ],
+  "security": [
+    {
+      "chaveApi": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "chaveApi": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Chave rdr_... criada em Administração → API (alternativa: cabeçalho x-api-key)."
+      }
+    },
+    "schemas": {
+      "Oportunidade": {
+        "type": "object",
+        "required": [
+          "status",
+          "orgao",
+          "descritivo",
+          "data_pregao_dt"
+        ],
+        "properties": {
+          "status": {
+            "description": "Status. texto: um dos valores da lista indicada",
+            "type": "string"
+          },
+          "sigla": {
+            "description": "Sigla. Até 20 caracteres. Não existe na planilha. texto",
+            "type": "string"
+          },
+          "segmento": {
+            "description": "Segmento. Corporate ou Público. texto: Corporate ou Público (aceita também sem acento e em minúsculas)",
+            "type": "string"
+          },
+          "orgao": {
+            "description": "Instituição / Órgão. texto",
+            "type": "string"
+          },
+          "descritivo": {
+            "description": "Descritivo. Até 60 caracteres (resumo curto); o detalhe vai em Objeto. texto (pode ter várias linhas)",
+            "type": "string"
+          },
+          "objeto": {
+            "description": "Objeto. O que está sendo contratado. Não existe na planilha: fica em branco nos registros importados. texto (pode ter várias linhas)",
+            "type": "string"
+          },
+          "processo": {
+            "description": "Processo/Pregão. texto",
+            "type": "string"
+          },
+          "uasg": {
+            "description": "UASG. texto",
+            "type": "string"
+          },
+          "uf": {
+            "description": "UF. texto: um dos valores da lista indicada",
+            "type": "string"
+          },
+          "data_distribuicao": {
+            "description": "Data de distribuição (envio do edital). data no formato AAAA-MM-DD",
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-10"
+          },
+          "data_pregao_dt": {
+            "description": "Data do pregão. data no formato AAAA-MM-DD",
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-10"
+          },
+          "hora_pregao": {
+            "description": "Hora do pregão. Opcional, horário de Brasília. A planilha só tem a data. hora HH:MM (horário de Brasília)",
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "example": "10:00"
+          },
+          "criterio": {
+            "description": "Critério. texto: um dos valores da lista indicada",
+            "type": "string"
+          },
+          "modalidade": {
+            "description": "Modalidade. texto: um dos valores da lista indicada",
+            "type": "string"
+          },
+          "duracao_contrato_meses": {
+            "description": "Duração do contrato (meses). Em meses, de 1 a 600. número inteiro",
+            "type": "integer"
+          },
+          "modo_disputa": {
+            "description": "Modo de disputa. texto: um dos valores da lista indicada",
+            "type": "string"
+          },
+          "origem_oportunidade": {
+            "description": "Origem. texto: um dos valores da lista indicada",
+            "type": "string"
+          },
+          "site": {
+            "description": "Site. texto: um dos valores da lista indicada",
+            "type": "string"
+          },
+          "vistoria": {
+            "description": "Vistoria. texto: um dos valores da lista indicada",
+            "type": "string"
+          },
+          "linha_servico": {
+            "description": "Linha de serviço. texto: um dos valores da lista indicada",
+            "type": "string"
+          },
+          "torre": {
+            "description": "Torre. Preenchida automaticamente pela linha de serviço. texto: um dos valores da lista indicada",
+            "type": "string"
+          },
+          "unidade_fornecimento": {
+            "description": "Unidade de fornecimento. texto: um dos valores da lista indicada",
+            "type": "string"
+          },
+          "conta_vinculada": {
+            "description": "Conta vinculada. texto: um dos valores da lista indicada",
+            "type": "string"
+          },
+          "analista": {
+            "description": "Pré-vendas. Marque um ou mais pré-vendas. texto: nome(s) de pré-vendas ativos, separados por vírgula",
+            "type": "string"
+          },
+          "documentos_nome": {
+            "description": "Documentação: nome da pasta. Até 80 caracteres (ex.: Pasta XPTO). texto",
+            "type": "string"
+          },
+          "documentos_url": {
+            "description": "Documentação: link da pasta. Link https da pasta (OneDrive, SharePoint ou outra) com a documentação já anexada. link que começa com https:// (sem espaços, até 2000 caracteres)",
+            "type": "string"
+          },
+          "orcamento": {
+            "description": "Orçamento (R$). Valor de referência divulgado no edital. número em reais, com ponto decimal (ex.: 1234.56)",
+            "type": "number",
+            "minimum": 0,
+            "example": 1234.56
+          },
+          "orcamento_sigiloso": {
+            "description": "Orçamento sigiloso. Marque quando o órgão não divulga o valor. true ou false",
+            "type": "boolean"
+          },
+          "valor_ctc": {
+            "description": "Valor CTC (R$). Preço da proposta da CTC. número em reais, com ponto decimal (ex.: 1234.56)",
+            "type": "number",
+            "minimum": 0,
+            "example": 1234.56
+          },
+          "custo_total_ctc": {
+            "description": "Custo total CTC (R$). Quanto custa entregar o contrato. número em reais, com ponto decimal (ex.: 1234.56)",
+            "type": "number",
+            "minimum": 0,
+            "example": 1234.56
+          },
+          "impostos": {
+            "description": "Impostos (%). Percentual com duas casas decimais (ex.: 8,65). fração (0.185 = 18,5%)",
+            "type": "number",
+            "example": 0.185
+          },
+          "mc_ctc": {
+            "description": "MC CTC (%). Margem de contribuição da nossa proposta. fração (0.185 = 18,5%)",
+            "type": "number",
+            "example": 0.185
+          },
+          "valor_vencedor": {
+            "description": "Valor vencedor (R$). número em reais, com ponto decimal (ex.: 1234.56)",
+            "type": "number",
+            "minimum": 0,
+            "example": 1234.56
+          },
+          "empresa_vencedora_cnpj": {
+            "description": "Empresa vencedora (CNPJ). Informe só o CNPJ: a razão social e se é matriz ou filial vêm da Receita Federal. 14 dígitos (com ou sem máscara); razão social e matriz/filial vêm da Receita",
+            "type": "string",
+            "example": "00000000000191"
+          },
+          "simulacao_mc_arrematante": {
+            "description": "Simulação da MC × arrematante (%). Calculada sozinha: (valor vencedor × (1 − impostos) − custo total) ÷ (valor vencedor × (1 − impostos)). Preencha valor vencedor, impostos e custo total. fração (0.185 = 18,5%)",
+            "type": "number",
+            "example": 0.185
+          },
+          "posicao_lance": {
+            "description": "Posição pós-lance CTC. número inteiro",
+            "type": "integer"
+          },
+          "situacao_lance": {
+            "description": "Situação do lance. Use quando não há posição (ex.: Desclassificada). texto: um dos valores da lista indicada",
+            "type": "string"
+          },
+          "motivo_lost": {
+            "description": "Motivo do Lost. texto: um dos valores da lista indicada",
+            "type": "string"
+          },
+          "motivo_no_go": {
+            "description": "Motivo do No Go. texto: um dos valores da lista indicada",
+            "type": "string"
+          },
+          "detalhe_no_go": {
+            "description": "Descrição do No Go. Obrigatória: explique o motivo com clareza. Ela vai destacada no e-mail de aviso.. texto (pode ter várias linhas)",
+            "type": "string"
+          },
+          "observacoes": {
+            "description": "Acompanhamento / status / observações. texto (pode ter várias linhas)",
+            "type": "string"
+          },
+          "solicitante": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Quem pediu a criação na aplicação externa (opcional)."
+          }
+        }
+      },
+      "Erro": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "erros": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "campo": {
+                  "type": "string"
+                },
+                "mensagem": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/oportunidades": {
+      "get": {
+        "summary": "Lista as oportunidades (só leitura; exige chave de LEITURA)",
+        "description": "Todos os campos de cada oportunidade, ordenados por id e paginados. Parâmetros desconhecidos ou inválidos são recusados com 422. Arquivadas ficam de fora, salvo arquivadas=true.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Busca em código, sigla, órgão, processo, descritivo, objeto, UASG, pré-vendas e linha de serviço."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "torre",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uf",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 2
+            }
+          },
+          {
+            "name": "linha_servico",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "segmento",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Corporate",
+                "Público"
+              ]
+            }
+          },
+          {
+            "name": "analista",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Contém o nome informado."
+          },
+          {
+            "name": "orgao",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Contém o texto informado."
+          },
+          {
+            "name": "pregao_de",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "pregao_ate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "valor_min",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            },
+            "description": "Orçamento mínimo em reais, com ponto decimal. Sem orçamento (ou sigiloso) não entra quando há faixa."
+          },
+          {
+            "name": "valor_max",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "atualizado_desde",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Para sincronizar só o que mudou."
+          },
+          {
+            "name": "arquivadas",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ total, limite, offset, proximo_offset (null no fim), itens: [oportunidade com todos os campos] }"
+          },
+          "401": {
+            "description": "Chave ausente, inválida ou revogada."
+          },
+          "403": {
+            "description": "A chave é de escrita: use uma chave de leitura."
+          },
+          "422": {
+            "description": "Parâmetros inválidos (lista \"erros\" com campo e mensagem).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Cria uma oportunidade",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "description": "Repetir com a mesma chave devolve a oportunidade já criada, sem duplicar."
+          },
+          {
+            "name": "simular",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "true: só valida e devolve como ficaria (campo \"simulado\": true e \"previa\" do e-mail e do cartão do Planner). NÃO grava, não envia e-mail e não cria cartão."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Oportunidade"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Repetição com a mesma Idempotency-Key (\"idempotente\": true) ou simulação com ?simular=true (\"simulado\": true e \"previa\")."
+          },
+          "201": {
+            "description": "Criada (o corpo é a oportunidade, com id, codigo AAAA-NNNN, versao, criado_por, solicitante e avisos)."
+          },
+          "400": {
+            "description": "Corpo que não é um objeto JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente, inválida ou revogada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Método não permitido: só GET e POST chegam ao Radar (PUT, PATCH e DELETE são recusados)."
+          },
+          "413": {
+            "description": "Corpo acima de 64 KB."
+          },
+          "422": {
+            "description": "Dados inválidos (lista \"erros\" com campo e mensagem).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de 60 chamadas por minuto excedido; tente de novo em instantes."
+          }
+        }
+      }
+    },
+    "/oportunidades/{codigo}": {
+      "get": {
+        "summary": "Uma oportunidade pelo código (AAAA-NNNN) ou id (só leitura; exige chave de LEITURA)",
+        "parameters": [
+          {
+            "name": "codigo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "2026-0001"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A oportunidade com todos os campos."
+          },
+          "401": {
+            "description": "Chave ausente, inválida ou revogada."
+          },
+          "403": {
+            "description": "A chave é de escrita: use uma chave de leitura."
+          },
+          "404": {
+            "description": "Oportunidade não encontrada."
+          }
+        }
+      }
+    },
+    "/campos": {
+      "get": {
+        "summary": "Catálogo dos campos, listas válidas e regras",
+        "responses": {
+          "200": {
+            "description": "campos, extras e regras"
+          },
+          "401": {
+            "description": "Chave ausente, inválida ou revogada."
+          }
+        }
+      }
+    },
+    "/resumo-executivo": {
+      "get": {
+        "summary": "Resumo executivo (só leitura; exige chave de LEITURA)",
+        "description": "Números agregados, sem listar oportunidades: oportunidades por status e Win Rate, valor de orçamento barrado por motivo de No Go e por certificação exigida, concorrentes que mais venceram (com desconto médio e órgãos) e lacunas de dados.",
+        "parameters": [
+          {
+            "name": "ano",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 2020,
+              "maximum": 2100
+            },
+            "description": "Ano das oportunidades; sem valor considera todos."
+          },
+          {
+            "name": "torre",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 60
+            },
+            "description": "Torre (ex.: ITS, DIGITAL); sem valor considera todas."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ recorte, por_status, win_rate_sobre_disputas_encerradas, no_go_por_motivo, no_go_por_certificacao, concorrentes_que_venceram, lacunas_de_dados, observacoes }"
+          },
+          "401": {
+            "description": "Chave ausente, inválida ou revogada."
+          },
+          "403": {
+            "description": "A chave é de escrita: use uma chave de leitura."
+          },
+          "422": {
+            "description": "Parâmetros inválidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

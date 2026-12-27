@@ -25,7 +25,7 @@ const rotas = Object.entries(modulos)
   .map(([arquivo, m]) => ({ arquivo, onRequest: m.onRequest }))
 
 /** Rotas da API externa: chamadas servidor a servidor com chave de API (o Cloudflare Access tem Bypass só neste caminho). */
-const EXTERNAS = ['./externo/campos.ts', './externo/mcp.ts', './externo/oportunidades.ts', './externo/oportunidades/[codigo].ts']
+const EXTERNAS = ['./externo/campos.ts', './externo/mcp.ts', './externo/oportunidades.ts', './externo/resumo-executivo.ts', './externo/oportunidades/[codigo].ts']
 const protegidas = rotas.filter((r) => !EXTERNAS.includes(r.arquivo))
 const externas = rotas.filter((r) => EXTERNAS.includes(r.arquivo))
 
@@ -86,6 +86,7 @@ describe('descoberta de rotas', () => {
       './externo/mcp.ts',
       './externo/oportunidades.ts',
       './externo/oportunidades/[codigo].ts',
+  './externo/resumo-executivo.ts',
       './linhas-torre.ts',
       './me.ts',
       './metas-quarter.ts',

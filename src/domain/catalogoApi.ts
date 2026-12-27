@@ -98,6 +98,9 @@ export function openApiLeitura(catalogo: CampoApi[]) {
       '/campos': {
         get: { ...base.paths['/campos'].get, operationId: 'listarCampos', summary: 'Campos e valores válidos dos filtros', description: 'Catálogo de campos e listas válidas (status, torre, UF, linha de serviço).' },
       },
+      '/resumo-executivo': {
+        get: { ...base.paths['/resumo-executivo'].get, operationId: 'resumoExecutivo', summary: 'Resumo executivo: barreiras, certificações e concorrentes', description: 'Agregados por status, motivo de No Go, certificação exigida e concorrente; aceita ano e torre.' },
+      },
     },
   }
 }
@@ -125,7 +128,7 @@ export function openApi(catalogo: CampoApi[]) {
       version: '1.0.0',
       description: 'Chave de leitura: consulta as oportunidades, só para visualização. Chave de escrita: cria oportunidades no Radar como o cadastro manual (e-mail e cartão no Planner seguem o fluxo normal). Autenticação por chave de API (Bearer rdr_...). Texto completo: docs/API-EXTERNA.md.',
     },
-    servers: [{ url: 'https://radar-api-externa.agentanalisedegoverno.workers.dev/api/externo', description: 'Servidor da CTC, pela Cloudflare (única entrada pela internet; só GET e POST). Use POST para criar (PUT devolve 405).' }],
+    servers: [{ url: '/api/externo', description: 'Este servidor (Radar no servidor da empresa; só pela rede interna ou VPN).' }, { url: 'https://radar-api-externa.agentanalisedegoverno.workers.dev/api/externo', description: 'Servidor da CTC, pela Cloudflare (única entrada pela internet; só GET e POST). Use POST para criar (PUT devolve 405).' }],
     security: [{ chaveApi: [] }],
     components: {
       securitySchemes: { chaveApi: { type: 'http', scheme: 'bearer', description: 'Chave rdr_... criada em Administração → API (alternativa: cabeçalho x-api-key).' } },
@@ -206,6 +209,22 @@ export function openApi(catalogo: CampoApi[]) {
         get: {
           summary: 'Catálogo dos campos, listas válidas e regras',
           responses: { '200': { description: 'campos, extras e regras' }, '401': { description: 'Chave ausente, inválida ou revogada.' } },
+        },
+      },
+      '/resumo-executivo': {
+        get: {
+          summary: 'Resumo executivo (só leitura; exige chave de LEITURA)',
+          description: 'Números agregados, sem listar oportunidades: oportunidades por status e Win Rate, valor de orçamento barrado por motivo de No Go e por certificação exigida, concorrentes que mais venceram (com desconto médio e órgãos) e lacunas de dados.',
+          parameters: [
+            { name: 'ano', in: 'query', schema: { type: 'integer', minimum: 2020, maximum: 2100 }, description: 'Ano das oportunidades; sem valor considera todos.' },
+            { name: 'torre', in: 'query', schema: { type: 'string', maxLength: 60 }, description: 'Torre (ex.: ITS, DIGITAL); sem valor considera todas.' },
+          ],
+          responses: {
+            '200': { description: '{ recorte, por_status, win_rate_sobre_disputas_encerradas, no_go_por_motivo, no_go_por_certificacao, concorrentes_que_venceram, lacunas_de_dados, observacoes }' },
+            '401': { description: 'Chave ausente, inválida ou revogada.' },
+            '403': { description: 'A chave é de escrita: use uma chave de leitura.' },
+            '422': { description: 'Parâmetros inválidos.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Erro' } } } },
+          },
         },
       },
     },

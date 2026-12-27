@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Radar Pré-Vendas · API e MCP</title>
+  <link rel="stylesheet" href="swagger-ui.css">
+  <style>
+    body { margin: 0; background: #fafafa; }
+    .radar-intro { max-width: 1460px; margin: 0 auto; padding: 20px 20px 0; font: 14px/1.5 system-ui, sans-serif; color: #1f2937; }
+    .radar-intro h1 { font-size: 22px; margin: 0 0 6px; }
+    .radar-intro code { background: #eef2f7; padding: 1px 5px; border-radius: 4px; }
+    .radar-intro ol { margin: 6px 0 0 18px; padding: 0; }
+  </style>
+</head>
+<body>
+  <div class="radar-intro">
+    <h1>Radar Pré-Vendas: API e MCP (somente leitura)</h1>
+    <p>Qualquer ferramenta que entenda <b>OpenAPI</b> importa a especificação deste endereço: <code>/api-docs/leitura.json</code> (só consulta) ou <code>/api-docs/completa.json</code> (inclui a criação, que exige chave de escrita).</p>
+    <ol>
+      <li>Um administrador cria a chave em <b>Administração → API</b> (tipo <b>Leitura</b>).</li>
+      <li>Aqui, clique em <b>Authorize</b> e cole a chave <code>rdr_...</code>. Ela fica só neste navegador e não é enviada a terceiros.</li>
+      <li>Abra uma operação, clique em <b>Try it out</b> e <b>Execute</b>.</li>
+      <li>Para agentes de IA com MCP: <code>POST /api/externo/mcp</code> (instruções em <code>docs/MCP-REMOTO.md</code>), com a mesma chave.</li>
+    </ol>
+    <p>O servidor só é acessível pela rede interna ou VPN.</p>
+  </div>
+  <div id="swagger-ui"></div>
+  <script src="swagger-ui-bundle.js"></script>
+  <script src="iniciar.js"></script>
+</body>
+</html>

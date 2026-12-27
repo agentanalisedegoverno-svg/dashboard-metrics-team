@@ -168,10 +168,21 @@ describe('especificação OpenAPI (docs/api-externa.openapi.json)', () => {
     if (process.env.UPDATE_OPENAPI) writeFileSync(arq, texto, 'utf8')
     expect(readFileSync(arq, 'utf8').replace(/\r\n/g, '\n')).toBe(texto)
     const operacoes = Object.values(leitura.paths).flatMap((p) => Object.entries(p))
-    expect(operacoes.map(([metodo]) => metodo)).toEqual(['get', 'get', 'get'])
-    expect(operacoes.map(([, o]) => (o as { operationId: string }).operationId)).toEqual(['listarOportunidades', 'verOportunidade', 'listarCampos'])
+    expect(operacoes.map(([metodo]) => metodo)).toEqual(['get', 'get', 'get', 'get'])
+    expect(operacoes.map(([, o]) => (o as { operationId: string }).operationId)).toEqual(['listarOportunidades', 'verOportunidade', 'listarCampos', 'resumoExecutivo'])
     for (const [, o] of operacoes) expect(((o as { description: string }).description + (o as { summary: string }).summary).length).toBeLessThan(300)
     expect(texto).not.toMatch(/Idempotency|simular|solicitante/)
+  })
+  it('a página Swagger (public/api-docs) serve cópias idênticas das duas especificações e o servidor é o próprio site', () => {
+    const copias: [URL, URL][] = [
+      [new URL('../../public/api-docs/leitura.json', import.meta.url), new URL('../../docs/api-leitura.openapi.json', import.meta.url)],
+      [new URL('../../public/api-docs/completa.json', import.meta.url), new URL('../../docs/api-externa.openapi.json', import.meta.url)],
+    ]
+    for (const [copia, origem] of copias) {
+      if (process.env.UPDATE_OPENAPI) writeFileSync(copia, readFileSync(origem, 'utf8'), 'utf8')
+      expect(readFileSync(copia, 'utf8')).toBe(readFileSync(origem, 'utf8'))
+    }
+    expect(openApiLeitura(catalogoCampos({})).servers[0].url).toBe('/api/externo')
   })
   it('exige exatamente os campos obrigatórios do catálogo e aceita todos os campos do formulário', () => {
     const o = openApi(catalogoCampos({})) as { components: { schemas: { Oportunidade: { required: string[]; properties: Record<string, unknown> } } } }

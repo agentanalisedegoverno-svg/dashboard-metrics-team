@@ -52,6 +52,10 @@ Os conectores MCP do ChatGPT só aceitam **OAuth** ou **sem autenticação**; um
 3. Autenticação: **Chave de API** → tipo **Bearer** → colar a chave de leitura.
 4. Compartilhar o GPT só com o workspace da empresa (nunca público).
 
+## Documentação Swagger e API REST
+
+Quem prefere REST em vez de MCP usa o mesmo conteúdo em OpenAPI: página interativa em `/api-docs/index.html` e especificações em `/api-docs/leitura.json` e `/api-docs/completa.json`. O resumo executivo também existe em REST (`GET /api/externo/resumo-executivo`). Detalhes em [API-LEITURA.md](API-LEITURA.md).
+
 ## Teste rápido (sem agente)
 
 ```powershell
