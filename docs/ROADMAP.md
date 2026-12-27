@@ -68,6 +68,9 @@
 | N25 | **Monitor de licitações (PNCP):** validar com um certame vinculado e ligar `radar-monitor.timer` | D + J | M | ⬜ |
 | N23 | **Limpeza do repositório** após o período de segurança: código e configuração só de Cloudflare Pages/Functions, `wrangler.toml`, Hyperdrive, workflows do Azure e do Supabase, referências a Neon; manter o Homolog no Render | D | M | ⬜ |
 | N22 | **Regerar os diagramas SVG** D02, D03, D12, D15, D17 e D21 para a hospedagem nova (os Mermaid de [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md) já valem) | D | M | ⬜ |
+| N39 | **Certificação exigida editável:** o campo certificacoes_exigidas (migração 034) é derivado do texto do No Go e somente leitura; falta poder corrigi-lo no formulário e na API (muda criar/atualizar/validar_oportunidade, campos.ts e o catálogo da API) | D | M | ⬜ |
+| N40 | **Visão executiva, próximos passos:** filtro por período dentro da aba, exportação para PDF da diretoria e ficha de concorrente com histórico por órgão; avaliar GO/No Go por barreira de certificação (investir em CMMI/ISO?) | D + G | M | ⬜ |
+| N41 | **HTTPS interno para a chave do MCP/API de leitura:** hoje a chave dr_... trafega em http na rede interna e o cliente local (mcp/) recusa http; depende do N18 (DNS e HTTPS) | TI + D | M | ⬜ |
 
 ### 🟢 Baixo e decisões
 
@@ -89,6 +92,7 @@
 
 | Data | Versão | Entrega |
 |---|---|---|
+| 26/12/2026 | — | **Visão executiva e MCP (em publicação):** aba Executiva com *Por que deixamos de disputar* (valor barrado por motivo e por certificação), *Concorrentes* e *Confiança dos números*; migração 034 (certificacoes_exigidas, preenchida por gatilho e no legado); ferramenta esumo_executivo no MCP remoto (somente leitura); docs do MCP apontam para o servidor da empresa |
 | 26/12/2026 | — | **Governança do roadmap:** esta seção reordenada por criticidade, regra de atualização obrigatória, script de verificação `scripts/verificar-roadmap.mjs`, teste de estrutura `src/roadmap.test.ts`, item no modelo de PR e `CLAUDE.md`; novos itens N37 (Dependabot) e N38 (ativar o job no CI, pendente de escopo do token) |
 | 22/12/2026 | onprem-19 | Migração `033`: **Simulação da MC × arrematante** preenchida no legado onde havia valor vencedor, impostos e custo total (só campos vazios; histórico `migracao-033`) |
 | 22/12/2026 | onprem-18 | **Simulação da MC × arrematante calculada no cadastro** (`((vencedor × (1 − impostos)) − custo) ÷ (vencedor × (1 − impostos))`); teste de login Microsoft que falhava por acaso corrigido |

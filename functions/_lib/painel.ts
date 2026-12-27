@@ -36,7 +36,8 @@ export async function consultarPainel(sql: Sql): Promise<Painel> {
         select id as ord, ano, mes, status, uf, torre, linha_servico as "linhaServico", vistoria, analista,
                motivo_no_go as "motivoNoGo", motivo_lost as "motivoLost", conta_vinculada as "contaVinculada",
                orcamento::float8 as orcamento, valor_ctc::float8 as "valorCtc", valor_vencedor::float8 as "valorVencedor",
-               sla::float8 as sla, processo, orgao, descritivo, data_pregao as "dataPregao", acao_ia as "acaoIA"
+               sla::float8 as sla, processo, orgao, descritivo, data_pregao as "dataPregao", acao_ia as "acaoIA",
+               to_jsonb(certificacoes_exigidas) as certificacoes, empresa_vencedora_razao as vencedora
         from oportunidades where arquivado_em is null and not ausente_na_planilha
           and status is distinct from 'Radar-TIC' -- status Radar-TIC não entra nas métricas nem nos filtros do painel
       )

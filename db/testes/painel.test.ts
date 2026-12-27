@@ -22,7 +22,8 @@ const CONSULTA_ANTIGA = `
   select ano, mes, status, uf, torre, linha_servico as "linhaServico", vistoria, analista,
          motivo_no_go as "motivoNoGo", motivo_lost as "motivoLost", conta_vinculada as "contaVinculada",
          orcamento::float8 as orcamento, valor_ctc::float8 as "valorCtc", valor_vencedor::float8 as "valorVencedor",
-         sla::float8 as sla, processo, orgao, descritivo, data_pregao as "dataPregao", acao_ia as "acaoIA"
+         sla::float8 as sla, processo, orgao, descritivo, data_pregao as "dataPregao", acao_ia as "acaoIA",
+         to_jsonb(certificacoes_exigidas) as certificacoes, empresa_vencedora_razao as vencedora
   from oportunidades where arquivado_em is null and not ausente_na_planilha
     and status is distinct from 'Radar-TIC'
   order by id`
@@ -94,7 +95,7 @@ describe('consultarPainel: resultado idêntico ao da consulta antiga', () => {
   it('cada linha tem exatamente as chaves do contrato do painel (e nenhuma chave de apoio, como "ord")', async () => {
     const [primeira] = JSON.parse((await novo()).linhas) as Record<string, unknown>[]
     expect(Object.keys(primeira).sort()).toEqual(
-      ['acaoIA', 'analista', 'ano', 'contaVinculada', 'dataPregao', 'descritivo', 'linhaServico', 'mes', 'motivoLost', 'motivoNoGo', 'orcamento', 'orgao', 'processo', 'sla', 'status', 'torre', 'uf', 'valorCtc', 'valorVencedor', 'vistoria'].sort(),
+      ['acaoIA', 'analista', 'ano', 'contaVinculada', 'dataPregao', 'descritivo', 'linhaServico', 'mes', 'motivoLost', 'motivoNoGo', 'orcamento', 'orgao', 'processo', 'sla', 'status', 'torre', 'uf', 'valorCtc', 'valorVencedor', 'vencedora', 'certificacoes', 'vistoria'].sort(),
     )
   })
 

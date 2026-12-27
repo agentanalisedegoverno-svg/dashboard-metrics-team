@@ -28,6 +28,10 @@ export const RowSchema = z.looseObject({
   orgao: str,
   descritivo: str,
   dataPregao: str,
+  /** CMMI/MPS.BR, ISO 27001, ISO 20000, ISO 9001 exigidas pelo edital (derivado do motivo/descrição do No Go). */
+  certificacoes: z.array(z.string()).nullish(),
+  /** Razão social da empresa vencedora, quando informada. */
+  vencedora: str,
   acaoIA: z.unknown().optional(),
 })
 export type Row = z.infer<typeof RowSchema>

@@ -2,6 +2,8 @@
 
 > **Para liberar a outras pessoas sem instalar nada**, use o [MCP remoto](../docs/MCP-REMOTO.md) (mesma consulta, hospedada no Radar). Este servidor local serve para quem prefere rodar na própria máquina.
 
+> **Servidor on-prem (10.10.101.172):** o cliente local exige https e o servidor interno ainda responde em http, então use o [MCP remoto](../docs/MCP-REMOTO.md) (claude mcp add --transport http ...). Este servidor local só vale quando o Radar tiver HTTPS interno.
+
 Permite que um **agente de IA** (Claude Desktop, Claude Code, ou qualquer cliente MCP) **consulte as oportunidades** do Radar. É só visualização: o servidor **não tem nenhuma ferramenta de escrita** e não acessa o banco; ele apenas repassa consultas à [API de leitura](../docs/API-LEITURA.md) usando uma **chave de leitura**.
 
 ```

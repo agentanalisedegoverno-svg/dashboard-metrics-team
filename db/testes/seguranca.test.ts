@@ -118,6 +118,7 @@ const FUNCAO_PERMITIDA: Record<string, string[] | 'PUBLIC'> = {
   eh_admin: ['radar_app'],
   eh_somente_leitura: [],
   proximo_codigo: [],
+  classificar_certificacoes: [],
   carregar_oportunidades: [],
   validar_oportunidade: [],
   _lista_ok: [],

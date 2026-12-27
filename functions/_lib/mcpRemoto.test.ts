@@ -58,9 +58,9 @@ describe('MCP remoto: protocolo', () => {
 })
 
 describe('MCP remoto: ferramentas só de leitura', () => {
-  it('expõe exatamente as 3 ferramentas, todas marcadas como somente leitura', async () => {
+  it('expõe exatamente as 4 ferramentas, todas marcadas como somente leitura', async () => {
     const { corpo } = await chamar(rpc('tools/list'))
-    expect(corpo.result.tools.map((t: { name: string }) => t.name)).toEqual(['listar_oportunidades', 'ver_oportunidade', 'listar_campos'])
+    expect(corpo.result.tools.map((t: { name: string }) => t.name)).toEqual(['listar_oportunidades', 'ver_oportunidade', 'listar_campos', 'resumo_executivo'])
     for (const t of FERRAMENTAS) expect(t.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false })
     expect(JSON.stringify(FERRAMENTAS)).not.toMatch(/criar|atualizar|apagar|excluir|arquivar/i)
   })
@@ -127,5 +127,26 @@ describe('MCP remoto: ferramentas só de leitura', () => {
     const r = await ferramenta('listar_oportunidades')
     expect(r.isError).toBe(true)
     expect(JSON.stringify(r)).not.toMatch(/radar_leitor|password|db\.interno/)
+  })
+})
+
+describe('MCP remoto: resumo_executivo', () => {
+  it('devolve agregados (sem linhas) e valida os filtros antes de consultar', async () => {
+    leitor.mockResolvedValueOnce([
+      { status: 'No Go', motivoNoGo: 'Habilitação técnica - Certificação', orcamento: 1000, certificacoes: ['ISO 27001'] },
+      { status: 'Lost', vencedora: 'Rival SA', orcamento: 100, valorVencedor: 80, orgao: 'X' },
+      { status: 'Win' },
+    ])
+    const r = await ferramenta('resumo_executivo', { ano: 2026, torre: 'ITS' })
+    const j = JSON.parse(r.content[0].text)
+    expect(j.recorte).toMatchObject({ ano: 2026, torre: 'ITS', oportunidades: 3 })
+    expect(j.win_rate_sobre_disputas_encerradas).toBe(50)
+    expect(j.no_go_por_certificacao.total_unico).toMatchObject({ count: 1, valor: 1000 })
+    expect(j.concorrentes_que_venceram[0]).toMatchObject({ nome: 'Rival SA', vitorias: 1 })
+    expect(r.content[0].text).not.toContain('"itens"')
+    leitor.mockClear()
+    expect((await ferramenta('resumo_executivo', { ano: 1999 })).isError).toBe(true)
+    expect((await ferramenta('resumo_executivo', { torre: 5 })).isError).toBe(true)
+    expect(leitor).not.toHaveBeenCalled()
   })
 })

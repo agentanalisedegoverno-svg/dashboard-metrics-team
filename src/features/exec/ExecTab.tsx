@@ -1,5 +1,7 @@
 import { useMemo } from 'react'
+import { BarList, type BarItem } from '@/components/BarList'
 import { CardGrafico } from '@/components/CardGrafico'
+import { barreirasPorCertificacao, barreirasPorMotivo, concorrentes, qualidadeDados, totalCertificacao } from '@/domain/executivo'
 import { DonutTitle, KpiGrid, NoteBox, Section, Tag } from '@/components/Primitives'
 import { Donut, StackBar } from '@/components/Charts'
 import { KpiCard } from '@/components/KpiCard'
@@ -7,8 +9,28 @@ import { statusOf } from '@/domain/metrics'
 import { fmtBRLCompact, fmtInt, fmtPct } from '@/lib/format'
 import { EmptySections, useShowDrill, type TabProps } from '../shared'
 
+/** Barras proporcionais ao valor de orçamento barrado (e não à contagem), com a contagem e o valor no texto. */
+const itensDeBarreira = (bs: ReturnType<typeof barreirasPorMotivo>, cor: string): BarItem[] => {
+  const max = Math.max(1, ...bs.map((b) => b.valor))
+  return bs.map((b) => ({
+    label: b.label,
+    count: b.count,
+    pct: (b.valor / max) * 100,
+    color: cor,
+    extra: `${fmtBRLCompact(b.valor)}${b.semOrcamento ? ` · ${b.semOrcamento} sem orçamento` : ''}`,
+    drill: [b.label],
+  }))
+}
+
 export function ExecTab({ m, rows, noYear }: TabProps) {
   const show = useShowDrill()
+  const porMotivo = useMemo(() => barreirasPorMotivo(rows), [rows])
+  const porCert = useMemo(() => barreirasPorCertificacao(rows), [rows])
+  const totCert = useMemo(() => totalCertificacao(rows), [rows])
+  const rivais = useMemo(() => concorrentes(rows).slice(0, 8), [rows])
+  const lacunas = useMemo(() => qualidadeDados(rows), [rows])
+  const itensMotivo = useMemo(() => itensDeBarreira(porMotivo.slice(0, 8), 'var(--series-red)'), [porMotivo])
+  const itensCert = useMemo(() => itensDeBarreira(porCert, 'var(--series-gold)'), [porCert])
   const drillStatus = (title: string, statuses: string[]) => () => show(title, rows.filter((r) => r.status && statuses.includes(r.status)))
   const segments = useMemo(() => m.status.map((s) => ({ label: s.label, count: s.count, color: s.color })), [m.status])
 
@@ -111,6 +133,87 @@ export function ExecTab({ m, rows, noYear }: TabProps) {
             tag="lacuna"
             info="Quantas das oportunidades perdidas (Lost) têm o Motivo do Lost preenchido, sobre o total de Lost no recorte — mostra o quanto dá pra rastrear por que a equipe perdeu."
           />
+        </KpiGrid>
+      </Section>
+
+      <Section
+        title="Por que deixamos de disputar"
+        note="Oportunidades No Go do recorte, pelo valor de orçamento que cada barreira deixou de fora. Clique em um motivo para ver as oportunidades."
+      >
+        {porMotivo.length ? (
+          <>
+            <CardGrafico titulo="Valor barrado por motivo de No Go">
+              <BarList
+                items={itensMotivo}
+                onDrill={(it) => show(it.label, rows.filter((r) => r.status === 'No Go' && (r.motivoNoGo || 'Sem motivo informado') === it.label))}
+              />
+            </CardGrafico>
+            <CardGrafico titulo="Mercado barrado por certificação exigida" className="mt-4">
+              {totCert.count ? (
+                <>
+                  <BarList
+                    items={itensCert}
+                    onDrill={(it) => show(it.label, rows.filter((r) => r.status === 'No Go' && r.certificacoes?.includes(it.label)))}
+                  />
+                  <NoteBox>
+                    <b>{totCert.count} oportunidades</b> ({fmtBRLCompact(totCert.valor)} em orçamento) exigiam ao menos uma certificação que não temos. Quem exige mais de uma
+                    aparece em cada linha, mas é contada uma vez neste total. Leitura pelo texto do motivo e da descrição do No Go; confirme no edital antes de decidir investimento. <Tag kind="inferido" className="ml-1" />
+                  </NoteBox>
+                </>
+              ) : (
+                <NoteBox>Nenhum No Go do recorte cita CMMI, MPS.BR ou ISO (27001, 20000, 9001).</NoteBox>
+              )}
+            </CardGrafico>
+          </>
+        ) : (
+          <NoteBox>Sem oportunidades No Go no recorte.</NoteBox>
+        )}
+      </Section>
+
+      <Section title="Concorrentes" note="Empresas que venceram disputas que a CTC não ganhou. Desconto médio = quanto abaixo do orçamento do órgão o vencedor fechou.">
+        {rivais.length ? (
+          <CardGrafico titulo="Quem vence quando não vencemos">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-[13px]">
+                <thead>
+                  <tr className="text-muted">
+                    <th className="py-1.5 pr-3 font-semibold">Empresa</th>
+                    <th className="py-1.5 pr-3 text-right font-semibold">Vitórias</th>
+                    <th className="py-1.5 pr-3 text-right font-semibold">Valor vencedor</th>
+                    <th className="py-1.5 pr-3 text-right font-semibold">Desconto médio</th>
+                    <th className="py-1.5 font-semibold">Órgãos mais frequentes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rivais.map((c) => (
+                    <tr key={c.nome} className="border-t border-line">
+                      <td className="py-1.5 pr-3 font-medium text-ink">{c.nome}</td>
+                      <td className="py-1.5 pr-3 text-right tabular-nums">{c.vitorias}</td>
+                      <td className="py-1.5 pr-3 text-right tabular-nums">{c.valor ? fmtBRLCompact(c.valor) : '—'}</td>
+                      <td className="py-1.5 pr-3 text-right tabular-nums">{c.descontoMedio != null ? fmtPct(c.descontoMedio * 100) : '—'}</td>
+                      <td className="py-1.5 text-ink-soft">{c.orgaos.join(', ') || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardGrafico>
+        ) : (
+          <NoteBox>Nenhuma empresa vencedora informada no recorte. Preencha a empresa vencedora nas oportunidades Lost para habilitar esta leitura.</NoteBox>
+        )}
+      </Section>
+
+      <Section title="Confiança dos números" note="Quanto do recorte está incompleto. Se estes percentuais forem altos, trate os blocos acima como piso, não como total.">
+        <KpiGrid>
+          {lacunas.map((l) => (
+            <KpiCard
+              key={l.chave}
+              label={l.label}
+              value={`${l.faltam} / ${l.de}`}
+              sub={`${fmtPct(l.de ? (l.faltam / l.de) * 100 : 0)} do grupo`}
+              tag={l.faltam ? 'lacuna' : 'confirmado'}
+            />
+          ))}
         </KpiGrid>
       </Section>
     </>

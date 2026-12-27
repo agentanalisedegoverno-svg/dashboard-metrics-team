@@ -12,6 +12,7 @@ import type { Sql } from './cadastro.ts'
 import { catalogoCampos, REGRAS } from './apiExterna.ts'
 import { send } from './http.ts'
 import { LIMITE_MAXIMO as LIMITE_API, listarParaLeitura, obterParaLeitura } from './leituraOportunidades.ts'
+import { resumoExecutivo } from './resumoExecutivo.ts'
 
 /** Versões do protocolo aceitas (a mais nova primeiro). O servidor responde com a do cliente, se a conhece; senão, com a mais nova. */
 export const VERSOES = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
@@ -73,6 +74,23 @@ export const FERRAMENTAS = [
     inputSchema: { type: 'object', additionalProperties: false, properties: {} },
     annotations: SOMENTE_LEITURA,
   },
+  {
+    name: 'resumo_executivo',
+    title: 'Resumo executivo',
+    description:
+      'Números agregados para a diretoria e o pré-vendas: oportunidades por status, Win Rate, valor de orçamento barrado por motivo de No Go e por certificação exigida ' +
+      '(CMMI/MPS.BR, ISO 27001, ISO 20000, ISO 9001), concorrentes que mais venceram (com desconto médio e órgãos) e lacunas de dados que limitam a confiança. ' +
+      'Não devolve oportunidades linha a linha (para isso, use listar_oportunidades). Somente leitura.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        ano: { type: 'integer', minimum: 2020, maximum: 2100, description: 'Ano das oportunidades; sem valor considera todos' },
+        torre: str('Torre (ex.: ITS, DIGITAL); sem valor considera todas', { maxLength: 60 }),
+      },
+    },
+    annotations: SOMENTE_LEITURA,
+  },
 ]
 
 const texto = (dados: unknown): Conteudo => ({ content: [{ type: 'text', text: JSON.stringify(dados, null, 2) }] })
@@ -123,10 +141,16 @@ async function executar(nome: string, args: Record<string, unknown>, leitor: Sql
     for (const o of linhas) (listas[o.lista] ??= []).push({ valor: o.valor, ativo: o.ativo })
     return texto({ campos: catalogoCampos(listas), regras: REGRAS })
   }
+  if (nome === 'resumo_executivo') {
+    const { ano, torre } = args
+    if (ano !== undefined && ano !== null && !(typeof ano === 'number' && Number.isInteger(ano) && ano >= 2020 && ano <= 2100)) return falha('Filtros inválidos — ano: informe um ano entre 2020 e 2100.')
+    if (torre !== undefined && torre !== null && (typeof torre !== 'string' || torre.length > 60)) return falha('Filtros inválidos — torre: texto de até 60 caracteres.')
+    return texto(await resumoExecutivo(leitor, { ano: typeof ano === 'number' ? ano : undefined, torre: typeof torre === 'string' ? torre : undefined }))
+  }
   return null
 }
 
-const ok = (id: Id, result: unknown): Rpc => ({ jsonrpc: '2.0', id, result })
+const ok =(id: Id, result: unknown): Rpc => ({ jsonrpc: '2.0', id, result })
 const erro = (id: Id, code: number, message: string): Rpc => ({ jsonrpc: '2.0', id, error: { code, message } })
 
 /** Trata UMA mensagem JSON-RPC. Notificações e respostas do cliente não geram retorno (null). */

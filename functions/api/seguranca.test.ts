@@ -364,7 +364,7 @@ describe('MCP remoto: chave de leitura, papel só-leitura e origem', () => {
     expect((await ini.json()).result.serverInfo.name).toBe('radar-prevendas')
     expect(ini.headers.get('cache-control')).toBe('private, no-store')
     const lista = await rpc({ jsonrpc: '2.0', id: 2, method: 'tools/list' })
-    expect((await lista.json()).result.tools).toHaveLength(3)
+    expect((await lista.json()).result.tools).toHaveLength(4)
     expect(sqlLeitor).not.toHaveBeenCalled()
     expect(sqlMock.mock.calls.every((c) => c[0].join('?').includes('autenticar_api_chave'))).toBe(true)
   })

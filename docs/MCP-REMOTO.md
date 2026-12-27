@@ -4,13 +4,13 @@ Servidor MCP **somente leitura**, hospedado no próprio Radar. Ninguém instala 
 
 ```
 Agente (Claude.ai, Copilot Studio, Claude Code, Gemini CLI, Cursor...)
-   --HTTPS POST + "Authorization: Bearer rdr_..."-->  https://radar-prevendas.pages.dev/api/externo/mcp
+   --HTTP POST (rede interna/VPN) + "Authorization: Bearer rdr_..."-->  http://10.10.101.172/api/externo/mcp
         --> banco, pelo papel radar_leitor (só SELECT)
 ```
 
 | | |
 |---|---|
-| **URL** | `https://radar-prevendas.pages.dev/api/externo/mcp` |
+| **URL** | `http://10.10.101.172/api/externo/mcp` |
 | **Autenticação** | `Authorization: Bearer rdr_...` com uma chave de **Leitura** (Administração → API) |
 | **Transporte** | MCP "Streamable HTTP", sem sessão, respostas em JSON |
 | **Ferramentas** | `listar_oportunidades`, `ver_oportunidade`, `listar_campos` (todas somente leitura) |
@@ -35,7 +35,7 @@ Configurações → Conectores → **Adicionar conector personalizado**. URL aci
 
 ### Claude Code
 ```bash
-claude mcp add --transport http radar-prevendas https://radar-prevendas.pages.dev/api/externo/mcp --header "Authorization: Bearer rdr_SUA_CHAVE"
+claude mcp add --transport http radar-prevendas http://10.10.101.172/api/externo/mcp --header "Authorization: Bearer rdr_SUA_CHAVE"
 ```
 
 ### Microsoft Copilot Studio
@@ -58,9 +58,9 @@ Os conectores MCP do ChatGPT só aceitam **OAuth** ou **sem autenticação**; um
 $k = Read-Host "Chave" -AsSecureString
 $k = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($k)).Trim()
 $corpo = '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
-(Invoke-RestMethod "https://radar-prevendas.pages.dev/api/externo/mcp" -Method Post -ContentType application/json -Body $corpo -Headers @{ Authorization = "Bearer $k" }).result.tools.name
+(Invoke-RestMethod "http://10.10.101.172/api/externo/mcp" -Method Post -ContentType application/json -Body $corpo -Headers @{ Authorization = "Bearer $k" }).result.tools.name
 ```
-Deve listar as três ferramentas. Sem chave, 401; com chave de escrita, 403.
+Deve listar as quatro ferramentas (listar_oportunidades, ver_oportunidade, listar_campos e resumo_executivo). Sem chave, 401; com chave de escrita, 403.
 
 ## Segurança do servidor
 
