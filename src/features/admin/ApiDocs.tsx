@@ -234,7 +234,7 @@ export function ApiDocs({ opcoes }: { opcoes: Opcoes }) {
           <Titulo>Também disponível por REST e Swagger</Titulo>
           <p className="mb-1.5 text-[13px] text-ink-soft">
             A mesma leitura vale para scripts e BI. Documentação interativa (Swagger) e teste:{' '}
-            <a className="font-semibold text-gold underline" href="/api-docs/index.html" target="_blank" rel="noreferrer">/api-docs/index.html</a> (exige estar logado no Radar). Exemplo do resumo executivo:
+            <a className="font-semibold text-gold underline" href="/api-docs/index.html" target="_blank" rel="noopener noreferrer">/api-docs/index.html</a> (exige estar logado no Radar). Exemplo do resumo executivo:
           </p>
           <Codigo texto={curlResumo} rotulo="curl do resumo executivo" />
         </div>
