@@ -62,6 +62,55 @@ $corpo = '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 Deve listar as quatro ferramentas (listar_oportunidades, ver_oportunidade, listar_campos e resumo_executivo). Sem chave, 401; com chave de escrita, 403.
 
+## Perguntas de exemplo para testar
+
+Cada pergunta indica a ferramenta que o agente deve usar. Troque o ano e a torre conforme o recorte desejado. Comece pelas perguntas 1 e 4 e compare com a aba **Executiva** do Radar: os números devem bater, porque usam o mesmo cálculo.
+
+### Diretoria
+
+**Panorama e meta**
+
+1. "Qual o resumo executivo de 2026? Quantas oportunidades por status e qual o Win Rate sobre disputas encerradas?" → `resumo_executivo`
+2. "Compare o resumo executivo das torres ITS e DIGITAL em 2026. Onde perdemos mais valor por No Go?" → `resumo_executivo` (uma chamada por torre)
+3. "Quais são os cinco motivos de No Go que mais deixaram valor de orçamento de fora em 2026?" → `resumo_executivo`
+
+**Certificações (decisão de investimento)**
+
+4. "Quanto de orçamento deixamos de disputar em 2026 por falta de certificação? Detalhe por CMMI/MPS.BR, ISO 27001, ISO 20000 e ISO 9001." → `resumo_executivo`
+5. "Qual certificação barrou mais valor? Liste as oportunidades que exigiam essa certificação, com órgão, valor e data do pregão." → `resumo_executivo` e depois `listar_oportunidades`
+6. "Se tivéssemos ISO 27001, quantas oportunidades de 2026 teríamos podido disputar? Aponte as maiores." → `resumo_executivo` e `listar_oportunidades`
+
+**Concorrentes**
+
+7. "Quem são os concorrentes que mais venceram onde não vencemos em 2026? Qual o desconto médio deles sobre o orçamento?" → `resumo_executivo`
+8. "Em quais órgãos o concorrente líder mais vence?" → `resumo_executivo`
+9. "Quais oportunidades Lost de 2026 foram para o concorrente líder? Mostre valor vencedor e órgão." → `listar_oportunidades`
+
+### Pré-vendas
+
+**Rotina**
+
+10. "Quais oportunidades Go têm pregão nos próximos 7 dias? Ordene por data e mostre órgão, valor e quem é o pré-vendas." → `listar_oportunidades`
+11. "Liste as oportunidades Go acima de R$ 1 milhão de orçamento e a situação de cada uma." → `listar_oportunidades`
+12. "Mostre a oportunidade 2026-0001 completa." (use um código real) → `ver_oportunidade`
+13. "Quais oportunidades foram atualizadas desde ontem?" → `listar_oportunidades` com `atualizado_desde`
+
+**Aprendizado de perdas**
+
+14. "Das oportunidades Lost de 2026, quantas têm motivo de perda e empresa vencedora preenchidos? O que falta preencher?" → `resumo_executivo` (bloco de lacunas)
+15. "Liste as oportunidades No Go por margem baixa com órgão e valor, para eu revisar se a regra de margem está correta." → `listar_oportunidades`
+
+**Qualidade dos dados**
+
+16. "Quão confiáveis são os números de No Go de 2026? Há muitos sem motivo ou sem orçamento?" → `resumo_executivo`
+17. "Quais valores aceitos existem para status, torre e linha de serviço?" → `listar_campos`
+
+### Como conduzir o teste
+
+- Peça ao agente que diga o que **não** conseguiu responder. O `resumo_executivo` só devolve agregados; perguntas sobre uma oportunidade específica usam `listar_oportunidades` ou `ver_oportunidade`.
+- Desconfie de qualquer valor que o agente cite sem ter vindo de uma ferramenta: peça a origem.
+- A certificação exigida é lida do texto do motivo e da descrição do No Go; confirme no edital antes de decidir investimento.
+- O desconto médio só considera disputas com orçamento e valor vencedor preenchidos.
 ## Segurança do servidor
 
 - Só POST com chave válida **de leitura** (401 sem chave, 403 com chave de escrita); GET e DELETE respondem 405.
