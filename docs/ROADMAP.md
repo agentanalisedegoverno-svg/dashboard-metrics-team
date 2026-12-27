@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Atualizado em 26/12/2026.** Produção: servidor da empresa `srv-radar-prevendas` (`http://10.10.101.172`), versão publicada `onprem-19` (ver [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md)). O backlog vigente é a **seção 0**, ordenado por **criticidade** e, dentro de cada nível, por **prioridade**. As seções 1 em diante são histórico e backlog de produto antigo (parte superada pela virada para o servidor da empresa e pela migração Neon → Azure → servidor próprio; os itens afetados estão marcados).
+> **Atualizado em 26/12/2026.** Produção: servidor da empresa `srv-radar-prevendas` (`http://10.10.101.172`), versão publicada `onprem-20` (ver [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md)). O backlog vigente é a **seção 0**, ordenado por **criticidade** e, dentro de cada nível, por **prioridade**. As seções 1 em diante são histórico e backlog de produto antigo (parte superada pela virada para o servidor da empresa e pela migração Neon → Azure → servidor próprio; os itens afetados estão marcados).
 
 ## Regra de governança: o roadmap acompanha a solução
 
@@ -92,7 +92,7 @@
 
 | Data | Versão | Entrega |
 |---|---|---|
-| 26/12/2026 | — | **Visão executiva e MCP (em publicação):** aba Executiva com *Por que deixamos de disputar* (valor barrado por motivo e por certificação), *Concorrentes* e *Confiança dos números*; migração 034 (certificacoes_exigidas, preenchida por gatilho e no legado); ferramenta esumo_executivo no MCP remoto (somente leitura); docs do MCP apontam para o servidor da empresa |
+| 26/12/2026 | onprem-20 | **Visão executiva e MCP:** aba Executiva com *Por que deixamos de disputar* (valor barrado por motivo e por certificação), *Concorrentes* e *Confiança dos números*; migração 034 (certificacoes_exigidas, preenchida por gatilho e no legado); ferramenta esumo_executivo no MCP remoto (somente leitura); docs do MCP apontam para o servidor da empresa |
 | 26/12/2026 | — | **Governança do roadmap:** esta seção reordenada por criticidade, regra de atualização obrigatória, script de verificação `scripts/verificar-roadmap.mjs`, teste de estrutura `src/roadmap.test.ts`, item no modelo de PR e `CLAUDE.md`; novos itens N37 (Dependabot) e N38 (ativar o job no CI, pendente de escopo do token) |
 | 22/12/2026 | onprem-19 | Migração `033`: **Simulação da MC × arrematante** preenchida no legado onde havia valor vencedor, impostos e custo total (só campos vazios; histórico `migracao-033`) |
 | 22/12/2026 | onprem-18 | **Simulação da MC × arrematante calculada no cadastro** (`((vencedor × (1 − impostos)) − custo) ÷ (vencedor × (1 − impostos))`); teste de login Microsoft que falhava por acaso corrigido |
