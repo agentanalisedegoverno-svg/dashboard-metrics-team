@@ -49,9 +49,9 @@ curl -s "https://radar-api-externa.agentanalisedegoverno.workers.dev/api/externo
 
 ## Documentação interativa (Swagger)
 
-No servidor da empresa, abra **`/api-docs/index.html`** (rede interna ou VPN). A página lista cada operação, aceita a chave (botão **Authorize**) e permite testar. A página funciona sem internet: o Swagger UI vem embutido no Radar (`swagger-ui-dist`, em `public/api-docs/`).
+No servidor da empresa, abra **`/api-docs/index.html`** (rede interna ou VPN). A página lista cada operação, aceita a chave (botão **Authorize**) e permite testar. A página exige estar logado no Radar (como o resto do site) e funciona sem internet: o Swagger UI vem embutido no Radar (`swagger-ui-dist`, em `public/api-docs/`).
 
-As especificações OpenAPI para importar em qualquer ferramenta (Postman, Insomnia, agentes, geradores de cliente) estão em:
+As especificações OpenAPI para importar em qualquer ferramenta (Postman, Insomnia, agentes, geradores de cliente) estão em (abertas pelo navegador já logado; para importar em outra ferramenta, baixe o arquivo e importe-o, ou use as cópias em `docs/`):
 
 - `/api-docs/leitura.json`: só consulta, a recomendada para IA;
 - `/api-docs/completa.json`: inclui a criação de oportunidades (exige chave de escrita).
