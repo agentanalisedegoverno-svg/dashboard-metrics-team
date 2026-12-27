@@ -2,6 +2,7 @@ import { Copy, KeyRound, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { copiarTexto } from '@/lib/copiar'
 import { cn } from '@/lib/utils'
 import { ApiError, useApiClientes, useCriarApiCliente, useRevogarApiCliente, type EscopoApi, type Opcoes } from '../oportunidades/api'
 import { ApiDocs } from './ApiDocs'
@@ -69,12 +70,8 @@ function ChavesApi() {
   }
 
   const copiar = async (chave: string) => {
-    try {
-      await navigator.clipboard.writeText(chave)
-      toast.success('Chave copiada.')
-    } catch {
-      toast.error('Não foi possível copiar: selecione e copie a chave manualmente.')
-    }
+    if (await copiarTexto(chave)) toast.success('Chave copiada.')
+    else toast.error('Não foi possível copiar: selecione e copie a chave manualmente.')
   }
 
   return (

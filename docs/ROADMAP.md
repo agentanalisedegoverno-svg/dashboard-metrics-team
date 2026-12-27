@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Atualizado em 26/12/2026.** Produção: servidor da empresa `srv-radar-prevendas` (`http://10.10.101.172`), versão publicada `onprem-21` (ver [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md)). O backlog vigente é a **seção 0**, ordenado por **criticidade** e, dentro de cada nível, por **prioridade**. As seções 1 em diante são histórico e backlog de produto antigo (parte superada pela virada para o servidor da empresa e pela migração Neon → Azure → servidor próprio; os itens afetados estão marcados).
+> **Atualizado em 26/12/2026.** Produção: servidor da empresa `srv-radar-prevendas` (`http://10.10.101.172`), versão publicada `onprem-22` (ver [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md)). O backlog vigente é a **seção 0**, ordenado por **criticidade** e, dentro de cada nível, por **prioridade**. As seções 1 em diante são histórico e backlog de produto antigo (parte superada pela virada para o servidor da empresa e pela migração Neon → Azure → servidor próprio; os itens afetados estão marcados).
 
 ## Regra de governança: o roadmap acompanha a solução
 
@@ -92,6 +92,7 @@
 
 | Data | Versão | Entrega |
 |---|---|---|
+| 27/12/2026 | onprem-22 | **Botão Copiar em http e guia de MCP no app:** `copiarTexto` (`src/lib/copiar.ts`) usa o campo temporário + `execCommand('copy')` quando a página não é contexto seguro (o servidor da empresa responde em http), aplicado à chave da API, à documentação e à senha temporária; Administração → API → Como chamar ganhou a seção *Conectar uma IA (MCP)* (endereço, `claude mcp add`, JSON, ferramentas, teste, Swagger e `resumo-executivo`) |
 | 27/12/2026 | onprem-21 | **Swagger e API do resumo executivo:** página interativa embutida em `/api-docs/index.html` (`swagger-ui-dist`, sem internet), especificações em `/api-docs/leitura.json` e `completa.json` com o servidor da empresa como padrão, e `GET /api/externo/resumo-executivo` |
 | 26/12/2026 | onprem-20 | **Visão executiva e MCP:** aba Executiva com *Por que deixamos de disputar* (valor barrado por motivo e por certificação), *Concorrentes* e *Confiança dos números*; migração 034 (certificacoes_exigidas, preenchida por gatilho e no legado); ferramenta esumo_executivo no MCP remoto (somente leitura); docs do MCP apontam para o servidor da empresa, com lista de perguntas de exemplo em [MCP-REMOTO.md](MCP-REMOTO.md) |
 | 26/12/2026 | — | **Governança do roadmap:** esta seção reordenada por criticidade, regra de atualização obrigatória, script de verificação `scripts/verificar-roadmap.mjs`, teste de estrutura `src/roadmap.test.ts`, item no modelo de PR e `CLAUDE.md`; novos itens N37 (Dependabot) e N38 (ativar o job no CI, pendente de escopo do token) |

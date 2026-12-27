@@ -3,18 +3,15 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { catalogoCampos, REGRAS } from '@/domain/catalogoApi'
+import { copiarTexto } from '@/lib/copiar'
 import { cn } from '@/lib/utils'
 import type { Opcoes } from '../oportunidades/api'
 
 const campoCls = 'rounded-lg border border-line bg-surface px-2.5 py-[7px] text-[13px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-gold/40 disabled:opacity-60'
 
 const copiar = async (texto: string) => {
-  try {
-    await navigator.clipboard.writeText(texto)
-    toast.success('Copiado.')
-  } catch {
-    toast.error('Não foi possível copiar: selecione e copie manualmente.')
-  }
+  if (await copiarTexto(texto)) toast.success('Copiado.')
+  else toast.error('Não foi possível copiar: selecione e copie manualmente.')
 }
 
 function Codigo({ texto, rotulo }: { texto: string; rotulo: string }) {
@@ -166,6 +163,14 @@ export function ApiDocs({ opcoes }: { opcoes: Opcoes }) {
   const curlPost = `curl -X POST "${base}/oportunidades" \\\n  -H "Authorization: Bearer $CHAVE_RADAR" \\\n  -H "Content-Type: application/json" \\\n  -H "Idempotency-Key: pedido-2026-000123" \\\n  -d '${JSON.stringify(exemplo)}'`
   const curlSim = curlPost.replace(`${base}/oportunidades"`, `${base}/oportunidades?simular=true"`)
   const curlGet = `curl "${base}/campos" \\\n  -H "Authorization: Bearer $CHAVE_RADAR"`
+  // MCP e leitura: pelo endereço interno do Radar (o mesmo desta tela), que só responde na rede interna/VPN.
+  const interna = typeof window === 'undefined' ? '' : window.location.origin
+  const urlMcp = `${interna}/api/externo/mcp`
+  const mcpClaude = `claude mcp add --transport http radar-prevendas ${urlMcp} \\\n  --header "Authorization: Bearer rdr_SUA_CHAVE_DE_LEITURA"`
+  const mcpJson = JSON.stringify({ mcpServers: { 'radar-prevendas': { type: 'http', url: urlMcp, headers: { Authorization: 'Bearer rdr_SUA_CHAVE_DE_LEITURA' } } } }, null, 2)
+  const mcpTeste = `curl -X POST "${urlMcp}" \\\n  -H "Authorization: Bearer $CHAVE_RADAR" \\\n  -H "Content-Type: application/json" \\\n  -H "Accept: application/json, text/event-stream" \\\n  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`
+  const mcpTestePs = `$h = @{ Authorization = "Bearer $env:CHAVE_RADAR"; Accept = "application/json, text/event-stream" }\nInvoke-RestMethod -Method Post -Uri "${urlMcp}" -Headers $h -ContentType "application/json" -Body '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`
+  const curlResumo = `curl "${interna}/api/externo/resumo-executivo?ano=2026" \\\n  -H "Authorization: Bearer $CHAVE_RADAR"`
 
   return (
     <div className="space-y-4">
@@ -189,6 +194,55 @@ export function ApiDocs({ opcoes }: { opcoes: Opcoes }) {
         <p className="mt-2 text-xs text-muted">
           URL base: <code>{base}</code>
         </p>
+      </section>
+
+      <section className="space-y-3 rounded-[10px] border border-line bg-surface p-4" aria-label="Conectar uma IA (MCP)">
+        <Titulo>Conectar uma IA (MCP, somente leitura)</Titulo>
+        <p className="max-w-[80ch] text-[13px] text-ink-soft">
+          O Radar tem um servidor MCP embutido: uma IA que aceita MCP (Claude Code, Claude Desktop, Cursor etc.) consulta as oportunidades e o resumo executivo em linguagem natural. Use uma chave do tipo <strong>Leitura</strong> (crie na aba <strong>Chaves</strong>; sugestão de nome:{' '}
+          <code>mcp-gestao</code>). A chave é mostrada uma vez: guarde-a no cofre/variável de ambiente da ferramenta e <strong>nunca cole a chave numa conversa</strong>.
+        </p>
+        <div>
+          <Titulo>Endereço do servidor MCP</Titulo>
+          <Codigo texto={urlMcp} rotulo="endereço do MCP" />
+        </div>
+        <div>
+          <Titulo>Claude Code · um comando</Titulo>
+          <Codigo texto={mcpClaude} rotulo="comando claude mcp add" />
+        </div>
+        <div>
+          <Titulo>Outras ferramentas · configuração JSON (.mcp.json)</Titulo>
+          <Codigo texto={mcpJson} rotulo="configuração JSON do MCP" />
+        </div>
+        <div>
+          <Titulo>Ferramentas disponíveis</Titulo>
+          <ul className="list-disc space-y-0.5 pl-5 text-[12.5px] text-ink-soft">
+            <li><code>listar_oportunidades</code>: busca com filtros (status, torre, órgão, ano, texto).</li>
+            <li><code>ver_oportunidade</code>: detalhe de uma oportunidade pelo código (AAAA-NNNN).</li>
+            <li><code>listar_campos</code>: campos e listas válidas, para a IA filtrar corretamente.</li>
+            <li><code>resumo_executivo</code>: números da visão executiva (ano, torre): funil, motivos de No Go, certificações exigidas, concorrentes e confiança dos dados.</li>
+          </ul>
+        </div>
+        <div>
+          <Titulo>Testar a conexão (curl)</Titulo>
+          <Codigo texto={mcpTeste} rotulo="curl de teste do MCP" />
+          <p className="mt-2 mb-1 text-xs text-muted">No Windows (PowerShell):</p>
+          <Codigo texto={mcpTestePs} rotulo="PowerShell de teste do MCP" />
+          <p className="mt-2 text-xs text-muted">Resposta esperada: a lista das 4 ferramentas acima. 401 = chave ausente, errada ou revogada; 403 = a chave não é de leitura.</p>
+        </div>
+        <div>
+          <Titulo>Também disponível por REST e Swagger</Titulo>
+          <p className="mb-1.5 text-[13px] text-ink-soft">
+            A mesma leitura vale para scripts e BI. Documentação interativa (Swagger) e teste:{' '}
+            <a className="font-semibold text-gold underline" href="/api-docs/index.html" target="_blank" rel="noreferrer">/api-docs/index.html</a> (exige estar logado no Radar). Exemplo do resumo executivo:
+          </p>
+          <Codigo texto={curlResumo} rotulo="curl do resumo executivo" />
+        </div>
+        <ul className="list-disc space-y-0.5 pl-5 text-xs text-muted">
+          <li>O servidor fica na rede interna: só responde na rede da empresa ou na VPN. IAs em nuvem (claude.ai no navegador, ChatGPT) não alcançam este endereço.</li>
+          <li>Hoje o acesso interno é por <code>http</code> (HTTPS interno está no roadmap, N41): use a chave só dentro da rede interna e revogue-a se suspeitar de vazamento.</li>
+          <li>Passo a passo, perguntas de exemplo para a diretoria e solução de problemas: <code>docs/MCP-REMOTO.md</code>.</li>
+        </ul>
       </section>
 
       <Operacao metodo="POST" caminho="/oportunidades" resumo="Cria uma oportunidade (como o cadastro manual)" aberta>

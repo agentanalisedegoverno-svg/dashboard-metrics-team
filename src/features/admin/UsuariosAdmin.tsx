@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { copiarTexto } from '@/lib/copiar'
 import { cn } from '@/lib/utils'
 import { useRedefinirSenha, useSalvarUsuario, type Perfil, type UsuarioAdmin } from '../oportunidades/api'
 
@@ -234,7 +235,7 @@ export function UsuariosAdmin({ usuarios, meuEmail }: { usuarios: UsuarioAdmin[]
                 <code className="flex-1 select-all break-all font-mono text-[15px] tracking-wide text-ink">{senhaGerada}</code>
                 <Button
                   type="button"
-                  onClick={() => void navigator.clipboard.writeText(senhaGerada).then(() => setCopiada(true)).catch(() => toast.error('Não foi possível copiar: selecione e copie à mão.'))}
+                  onClick={() => void copiarTexto(senhaGerada).then((ok) => (ok ? setCopiada(true) : toast.error('Não foi possível copiar: selecione e copie à mão.')))}
                 >
                   {copiada ? <Check className="size-4" /> : <Copy className="size-4" />} {copiada ? 'Copiada' : 'Copiar'}
                 </Button>
