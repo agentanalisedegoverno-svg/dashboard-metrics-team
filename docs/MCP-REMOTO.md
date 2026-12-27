@@ -11,7 +11,7 @@ Agente (Claude.ai, Copilot Studio, Claude Code, Gemini CLI, Cursor...)
 | | |
 |---|---|
 | **URL** | `http://10.10.101.172/api/externo/mcp` |
-| **Autenticação** | `Authorization: Bearer rdr_...` com uma chave de **Leitura** (Administração → API) |
+| **Autenticação** | `Authorization: Bearer rdr_...` com uma chave de **Leitura** (Administração → IA (MCP)) |
 | **Transporte** | MCP "Streamable HTTP", sem sessão, respostas em JSON |
 | **Ferramentas** | `listar_oportunidades`, `ver_oportunidade`, `listar_campos` (todas somente leitura) |
 | **Dados** | todos os campos, **inclusive valores e custos internos** (decisão atual: sem "leitura restrita") |
@@ -20,7 +20,7 @@ Para quem prefere instalar localmente, existe o [servidor MCP local](../mcp/READ
 
 ## Antes de liberar para alguém
 
-1. **Uma chave por pessoa ou agente**, criada em Administração → API → tipo **Leitura**, com o nome de quem usa (ex.: `maria-claude`). Assim dá para revogar uma sem afetar as outras.
+1. **Uma chave por pessoa ou agente**, criada em Administração → **IA (MCP)** → aba Chaves (sempre de leitura), com o nome de quem usa (ex.: `maria-claude`). Assim dá para revogar uma sem afetar as outras.
 2. A chave aparece **uma única vez**: a pessoa guarda no cofre de senhas, nunca em chat, e-mail ou planilha.
 3. Quem tem a chave vê **todos os dados**, inclusive valores e custos. Trate-a como senha.
 4. Ao usar IA de terceiros (Anthropic, Microsoft, Google, OpenAI), os dados das oportunidades passam por esses provedores. Use **contas corporativas** (que, em geral, não treinam com seus dados) e confirme a política de segurança/LGPD da empresa.
@@ -126,4 +126,4 @@ Cada pergunta indica a ferramenta que o agente deve usar. Troque o ano e a torre
 
 ## Revogar
 
-Administração → API → **Revogar** a chave da pessoa. Vale na hora para todos os caminhos (REST, MCP local e MCP remoto).
+Administração → IA (MCP) → **Revogar** a chave da pessoa. Vale na hora para todos os caminhos (REST, MCP local e MCP remoto).

@@ -719,7 +719,7 @@ test('Administração → API: cria a chave de uma aplicação (mostrada uma vez
   const { enviados } = await api(page, true)
   await abrirAba(page)
   await page.getByRole('tab', { name: 'Administração' }).click()
-  await page.getByRole('button', { name: 'API', exact: true }).click()
+  await page.getByRole('button', { name: 'API (sistemas)', exact: true }).click()
   expect(new URL(page.url()).hash).toBe('#admin/api')
   await expect(page.getByRole('heading', { name: 'API para outras aplicações' })).toBeVisible()
   await expect(page.getByText('sistema-x')).toBeVisible()
@@ -741,7 +741,7 @@ test('Administração → API: chave de LEITURA (só consulta) é criada com o t
   const { enviados } = await api(page, true)
   await abrirAba(page)
   await page.getByRole('tab', { name: 'Administração' }).click()
-  await page.getByRole('button', { name: 'API', exact: true }).click()
+  await page.getByRole('button', { name: 'API (sistemas)', exact: true }).click()
   // Por padrão a chave é de escrita; a existente aparece marcada como escrita.
   await expect(page.getByLabel('Tipo da chave')).toHaveValue('escrita')
   await page.getByLabel('Nome da aplicação').fill('agente-consulta')
@@ -753,6 +753,24 @@ test('Administração → API: chave de LEITURA (só consulta) é criada com o t
   await expect(linha).toContainText('leitura')
 })
 
+test('Administração → IA (MCP): chave só de leitura, separada da API, e guia de conexão', async ({ page }) => {
+  const { enviados } = await api(page, true)
+  await abrirAba(page)
+  await page.getByRole('tab', { name: 'Administração' }).click()
+  await page.getByRole('button', { name: 'IA (MCP)', exact: true }).click()
+  expect(new URL(page.url()).hash).toBe('#admin/mcp')
+  // Sem escolha de tipo: a chave de IA é sempre de leitura; a chave de escrita da API não aparece aqui.
+  await expect(page.getByLabel('Tipo da chave')).toHaveCount(0)
+  await expect(page.getByText('Nenhuma chave de IA criada.')).toBeVisible()
+  await page.getByLabel('Nome da chave').fill('mcp-maria')
+  await page.getByRole('button', { name: 'Criar chave' }).click()
+  expect(enviados.at(-1)).toMatchObject({ api_cliente: 'mcp-maria', escopo: 'leitura' })
+
+  await page.getByRole('tab', { name: 'Como conectar' }).click()
+  await expect(page.getByRole('region', { name: 'Endereço do servidor MCP' })).toContainText('/api/externo/mcp')
+  await expect(page.getByText('claude mcp add')).toBeVisible()
+  await expect(page.getByRole('region', { name: /nuvem do fornecedor/ })).toContainText('não o alcançam')
+})
 test('Administração → API → Como chamar: documentação gerada dos campos e painel de teste que simula por padrão', async ({ page }) => {
   await api(page, true)
   const chamadas: { url: string; auth: string | undefined; corpo: unknown }[] = []
@@ -762,7 +780,7 @@ test('Administração → API → Como chamar: documentação gerada dos campos 
   })
   await abrirAba(page)
   await page.getByRole('tab', { name: 'Administração' }).click()
-  await page.getByRole('button', { name: 'API', exact: true }).click()
+  await page.getByRole('button', { name: 'API (sistemas)', exact: true }).click()
   await page.getByRole('tab', { name: /Como chamar/ }).click()
 
   // Estilo Swagger: operações, parâmetros, respostas, exemplos e tabela de campos

@@ -41,26 +41,28 @@ export function ApiAdmin({ opcoes }: { opcoes: Opcoes }) {
           </button>
         ))}
       </div>
-      {aba === 'chaves' ? <ChavesApi /> : <ApiDocs opcoes={opcoes} />}
+      {aba === 'chaves' ? <ChavesApi modo="api" /> : <ApiDocs opcoes={opcoes} />}
     </div>
   )
 }
 
 /** Aplicações externas autorizadas a criar oportunidades (uma chave por aplicação). */
-function ChavesApi() {
+export function ChavesApi({ modo }: { modo: 'api' | 'mcp' }) {
+  const mcp = modo === 'mcp'
   const { data, isPending, error } = useApiClientes()
   const criar = useCriarApiCliente()
   const revogar = useRevogarApiCliente()
   const [nome, setNome] = useState('')
-  const [escopo, setEscopo] = useState<EscopoApi>('escrita')
+  const [escopo, setEscopo] = useState<EscopoApi>(mcp ? 'leitura' : 'escrita')
   const [erroForm, setErroForm] = useState<string | null>(null)
   const [novaChave, setNovaChave] = useState<{ nome: string; chave: string } | null>(null)
 
+  const lista = mcp ? data?.filter((c) => c.escopo === 'leitura') : data
   const adicionar = () => {
     const n = nome.trim().toLowerCase()
     if (!NOME_OK.test(n)) return setErroForm('Use de 3 a 40 caracteres: letras minúsculas, números, - e _')
     setErroForm(null)
-    criar.mutate({ nome: n, escopo }, {
+    criar.mutate({ nome: n, escopo: mcp ? 'leitura' : escopo }, {
       onSuccess: (r) => {
         setNovaChave({ nome: r.cliente.nome, chave: r.chave })
         setNome('')
@@ -76,13 +78,19 @@ function ChavesApi() {
 
   return (
     <div>
-      <h2 className="font-serif text-lg font-semibold text-ink">API para outras aplicações</h2>
-      <p className="mt-0.5 max-w-[75ch] text-xs text-muted">
-        Cada aplicação externa recebe uma <strong>chave</strong>. Chave de <strong>escrita</strong>: cria oportunidades no Radar como se fosse um cadastro manual (mesmos campos e regras; o e-mail e o Planner
-        saem igual; a autoria aparece como <code>api:nome-da-aplicação</code>). Chave de <strong>leitura</strong>: só consulta as oportunidades (para agentes e relatórios), sem poder criar nem alterar nada.
-        Uma chave nunca faz o que é da outra. A chave é mostrada <strong>uma única vez</strong>: guarde-a em local seguro. Documentação: <code>docs/API-EXTERNA.md</code> e <code>docs/API-LEITURA.md</code>.
-      </p>
-
+      <h2 className="font-serif text-lg font-semibold text-ink">{mcp ? 'Chaves para conectar uma IA (MCP)' : 'API para outras aplicações'}</h2>
+      {mcp ? (
+        <p className="mt-0.5 max-w-[75ch] text-xs text-muted">
+          Cada pessoa ou ferramenta de IA recebe uma <strong>chave de leitura</strong>: a IA só consulta as oportunidades e o resumo executivo, sem poder criar nem alterar nada. A chave é mostrada <strong>uma única vez</strong>: guarde-a no cofre da ferramenta e{' '}
+          <strong>nunca a cole numa conversa</strong>. Sugestão de nome: <code>mcp-nome-da-pessoa</code>. Para revogar, use o botão da lista (a IA perde o acesso na hora).
+        </p>
+      ) : (
+        <p className="mt-0.5 max-w-[75ch] text-xs text-muted">
+          Cada aplicação externa recebe uma <strong>chave</strong>. Chave de <strong>escrita</strong>: cria oportunidades no Radar como se fosse um cadastro manual (mesmos campos e regras; o e-mail e o Planner saem igual; a autoria aparece como{' '}
+          <code>api:nome-da-aplicação</code>). Chave de <strong>leitura</strong>: só consulta as oportunidades (relatórios e BI), sem poder criar nem alterar nada. Uma chave nunca faz o que é da outra. A chave é mostrada <strong>uma única vez</strong>: guarde-a em local seguro.
+          Documentação: <code>docs/API-EXTERNA.md</code> e <code>docs/API-LEITURA.md</code>. Para conectar uma IA, use a seção <strong>IA (MCP)</strong>.
+        </p>
+      )}
       {novaChave && (
         <div role="status" className="mt-4 rounded-[10px] border border-gold/50 bg-surface p-4">
           <p className="text-[13px] font-semibold text-ink">Chave da aplicação “{novaChave.nome}” (não será mostrada de novo)</p>
@@ -107,16 +115,16 @@ function ChavesApi() {
         }}
       >
         <label className="min-w-64 text-xs font-semibold text-ink-soft">
-          Nome da aplicação
-          <input className={cn(campo, 'mt-1 block w-full')} value={nome} onChange={(e) => setNome(e.target.value)} placeholder="ex.: sistema-contratos" maxLength={40} autoComplete="off" />
+          {mcp ? 'Nome da chave' : 'Nome da aplicação'}
+          <input className={cn(campo, 'mt-1 block w-full')} value={nome} onChange={(e) => setNome(e.target.value)} placeholder={mcp ? 'ex.: mcp-maria' : 'ex.: sistema-contratos'} maxLength={40} autoComplete="off" />
         </label>
-        <label className="text-xs font-semibold text-ink-soft">
+        {!mcp && <label className="text-xs font-semibold text-ink-soft">
           Tipo da chave
           <select className={cn(campo, 'mt-1 block')} value={escopo} onChange={(e) => setEscopo(e.target.value as EscopoApi)} aria-label="Tipo da chave">
             <option value="escrita">Escrita (cria oportunidades)</option>
             <option value="leitura">Leitura (só consulta)</option>
           </select>
-        </label>
+        </label>}
         <Button type="submit" variant="primary" loading={criar.isPending}>
           <Plus className="size-4" aria-hidden /> Criar chave
         </Button>
@@ -127,18 +135,18 @@ function ChavesApi() {
         </p>
       )}
 
-      <h3 className="mt-6 text-xs font-semibold text-ink-soft">Aplicações autorizadas</h3>
+      <h3 className="mt-6 text-xs font-semibold text-ink-soft">{mcp ? 'Chaves de IA' : 'Aplicações autorizadas'}</h3>
       {isPending ? (
         <p className="mt-2 text-[13px] text-muted">Carregando…</p>
-      ) : error || !data ? (
+      ) : error || !lista ? (
         <p role="alert" className="mt-2 text-[13px] text-ink-soft">
           Não foi possível carregar as aplicações.
         </p>
-      ) : data.length === 0 ? (
-        <p className="mt-2 text-[13px] text-muted">Nenhuma aplicação cadastrada.</p>
+      ) : lista.length === 0 ? (
+        <p className="mt-2 text-[13px] text-muted">{mcp ? 'Nenhuma chave de IA criada.' : 'Nenhuma aplicação cadastrada.'}</p>
       ) : (
         <ul className="mt-2 divide-y divide-line rounded-[10px] border border-line bg-surface">
-          {data.map((c) => (
+          {lista.map((c) => (
             <li key={c.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5 text-[13px]">
               <KeyRound className="size-4 shrink-0 text-muted" aria-hidden />
               <span className="font-semibold text-ink">{c.nome}</span>
