@@ -45,7 +45,7 @@ describe.skipIf(!instalado)('MCP remoto (Streamable HTTP) com o cliente oficial'
   it('negocia o protocolo e lista só ferramentas de leitura', async () => {
     expect(client.getServerVersion()?.name).toBe('radar-prevendas')
     const { tools } = await client.listTools()
-    expect(tools.map((t) => t.name).sort()).toEqual(['listar_campos', 'listar_oportunidades', 'ver_oportunidade'])
+    expect(tools.map((t) => t.name).sort()).toEqual(['listar_campos', 'listar_oportunidades', 'resumo_executivo', 'ver_oportunidade'])
     for (const t of tools) expect(t.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false })
   })
 
