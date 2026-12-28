@@ -7,6 +7,7 @@
 - [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md): **arquitetura atual** (componentes, login local, API externa, entrega, backup, observabilidade, riscos)
 - [ONPREM-VIRADA.md](ONPREM-VIRADA.md): roteiro da virada, validação, rollback e pendências de segurança
 - [ONPREM.md](ONPREM.md): instalação e operação do servidor, painel `/status/`
+- [GOVERNANCA-ENTREGA.md](GOVERNANCA-ENTREGA.md): **governança da entrega** (PR, CI, revisão, aprovação do deploy, reversão), estado real dos controles e lacunas
 - [ONPREM-PEDIDO-TI.md](ONPREM-PEDIDO-TI.md): pedido à TI (DNS, certificado, rede, backup)
 - [KT-DEPLOY-SERVIDOR-CTC.md](KT-DEPLOY-SERVIDOR-CTC.md): registro do deploy no servidor
 
