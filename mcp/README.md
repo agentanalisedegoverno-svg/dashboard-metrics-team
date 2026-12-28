@@ -35,7 +35,7 @@ Um **administrador do Radar** abre *Administração → API*, informa o nome do 
 
 ## Configurar no agente
 
-Variáveis de ambiente: `RADAR_API_KEY` (**obrigatória**, a chave de leitura) e `RADAR_API_URL` (opcional; padrão `https://radar-prevendas.pages.dev/api/externo`).
+Variáveis de ambiente: `RADAR_API_KEY` (**obrigatória**, a chave de leitura) e `RADAR_API_URL` (opcional; padrão `https://radar-api-externa.agentanalisedegoverno.workers.dev/api/externo`, o Worker público do servidor da empresa; o site antigo da Cloudflare Pages foi desligado em 16/12/2026). Este cliente local só aceita `https` (`http` apenas em localhost), então não alcança `http://10.10.101.172`; para a rede interna use o MCP remoto (`/api/externo/mcp`, ver [MCP-REMOTO.md](../docs/MCP-REMOTO.md)).
 
 **Claude Code**
 
