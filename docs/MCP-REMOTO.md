@@ -26,6 +26,17 @@ Para quem prefere instalar localmente, existe o [servidor MCP local](../mcp/READ
 4. Ao usar IA de terceiros (Anthropic, Microsoft, Google, OpenAI), os dados das oportunidades passam por esses provedores. Use **contas corporativas** (que, em geral, não treinam com seus dados) e confirme a política de segurança/LGPD da empresa.
 5. Limite: 60 requisições por minuto por chave. Não há ainda registro de quem consultou o quê.
 
+## Perfil "diretoria": só o resumo executivo
+
+Ao criar a chave (Administração → IA (MCP) → Chaves) há dois perfis:
+
+| Perfil | O que a IA enxerga |
+|---|---|
+| **Diretoria** (`executivo`, recomendado para IA na nuvem) | **Só** a ferramenta `resumo_executivo` (e `GET /api/externo/resumo-executivo`): números agregados por status, motivos de No Go (todos), valor barrado por certificação, concorrentes que venceram e lacunas de dados. **Nunca** oportunidades individuais, pessoas, margem ou custos. |
+| **Leitura completa** (`leitura`) | As 4 ferramentas, com todos os campos de cada oportunidade. |
+
+Como a separação é garantida: a chave `executivo` só vê `resumo_executivo` no `tools/list`; qualquer outra ferramenta responde "Ferramenta desconhecida" (não revela o que existe além do perfil) e a API de leitura devolve 403. Testes: `functions/api/seguranca.test.ts` e `db/testes/api-externa.test.ts` (migração 035).
+
 ## Como conectar cada IA
 
 > Os menus dos provedores mudam com frequência; use o que está abaixo como guia e confira a documentação oficial se algo não bater.

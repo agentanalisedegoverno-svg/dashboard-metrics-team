@@ -265,7 +265,7 @@
     "/resumo-executivo": {
       "get": {
         "summary": "Resumo executivo: barreiras, certificações e concorrentes",
-        "description": "Agregados por status, motivo de No Go, certificação exigida e concorrente; aceita ano e torre.",
+        "description": "Agregados por status, motivo de No Go, certificação exigida e concorrente; aceita ano e torre. Aceita chave de leitura ou do perfil diretoria (que só enxerga este resumo).",
         "parameters": [
           {
             "name": "ano",

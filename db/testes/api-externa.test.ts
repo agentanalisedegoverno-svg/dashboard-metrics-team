@@ -74,6 +74,16 @@ describe('escopo da chave (migração 029): leitura x escrita', () => {
     expect((await falha(db.query('select criar_api_cliente($1, $2, $3, $4)', ['intruso-leitura', 'e'.repeat(64), EDITOR, 'leitura'])))?.code).toBe('P0403')
   })
 
+  it('perfil diretoria (migração 035): chave executivo é criada só por administrador e autentica com o próprio escopo', async () => {
+    const HASH_X = '7'.repeat(64)
+    const x = (await db.query<{ r: { escopo: string } }>('select criar_api_cliente($1, $2, $3, $4) as r', ['diretoria-claude', HASH_X, ADMIN, 'executivo'])).rows[0].r
+    expect(x.escopo).toBe('executivo')
+    expect(await auth(HASH_X)).toEqual({ nome: 'diretoria-claude', escopo: 'executivo' })
+    expect((await falha(db.query('select criar_api_cliente($1, $2, $3, $4)', ['intruso-diretoria', 'b'.repeat(64), EDITOR, 'executivo'])))?.code).toBe('P0403')
+    const lista = (await db.query<{ r: { nome: string; escopo: string }[] }>('select listar_api_clientes($1) as r', [ADMIN])).rows[0].r
+    expect(lista.find((y) => y.nome === 'diretoria-claude')?.escopo).toBe('executivo')
+  })
+
   it('o banco recusa escopo fora da lista direto na tabela', async () => {
     expect(await falha(db.query("update api_clientes set escopo = 'dono' where nome = 'app-escrita'"))).toBeTruthy()
   })

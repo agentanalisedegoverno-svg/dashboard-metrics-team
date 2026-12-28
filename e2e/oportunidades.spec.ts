@@ -759,12 +759,17 @@ test('Administração → IA (MCP): chave só de leitura, separada da API, e gui
   await page.getByRole('tab', { name: 'Administração' }).click()
   await page.getByRole('button', { name: 'IA (MCP)', exact: true }).click()
   expect(new URL(page.url()).hash).toBe('#admin/mcp')
-  // Sem escolha de tipo: a chave de IA é sempre de leitura; a chave de escrita da API não aparece aqui.
+  // A chave de IA nunca é de escrita: o perfil padrão é Diretoria (só o resumo executivo) e o outro é Leitura completa.
   await expect(page.getByLabel('Tipo da chave')).toHaveCount(0)
+  await expect(page.getByLabel('Perfil da chave')).toHaveValue('executivo')
   await expect(page.getByText('Nenhuma chave de IA criada.')).toBeVisible()
   await page.getByLabel('Nome da chave').fill('mcp-maria')
   await page.getByRole('button', { name: 'Criar chave' }).click()
-  expect(enviados.at(-1)).toMatchObject({ api_cliente: 'mcp-maria', escopo: 'leitura' })
+  expect(enviados.at(-1)).toMatchObject({ api_cliente: 'mcp-maria', escopo: 'executivo' })
+  await page.getByLabel('Nome da chave').fill('mcp-joao')
+  await page.getByLabel('Perfil da chave').selectOption('leitura')
+  await page.getByRole('button', { name: 'Criar chave' }).click()
+  expect(enviados.at(-1)).toMatchObject({ api_cliente: 'mcp-joao', escopo: 'leitura' })
 
   await page.getByRole('tab', { name: 'Como conectar' }).click()
   await expect(page.getByRole('region', { name: 'Endereço do servidor MCP' })).toContainText('/api/externo/mcp')

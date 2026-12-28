@@ -214,7 +214,7 @@ describe('API de leitura: escopo da chave, papel só-leitura e parâmetros', () 
   const CHAVE = 'rdr_' + 'B'.repeat(43)
   const lista = () => externas.find((r) => r.arquivo === './externo/oportunidades.ts')!
   const detalhe = () => externas.find((r) => r.arquivo === './externo/oportunidades/[codigo].ts')!
-  const comEscopo = (escopo: 'leitura' | 'escrita') => sqlMock.mockResolvedValue([{ r: { nome: 'agente-x', escopo } }])
+  const comEscopo = (escopo: 'leitura' | 'escrita' | 'executivo') => sqlMock.mockResolvedValue([{ r: { nome: 'agente-x', escopo } }])
   const ler = (rota: ReturnType<typeof lista>, caminho: string, o: { method?: string; env?: Record<string, string | undefined>; params?: Record<string, string> } = {}) =>
     rota.onRequest({ request: new Request(`https://radar.test/api/externo/${caminho}`, { method: o.method ?? 'GET', headers: { authorization: `Bearer ${CHAVE}` }, body: o.method === 'POST' ? '{}' : undefined }), env: o.env ?? ENV, params: o.params ?? {} })
 
@@ -224,6 +224,22 @@ describe('API de leitura: escopo da chave, papel só-leitura e parâmetros', () 
       const res = await ler(rota, caminho, { params })
       expect(res.status).toBe(403)
       expect(res.headers.get('cache-control')).toBe('private, no-store')
+    }
+    expect(sqlLeitor).not.toHaveBeenCalled()
+  })
+
+  it('perfil diretoria (executivo): lê o resumo executivo, mas não lista nem detalha oportunidades (403) nem cria', async () => {
+    comEscopo('executivo')
+    const resumo = externas.find((r) => r.arquivo === './externo/resumo-executivo.ts')!
+    sqlLeitor.mockResolvedValue([])
+    const ok = await ler(resumo, 'resumo-executivo?ano=2026')
+    expect(ok.status).toBe(200)
+    expect(sqlLeitor).toHaveBeenCalledTimes(1)
+    sqlLeitor.mockClear()
+    for (const [rota, caminho, params, method] of [[lista(), 'oportunidades', {}, 'GET'], [detalhe(), 'oportunidades/2026-0001', { codigo: '2026-0001' }, 'GET'], [lista(), 'oportunidades', {}, 'POST']] as const) {
+      const res = await ler(rota, caminho, { params, method })
+      expect(res.status).toBe(403)
+      expect((await res.json()).error).toMatch(/perfil diretoria|só de leitura/)
     }
     expect(sqlLeitor).not.toHaveBeenCalled()
   })
@@ -331,7 +347,7 @@ describe('API de leitura: escopo da chave, papel só-leitura e parâmetros', () 
 describe('MCP remoto: chave de leitura, papel só-leitura e origem', () => {
   const CHAVE = 'rdr_' + 'C'.repeat(43)
   const mcp = () => externas.find((r) => r.arquivo === './externo/mcp.ts')!
-  const comEscopo = (escopo: 'leitura' | 'escrita') => sqlMock.mockResolvedValue([{ r: { nome: 'agente-mcp', escopo } }])
+  const comEscopo = (escopo: 'leitura' | 'escrita' | 'executivo') => sqlMock.mockResolvedValue([{ r: { nome: 'agente-mcp', escopo } }])
   const rpc = (corpo: unknown, o: { method?: string; headers?: Record<string, string>; env?: Record<string, string | undefined>; chave?: boolean } = {}) =>
     mcp().onRequest({
       request: new Request('https://radar.test/api/externo/mcp', {
@@ -368,6 +384,22 @@ describe('MCP remoto: chave de leitura, papel só-leitura e origem', () => {
     expect((await lista.json()).result.tools).toHaveLength(4)
     expect(sqlLeitor).not.toHaveBeenCalled()
     expect(sqlMock.mock.calls.every((c) => c[0].join('?').includes('autenticar_api_chave'))).toBe(true)
+  })
+
+  it('perfil diretoria (executivo): só enxerga e executa resumo_executivo; o resto é "ferramenta desconhecida" e não toca o banco', async () => {
+    comEscopo('executivo')
+    const lista = await rpc({ jsonrpc: '2.0', id: 1, method: 'tools/list' })
+    expect((await lista.json()).result.tools.map((t: { name: string }) => t.name)).toEqual(['resumo_executivo'])
+    for (const nome of ['listar_oportunidades', 'ver_oportunidade', 'listar_campos']) {
+      const r = await (await chamarFerramenta(nome, { codigo: '2026-0001' })).json()
+      expect(r.error).toMatchObject({ code: -32602, message: 'Ferramenta desconhecida.' })
+    }
+    expect(sqlLeitor).not.toHaveBeenCalled()
+    sqlLeitor.mockResolvedValue([])
+    const ok = await (await chamarFerramenta('resumo_executivo', { ano: 2026 })).json()
+    expect(ok.error).toBeUndefined()
+    expect(JSON.parse(ok.result.content[0].text)).toHaveProperty('por_status')
+    expect(sqlLeitor).toHaveBeenCalledTimes(1)
   })
 
   it('consulta pelo papel radar_leitor (nunca pelo radar_app) e devolve todos os campos', async () => {

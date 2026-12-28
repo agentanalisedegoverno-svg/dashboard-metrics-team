@@ -53,16 +53,17 @@ export function ChavesApi({ modo }: { modo: 'api' | 'mcp' }) {
   const criar = useCriarApiCliente()
   const revogar = useRevogarApiCliente()
   const [nome, setNome] = useState('')
-  const [escopo, setEscopo] = useState<EscopoApi>(mcp ? 'leitura' : 'escrita')
+  const [escopo, setEscopo] = useState<EscopoApi>(mcp ? 'executivo' : 'escrita')
   const [erroForm, setErroForm] = useState<string | null>(null)
   const [novaChave, setNovaChave] = useState<{ nome: string; chave: string } | null>(null)
 
-  const lista = mcp ? data?.filter((c) => c.escopo === 'leitura') : data
+  // As chaves de IA (leitura completa e perfil diretoria) ficam na seção IA (MCP); as de escrita e de leitura de sistemas, em API.
+  const lista = data?.filter((c) => (c.escopo === 'executivo' || c.escopo === 'leitura') === mcp || (!mcp && c.escopo !== 'executivo'))
   const adicionar = () => {
     const n = nome.trim().toLowerCase()
     if (!NOME_OK.test(n)) return setErroForm('Use de 3 a 40 caracteres: letras minúsculas, números, - e _')
     setErroForm(null)
-    criar.mutate({ nome: n, escopo: mcp ? 'leitura' : escopo }, {
+    criar.mutate({ nome: n, escopo }, {
       onSuccess: (r) => {
         setNovaChave({ nome: r.cliente.nome, chave: r.chave })
         setNome('')
@@ -81,7 +82,7 @@ export function ChavesApi({ modo }: { modo: 'api' | 'mcp' }) {
       <h2 className="font-serif text-lg font-semibold text-ink">{mcp ? 'Chaves para conectar uma IA (MCP)' : 'API para outras aplicações'}</h2>
       {mcp ? (
         <p className="mt-0.5 max-w-[75ch] text-xs text-muted">
-          Cada pessoa ou ferramenta de IA recebe uma <strong>chave de leitura</strong>: a IA só consulta as oportunidades e o resumo executivo, sem poder criar nem alterar nada. A chave é mostrada <strong>uma única vez</strong>: guarde-a no cofre da ferramenta e{' '}
+          Cada pessoa ou ferramenta de IA recebe uma chave só de leitura. <strong>Diretoria</strong>: a IA vê apenas o resumo executivo (números agregados, sem oportunidades individuais): é o perfil para IA na nuvem. <strong>Leitura completa</strong>: consulta também cada oportunidade, com todos os campos. Nenhuma altera nada. A chave é mostrada <strong>uma única vez</strong>: guarde-a no cofre da ferramenta e{' '}
           <strong>nunca a cole numa conversa</strong>. Sugestão de nome: <code>mcp-nome-da-pessoa</code>. Para revogar, use o botão da lista (a IA perde o acesso na hora).
         </p>
       ) : (
@@ -118,13 +119,22 @@ export function ChavesApi({ modo }: { modo: 'api' | 'mcp' }) {
           {mcp ? 'Nome da chave' : 'Nome da aplicação'}
           <input className={cn(campo, 'mt-1 block w-full')} value={nome} onChange={(e) => setNome(e.target.value)} placeholder={mcp ? 'ex.: mcp-maria' : 'ex.: sistema-contratos'} maxLength={40} autoComplete="off" />
         </label>
-        {!mcp && <label className="text-xs font-semibold text-ink-soft">
-          Tipo da chave
-          <select className={cn(campo, 'mt-1 block')} value={escopo} onChange={(e) => setEscopo(e.target.value as EscopoApi)} aria-label="Tipo da chave">
-            <option value="escrita">Escrita (cria oportunidades)</option>
-            <option value="leitura">Leitura (só consulta)</option>
+        <label className="text-xs font-semibold text-ink-soft">
+          {mcp ? 'Perfil da chave' : 'Tipo da chave'}
+          <select className={cn(campo, 'mt-1 block')} value={escopo} onChange={(e) => setEscopo(e.target.value as EscopoApi)} aria-label={mcp ? 'Perfil da chave' : 'Tipo da chave'}>
+            {mcp ? (
+              <>
+                <option value="executivo">Diretoria (só o resumo executivo)</option>
+                <option value="leitura">Leitura completa (todas as ferramentas)</option>
+              </>
+            ) : (
+              <>
+                <option value="escrita">Escrita (cria oportunidades)</option>
+                <option value="leitura">Leitura (só consulta)</option>
+              </>
+            )}
           </select>
-        </label>}
+        </label>
         <Button type="submit" variant="primary" loading={criar.isPending}>
           <Plus className="size-4" aria-hidden /> Criar chave
         </Button>
@@ -151,7 +161,7 @@ export function ChavesApi({ modo }: { modo: 'api' | 'mcp' }) {
               <KeyRound className="size-4 shrink-0 text-muted" aria-hidden />
               <span className="font-semibold text-ink">{c.nome}</span>
               <span className={cn('rounded px-1.5 py-0.5 text-[11px]', c.ativo ? 'bg-line-soft text-ink' : 'bg-line-soft text-muted')}>{c.ativo ? 'ativa' : 'revogada'}</span>
-              <span className="rounded bg-line-soft px-1.5 py-0.5 text-[11px] text-ink">{c.escopo === 'leitura' ? 'leitura' : 'escrita'}</span>
+              <span className="rounded bg-line-soft px-1.5 py-0.5 text-[11px] text-ink">{c.escopo === 'executivo' ? 'diretoria' : c.escopo === 'leitura' ? 'leitura' : 'escrita'}</span>
               <span className="text-xs text-muted">
                 criada por {c.criado_por} em {dataHoraBr(c.criado_em)} · último uso: {c.ultimo_uso_em ? dataHoraBr(c.ultimo_uso_em) : 'nunca'}
               </span>

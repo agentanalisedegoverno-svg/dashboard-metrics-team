@@ -173,7 +173,7 @@ export const useEmailTeste = () => {
   return useMutation({ mutationFn: () => chamar('/email-config/teste', { method: 'POST' }), onSuccess: () => qc.invalidateQueries({ queryKey: ['email-config'] }) })
 }
 
-export type EscopoApi = 'escrita' | 'leitura'
+export type EscopoApi = 'escrita' | 'leitura' | 'executivo'
 export type ApiCliente = { id: number; nome: string; escopo?: EscopoApi; ativo: boolean; criado_em: string; criado_por: string; ultimo_uso_em: string | null; revogado_em: string | null }
 
 export const useApiClientes = () =>
