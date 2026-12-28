@@ -1,6 +1,6 @@
 # Radar no servidor da empresa (on-prem): instalação e operação
 
-> Atualizado em 28/12/2026. **Produção:** servidor `srv-radar-prevendas` (`http://10.10.101.172`, só rede interna/VPN), versão publicada `onprem-24` (commit `8979aee`). Esta página é o manual do servidor: como ele é montado, configurado, operado e reinstalado. A visão da arquitetura está em [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md); a rotina do dia a dia, problemas e troca de senhas em [OPERACAO.md](OPERACAO.md); a entrega (PR até o servidor) em [GOVERNANCA-ENTREGA.md](GOVERNANCA-ENTREGA.md).
+> Atualizado em 28/12/2026. **Produção:** servidor `srv-radar-prevendas` (`http://10.10.101.172`, só rede interna/VPN), versão publicada `onprem-25` (commit `12bce59`). Esta página é o manual do servidor: como ele é montado, configurado, operado e reinstalado. A visão da arquitetura está em [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md); a rotina do dia a dia, problemas e troca de senhas em [OPERACAO.md](OPERACAO.md); a entrega (PR até o servidor) em [GOVERNANCA-ENTREGA.md](GOVERNANCA-ENTREGA.md).
 
 ## 1. Como fica
 

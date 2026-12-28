@@ -1,6 +1,6 @@
 # Arquitetura atual: Radar no servidor da empresa
 
-> **Esta é a página de referência da arquitetura em produção:** o servidor `srv-radar-prevendas` (`http://10.10.101.172`, só intranet/VPN), versão publicada **`onprem-24-8979aee`**, migrações do banco **até a 035** (`035_escopo_executivo.sql`). Os desenhos (SVG e Mermaid) estão em [DIAGRAMAS.md](DIAGRAMAS.md) e mostram exatamente esta arquitetura. Instalação e operação do servidor: [ONPREM.md](ONPREM.md). A governança de como uma mudança chega aqui: [GOVERNANCA-ENTREGA.md](GOVERNANCA-ENTREGA.md).
+> **Esta é a página de referência da arquitetura em produção:** o servidor `srv-radar-prevendas` (`http://10.10.101.172`, só intranet/VPN), versão publicada **`onprem-25-12bce59`**, migrações do banco **até a 035** (`035_escopo_executivo.sql`). Os desenhos (SVG e Mermaid) estão em [DIAGRAMAS.md](DIAGRAMAS.md) e mostram exatamente esta arquitetura. Instalação e operação do servidor: [ONPREM.md](ONPREM.md). A governança de como uma mudança chega aqui: [GOVERNANCA-ENTREGA.md](GOVERNANCA-ENTREGA.md).
 
 ## 1. Resumo em uma página
 
