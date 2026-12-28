@@ -87,6 +87,8 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm audit --omit=dev --audit-level=high
+      - name: Auditoria das dependências do cliente MCP local (mcp/)
+        run: npm audit --prefix mcp --omit=dev --audit-level=high
       - run: npm audit signatures
 
   dependency-review:

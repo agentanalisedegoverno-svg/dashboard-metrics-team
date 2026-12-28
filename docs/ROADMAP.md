@@ -99,6 +99,7 @@ dr_... trafega em http na rede interna e o cliente local (mcp/) recusa http; dep
 
 | Data | Versão | Entrega |
 |---|---|---|
+| 28/12/2026 | — | **Auditoria de dependências também no cliente MCP local:** o job *Auditoria de dependências* passa a rodar `npm audit --prefix mcp --omit=dev --audit-level=high`; antes só a raiz era auditada e os alertas do `cross-spawn` (crítico e dois altos) e do `hono` em `mcp/package-lock.json` não reprovavam o CI |
 | 28/12/2026 | — | **Nota de decisão do N42:** novo [DECISAO-N42-MCP-NA-NUVEM.md](DECISAO-N42-MCP-NA-NUVEM.md) (fatos verificados, o que sai do servidor com a chave Diretoria, opções A a D, recomendação de piloto de 30 dias só com Diretoria e Worker restrito, roteiro de validação de 8 itens). **A decisão continua pendente** |
 | 28/12/2026 | — | **Manual do MCP no repositório:** novo [MANUAL-MCP.md](MANUAL-MCP.md), passo a passo para o administrador (perfis Diretoria × Leitura completa, criar a chave, testar com `scripts/teste-mcp.mjs`, conectar Claude Code, claude.ai e ChatGPT com a Action só do resumo, problemas comuns, segurança e revogação) |
 | 28/12/2026 | — | **Cobrança do roadmap ativa no CI (N38):** o job `roadmap` (*Roadmap atualizado*) roda `scripts/verificar-roadmap.mjs` em todo PR e push e entra no *CI ok*; mudança da solução sem tocar em `docs/ROADMAP.md` reprova (exceção: `[sem-roadmap]` no commit) |
