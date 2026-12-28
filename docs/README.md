@@ -27,6 +27,7 @@ Atualizado em 28/12/2026. Produção: servidor da empresa (nginx + Node + Postgr
 - [API-EXTERNA.md](API-EXTERNA.md): API para outras aplicações criarem oportunidades (chave `rdr_...`, escopo escrita)
 - [MANUAL-API-PASSO-A-PASSO.md](MANUAL-API-PASSO-A-PASSO.md): manual da API (URL, chave, exemplos, erros)
 - [API-LEITURA.md](API-LEITURA.md): API de leitura (escopos leitura e executivo), para agentes e relatórios
+- [MANUAL-MCP.md](MANUAL-MCP.md): manual passo a passo do MCP (chave, teste, Claude Code, claude.ai e ChatGPT)
 - [MCP-REMOTO.md](MCP-REMOTO.md): MCP remoto somente leitura (`POST /api/externo/mcp`), caminhos de acesso e perfil Diretoria
 - [../mcp/README.md](../mcp/README.md): servidor MCP local somente leitura (agentes de IA consultam as oportunidades)
 - [API-COMPRAS-GOV-ENDPOINTS.md](API-COMPRAS-GOV-ENDPOINTS.md): mapa dos endpoints da API Compras.gov.br (Dados Abertos)
