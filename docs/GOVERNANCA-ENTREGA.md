@@ -35,8 +35,8 @@ Migrações de banco (`db/migrations/NNN_*.sql`) entram pelo mesmo caminho: são
 
 | # | Controle | Previsto | Real hoje | Situação |
 |---|---|---|---|---|
-| G1 | **Proteção da `main`** | PR obrigatório, CI verde, sem push direto | O conjunto de regras *Protect main* só bloqueia **apagar** e **forçar** a branch (`deletion`, `non_fast_forward`). **Não exige PR nem check**; não há *branch protection* clássica | **Lacuna.** Hoje qualquer pessoa com permissão de escrita publica direto na `main` |
-| G2 | **Revisão por outra pessoa** | Aprovação de alguém que não seja o autor | `CODEOWNERS` tem uma única pessoa para tudo (`*`, `/.github/`, `/functions/`); o GitHub não deixa o autor aprovar o próprio PR | **Lacuna.** Com um só mantenedor a revisão obrigatória travaria o projeto: ver a decisão D1 |
+| G1 | **Proteção da `main`** | PR obrigatório, CI verde, sem push direto | O conjunto de regras *Protect main* só bloqueia **apagar** e **forçar** a branch (`deletion`, `non_fast_forward`) e, além disso, está com a lista de branches **vazia** (`include: []`), então provavelmente **não protege nenhuma**. **Não exige PR nem check**; não há *branch protection* clássica | **Lacuna.** Hoje qualquer pessoa com permissão de escrita publica direto na `main` |
+| G2 | **Revisão por outra pessoa** | Aprovação de alguém que não seja o autor | `CODEOWNERS` tem uma única pessoa para tudo (`*`, `/.github/`, `/functions/`); o GitHub não deixa o autor aprovar o próprio PR | **Decidido (D1):** a pessoa responsável é a revisora e a única que faz o merge; sem aprovação obrigatória no GitHub, porque o autor não pode aprovar o próprio PR |
 | G3 | **Aprovação do deploy on-prem** | Ambiente `onprem` com revisor obrigatório (o próprio `pacote-onprem.yml` pede isso) | O ambiente `onprem` existe **sem nenhuma regra de proteção**. Só o ambiente `production` (Cloudflare, sistema antigo congelado) tem revisor | **Lacuna crítica.** A release do servidor da empresa sai sem aprovação humana registrada no GitHub |
 | G4 | **CI como condição do empacotamento** | O comentário do workflow diz que o commit "precisa ter passado no CI" | O passo "Conferir o commit" só confere se o commit está na história da `main`; **não consulta o resultado do CI**. O job compensa refazendo typecheck, lint, testes e build, mas não roda E2E nem auditoria de dependências | **Lacuna média**: ou checar o CI de fato, ou corrigir o texto |
 | G5 | **Job *Production* da Cloudflare** | Sistema antigo congelado | O Pipeline ainda cria uma execução *Production* a cada push na `main`, aguardando aprovação, que hoje é cancelada à mão | **Ruído e risco** de aprovação acidental: desativar o job |
@@ -48,9 +48,9 @@ Migrações de banco (`db/migrations/NNN_*.sql`) entram pelo mesmo caminho: são
 | — | Atestado de origem do pacote (build provenance) | Sim | Em vigor | ✅ |
 | — | Pacotes só de saída (o servidor puxa; o GitHub não entra na rede) | Sim | Em vigor | ✅ |
 
-## 4. Configuração recomendada (a fazer pela pessoa responsável)
+## 4. Configuração (a aplicar por quem administra o repositório)
 
-Cada item abaixo altera configuração de segurança do repositório, por isso **só é aplicado com aprovação explícita** da pessoa dona do repositório. Caminho no GitHub: *Settings*.
+Cada item abaixo altera configuração de segurança do repositório e **exige permissão de administrador**. A aplicação foi **autorizada em 27/12/2026**, mas o token usado pelo assistente tem só permissão de escrita (`admin: false`), então **quem administra o repositório precisa aplicar**. Caminho no GitHub: *Settings*. O assistente nunca altera estas regras.
 
 1. **G1, regra da `main`** (*Rules → Rulesets → Protect main*, ou nova): exigir *pull request before merging*; exigir o check **CI / CI ok**; manter *block force pushes* e *restrict deletions*; exigir branch atualizada; permitir só *squash merge*. Aplicar também a administradores (sem *bypass*).
 2. **G2/G7, revisão**: decisão D1 abaixo.
@@ -59,6 +59,12 @@ Cada item abaixo altera configuração de segurança do repositório, por isso *
 5. **G5**: remover ou desativar o job *Production* e a *Homolog* do Render no `pipeline.yml` quando o sistema antigo for desligado (mesma exigência de escopo do item 4).
 6. **G6**: renovar o escopo (`gh auth refresh -h github.com -s workflow`) e publicar o job *Roadmap atualizado* (N38).
 
+### Como aplicar (passo a passo para o administrador)
+
+1. **Regra da `main` (G1)**: *Settings → Rules → Rulesets*. Abra (ou apague) a regra *Protect main* atual e crie uma nova com **New ruleset → Import a ruleset**, escolhendo o arquivo `.github/rulesets/proteger-main.json` deste repositório. Ela aplica à branch padrão: exige pull request (merge só por *squash*, conversas resolvidas), exige o check **CI / CI ok** com a branch atualizada, bloqueia apagar e forçar, e **não tem exceção** nem para administradores. Confira que *Enforcement* está **Active**.
+2. **Ambiente `onprem` (G3)**: *Settings → Environments → onprem*: marque **Required reviewers** e inclua a pessoa responsável (`@Joao19921`); em *Deployment branches and tags* escolha **Selected branches and tags** e adicione `main`. Deixe **Prevent self-review desmarcado** enquanto quem dispara o empacotamento e quem aprova for a mesma pessoa (marque quando houver um segundo aprovador).
+3. **Conferência**: abra um PR de teste e veja se o botão de merge exige os checks; dispare *Pacote on-prem* e veja se ele fica **aguardando aprovação** antes de publicar.
+4. Anote a data e quem aplicou no PR deste documento e atualize a coluna "Real hoje" da tabela da seção 3.
 ### Decisão D1: quem revisa quando há um só mantenedor?
 
 O GitHub impede o autor de aprovar o próprio PR. Opções:
@@ -69,7 +75,7 @@ O GitHub impede o autor de aprovar o próprio PR. Opções:
 | **B. Identidade separada para o assistente** | O assistente cria PRs com uma conta de máquina ou GitHub App próprios; a pessoa responsável revisa e aprova | Mantém um só humano no ciclo, com autor ≠ aprovador | Criar e proteger a conta de máquina (nova credencial) |
 | **C. Sem revisão obrigatória** (mínimo aceitável) | PR obrigatório e CI verde; a **aprovação humana fica no deploy** (G3) | Não trava | O código entra na `main` sem segunda leitura; o controle fica só no deploy |
 
-Enquanto não houver decisão, vale a **opção C como piso**: PR obrigatório, CI verde e aprovação do deploy no ambiente `onprem`.
+**Decisão de 27/12/2026:** vale a **opção C como piso**, com a pessoa responsável como revisora: PR obrigatório, CI verde, **merge feito só por ela** e aprovação do deploy no ambiente `onprem`. O assistente prepara o PR e acompanha o CI, mas nunca faz o merge nem aprova o deploy. Revisitar quando entrar uma segunda pessoa (opção A) ou uma conta separada para o assistente (opção B).
 
 ## 5. Como entregar uma mudança (passo a passo)
 
