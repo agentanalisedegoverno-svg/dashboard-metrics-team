@@ -7,6 +7,7 @@ Atualizado em 28/12/2026. Produção: servidor da empresa (nginx + Node + Postgr
 - [HISTORIA-DA-SOLUCAO.md](HISTORIA-DA-SOLUCAO.md): **a história da solução**, do problema à arquitetura de hoje (leitura recomendada para quem chega agora)
 - [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md): **arquitetura atual** (componentes, login local, API externa, entrega, backup, observabilidade, riscos)
 - [DIAGRAMAS.md](DIAGRAMAS.md): catálogo de diagramas da solução (SVG em [`diagramas/`](diagramas/))
+- [DECISAO-N42-MCP-NA-NUVEM.md](DECISAO-N42-MCP-NA-NUVEM.md): decisão pendente sobre expor o MCP pela internet (opções, recomendação e roteiro de validação)
 - [GOVERNANCA-ENTREGA.md](GOVERNANCA-ENTREGA.md): **governança da entrega** (branch, PR, CI, revisão, aprovação do deploy, reversão), estado real dos controles e lacunas
 - [ROADMAP.md](ROADMAP.md): backlog por criticidade e entregas. **Regra: toda alteração na solução atualiza o roadmap** (cobrada no CI)
 
