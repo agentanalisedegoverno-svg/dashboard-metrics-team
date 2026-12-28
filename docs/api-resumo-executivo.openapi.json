@@ -1,0 +1,62 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Radar Pré-Vendas: resumo executivo",
+    "version": "1.0.0",
+    "description": "Somente leitura. Um único endpoint com os agregados da visão executiva das oportunidades de pré-vendas."
+  },
+  "servers": [
+    { "url": "https://radar-api-externa.agentanalisedegoverno.workers.dev/api/externo" }
+  ],
+  "paths": {
+    "/resumo-executivo": {
+      "get": {
+        "operationId": "resumoExecutivo",
+        "summary": "Resumo executivo das oportunidades",
+        "description": "Totais por status, win rate, No Go por motivo e por certificação, concorrentes que venceram e lacunas de dados. Filtros opcionais: ano e torre.",
+        "parameters": [
+          {
+            "name": "ano",
+            "in": "query",
+            "required": false,
+            "description": "Ano das oportunidades (2020 a 2100). Sem valor, considera todos os anos.",
+            "schema": { "type": "integer", "minimum": 2020, "maximum": 2100 }
+          },
+          {
+            "name": "torre",
+            "in": "query",
+            "required": false,
+            "description": "Torre (ex.: ITS, DIGITAL). Sem valor, considera todas.",
+            "schema": { "type": "string", "maxLength": 60 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resumo executivo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "recorte": { "type": "object", "description": "Filtro aplicado e total de oportunidades consideradas (ano, torre, oportunidades).", "additionalProperties": true },
+                    "por_status": { "type": "object", "description": "Quantidade de oportunidades por status.", "additionalProperties": true },
+                    "win_rate_sobre_disputas_encerradas": { "type": ["number", "null"], "description": "Percentual de vitórias entre as disputas encerradas; nulo se não houver disputas encerradas." },
+                    "no_go_por_motivo": { "type": "array", "description": "Oportunidades No Go agrupadas por motivo, com quantidade e valor em reais.", "items": { "type": "object", "additionalProperties": true } },
+                    "no_go_por_certificacao": { "type": "object", "description": "No Go por falta de certificação: total único e detalhe por tipo.", "additionalProperties": true },
+                    "concorrentes_que_venceram": { "type": "array", "description": "Até 10 concorrentes que venceram disputas.", "items": { "type": "object", "additionalProperties": true } },
+                    "lacunas_de_dados": { "type": "array", "description": "Campos que faltam e limitam a análise.", "items": { "type": "object", "additionalProperties": true } },
+                    "observacoes": { "type": "array", "description": "Como ler os números (unidades e critérios).", "items": { "type": "string" } }
+                  },
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": { "description": "Chave ausente, inválida ou revogada." },
+          "403": { "description": "A chave é de escrita: use a chave do perfil Diretoria." },
+          "422": { "description": "Parâmetro inválido (só ano e torre são aceitos)." }
+        }
+      }
+    }
+  }
+}

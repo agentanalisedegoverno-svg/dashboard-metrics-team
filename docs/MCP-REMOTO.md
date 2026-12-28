@@ -66,9 +66,11 @@ Qualquer cliente que aceite um servidor MCP HTTP com cabeçalho personalizado fu
 Os conectores MCP do ChatGPT só aceitam **OAuth** ou **sem autenticação**; um servidor com chave fixa como este não se conecta ali (e "sem autenticação" **não** é aceitável para estes dados). O caminho é um **GPT personalizado com Actions**:
 
 1. Criar GPT → Configurar → **Criar nova ação**.
-2. Importar o esquema: colar o conteúdo de [`api-leitura.openapi.json`](api-leitura.openapi.json) (só consulta, sem a operação de criar).
-3. Autenticação: **Chave de API** → tipo **Bearer** → colar a chave de leitura.
+2. Importar o esquema. **Recomendado, só a visão executiva:** colar o conteúdo de [`api-resumo-executivo.openapi.json`](api-resumo-executivo.openapi.json) (um único `GET /resumo-executivo`, servidor = Worker público em HTTPS) e usar uma chave do perfil **Diretoria**. Alternativa, só se o GPT precisar das oportunidades completas: [`api-leitura.openapi.json`](api-leitura.openapi.json) com uma chave de **Leitura completa** (expõe os dados completos à OpenAI).
+3. Autenticação: **Chave de API** → tipo **Bearer** → colar a chave.
 4. Compartilhar o GPT só com o workspace da empresa (nunca público).
+
+O esquema do resumo é mantido à mão; `src/api-resumo-doc.test.ts` garante que ele continue expondo só esse caminho e que servidor, operação e parâmetros batam com a API de leitura. Não foi validado com o ChatGPT real nem com uma chave real.
 
 ## Documentação Swagger e API REST
 
