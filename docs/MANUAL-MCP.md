@@ -33,12 +33,23 @@ Regra prática: uma chave por pessoa ou sistema, para poder revogar uma sem afet
 
 ## 4. Testar antes de conectar a IA
 
-Pré-requisito: Node instalado e o repositório atualizado (`git pull`). Na pasta do projeto, no PowerShell:
+Pré-requisito: Node instalado e o repositório atualizado. **Abra o PowerShell na pasta do projeto** (a que tem o `package.json`, por exemplo `C:\Users\CTC\Downloads\radar-prevendas-react\radar-prevendas-react`); rodar de outra pasta, como `C:\WINDOWS\system32`, dá `Cannot find module ... scripts\teste-mcp.mjs`. Antes de testar, atualize:
+
+```powershell
+cd C:\Users\CTC\Downloads\radar-prevendas-react\radar-prevendas-react
+git pull
+```
+
+**Digite a chave sem ela aparecer na tela.** O `Read-Host "Chave"` simples **mostra** o que você digita (e aparece em qualquer print ou texto copiado do terminal). Use a forma com máscara:
+
+```powershell
+$k = Read-Host "Chave" -AsSecureString
+$env:CHAVE_RADAR = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($k))
+```
 
 **Pela rede interna (empresa ou VPN):**
 
 ```powershell
-$env:CHAVE_RADAR = Read-Host "Chave"
 node scripts/teste-mcp.mjs
 ```
 
@@ -49,7 +60,7 @@ $env:RADAR_URL = "https://radar-api-externa.agentanalisedegoverno.workers.dev"
 node scripts/teste-mcp.mjs
 ```
 
-O `Read-Host` pede a chave sem deixá-la no histórico, e o script nunca a imprime ([`scripts/teste-mcp.mjs`](../scripts/teste-mcp.mjs)).
+A chave fica só na variável de ambiente daquela janela do PowerShell (feche a janela ao terminar), e o script nunca a imprime ([`scripts/teste-mcp.mjs`](../scripts/teste-mcp.mjs)). **Se a chave aparecer em um print, chat ou e-mail, revogue-a** em Administração → IA (MCP) e crie outra.
 
 **Resultado esperado**
 - `✔ initialize`, `✔ tools/list` e o perfil detectado (Diretoria ou Leitura completa).
