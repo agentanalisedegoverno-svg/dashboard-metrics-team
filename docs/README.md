@@ -47,4 +47,5 @@ Atualizado em 28/12/2026. Produção: servidor da empresa (nginx + Node + Postgr
 ## Referência
 
 - `api-externa.openapi.json` e `api-leitura.openapi.json`: especificações OpenAPI (geradas; ver API-EXTERNA.md e API-LEITURA.md).
+- `api-resumo-executivo.openapi.json`: Action do ChatGPT só com o resumo executivo (escrita à mão, protegida por teste; ver MCP-REMOTO.md).
 - `diagramas/`: diagramas SVG gerados por `scripts/gerar-diagramas.mjs` (descritos em DIAGRAMAS.md).
