@@ -99,7 +99,7 @@ export function openApiLeitura(catalogo: CampoApi[]) {
         get: { ...base.paths['/campos'].get, operationId: 'listarCampos', summary: 'Campos e valores válidos dos filtros', description: 'Catálogo de campos e listas válidas (status, torre, UF, linha de serviço).' },
       },
       '/resumo-executivo': {
-        get: { ...base.paths['/resumo-executivo'].get, operationId: 'resumoExecutivo', summary: 'Resumo executivo: barreiras, certificações e concorrentes', description: 'Agregados por status, motivo de No Go, certificação exigida e concorrente; aceita ano e torre.' },
+        get: { ...base.paths['/resumo-executivo'].get, operationId: 'resumoExecutivo', summary: 'Resumo executivo: barreiras, certificações e concorrentes', description: 'Agregados por status, motivo de No Go, certificação exigida e concorrente; aceita ano e torre. Aceita chave de leitura ou do perfil diretoria (que só enxerga este resumo).' },
       },
     },
   }

@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Atualizado em 26/12/2026.** Produção: servidor da empresa `srv-radar-prevendas` (`http://10.10.101.172`), versão publicada `onprem-22` (ver [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md)). O backlog vigente é a **seção 0**, ordenado por **criticidade** e, dentro de cada nível, por **prioridade**. As seções 1 em diante são histórico e backlog de produto antigo (parte superada pela virada para o servidor da empresa e pela migração Neon → Azure → servidor próprio; os itens afetados estão marcados).
+> **Atualizado em 27/12/2026.** Produção: servidor da empresa `srv-radar-prevendas` (`http://10.10.101.172`), versão publicada `onprem-23` (ver [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md)). O backlog vigente é a **seção 0**, ordenado por **criticidade** e, dentro de cada nível, por **prioridade**. As seções 1 em diante são histórico e backlog de produto antigo (parte superada pela virada para o servidor da empresa e pela migração Neon → Azure → servidor próprio; os itens afetados estão marcados).
 
 ## Regra de governança: o roadmap acompanha a solução
 
@@ -72,6 +72,7 @@
 | N40 | **Visão executiva, próximos passos:** filtro por período dentro da aba, exportação para PDF da diretoria e ficha de concorrente com histórico por órgão; avaliar GO/No Go por barreira de certificação (investir em CMMI/ISO?) | D + G | M | ⬜ |
 | N41 | **HTTPS interno para a chave do MCP/API de leitura:** hoje a chave dr_... trafega em http na rede interna e o cliente local (mcp/) recusa http; depende do N18 (DNS e HTTPS) | TI + D | M | ⬜ |
 | N42 | **MCP para IAs na nuvem (ChatGPT, Gemini e Claude no navegador, Manus):** essas IAs chamam o servidor a partir da nuvem do fornecedor e não alcançam o endereço interno, nem com VPN; exige endereço público com HTTPS e autenticação própria (OAuth ou chave dedicada), só leitura, com limite de uso; decisão de segurança junto do N28 e depende do N41 | G + TI + D | G | ⬜ decisão |
+| N43 | **Endereço público só para o MCP (pré-requisito do N42):** o servidor atende, num nome público, apenas `POST /api/externo/mcp` (qualquer outra rota responde 404), atrás do túnel/WAF, com limite de uso e de IP (Anthropic: `160.79.104.0/21` e `153.61.216.0/21`); o token do túnel e a abertura ficam com o responsável, com aprovação explícita | G + TI + D | M | ⬜ decisão |
 
 ### 🟢 Baixo e decisões
 
@@ -93,6 +94,7 @@
 
 | Data | Versão | Entrega |
 |---|---|---|
+| 27/12/2026 | onprem-24 | **Perfil "diretoria" das chaves (migração 035, escopo `executivo`):** uma chave desse perfil só enxerga o resumo executivo (ferramenta `resumo_executivo` do MCP e `GET /api/externo/resumo-executivo`); as demais ferramentas e a API de leitura respondem "desconhecida"/403. Criada em Administração → IA (MCP) (perfil Diretoria, padrão, ou Leitura completa); é o perfil para IA na nuvem (N42). Testes no banco, na API e no MCP |
 | 27/12/2026 | onprem-22 | **Botão Copiar em http e guia de MCP no app:** `copiarTexto` (`src/lib/copiar.ts`) usa o campo temporário + `execCommand('copy')` quando a página não é contexto seguro (o servidor da empresa responde em http), aplicado à chave da API, à documentação e à senha temporária; nova seção **Administração → IA (MCP)**, separada de *API (sistemas)*: chaves só de leitura e guia de conexão por ferramenta (Claude Code, Cursor, VS Code, Gemini CLI, Claude Desktop), com o aviso de que IAs na nuvem do fornecedor (ChatGPT, Gemini e Claude no navegador, Manus) não alcançam o endereço interno; a documentação da API ficou só com REST e Swagger |
 | 27/12/2026 | onprem-21 | **Swagger e API do resumo executivo:** página interativa embutida em `/api-docs/index.html` (`swagger-ui-dist`, sem internet), especificações em `/api-docs/leitura.json` e `completa.json` com o servidor da empresa como padrão, e `GET /api/externo/resumo-executivo` |
 | 26/12/2026 | onprem-20 | **Visão executiva e MCP:** aba Executiva com *Por que deixamos de disputar* (valor barrado por motivo e por certificação), *Concorrentes* e *Confiança dos números*; migração 034 (certificacoes_exigidas, preenchida por gatilho e no legado); ferramenta esumo_executivo no MCP remoto (somente leitura); docs do MCP apontam para o servidor da empresa, com lista de perguntas de exemplo em [MCP-REMOTO.md](MCP-REMOTO.md) |
