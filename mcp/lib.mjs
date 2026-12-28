@@ -3,7 +3,7 @@
 //
 // Garantias: só faz GET; a chave nunca aparece em mensagem de erro nem em log; exige HTTPS (exceto localhost, para testes).
 
-export const URL_PADRAO = 'https://radar-prevendas.pages.dev/api/externo'
+export const URL_PADRAO = 'https://radar-api-externa.agentanalisedegoverno.workers.dev/api/externo'
 /** Para o agente não estourar o contexto: padrão menor que o da API (100) e teto de 100 (a API aceita até 500). */
 export const LIMITE_PADRAO = 25
 export const LIMITE_MAXIMO = 100
