@@ -2,14 +2,14 @@
 
 Para quem vai **ajustar a outra solução** que envia oportunidades para o Radar (ou consultá-las). Funciona como uma página de Swagger: endereço, autenticação, cada chamada com exemplo e a lista de respostas. Os detalhes de cada campo estão em [API-EXTERNA.md](API-EXTERNA.md) (criar), [API-LEITURA.md](API-LEITURA.md) (consultar) e na especificação [api-externa.openapi.json](api-externa.openapi.json) (importe no Postman, Insomnia ou no editor do Swagger).
 
-> **Importante: a URL mudou.** Com a migração para o servidor da CTC, o endereço antigo (`https://radar-prevendas.pages.dev/api/externo`) foi **fechado em 16/12/2026** (qualquer chamada recebe um redirecionamento ao login do Cloudflare Access e nada chega ao Radar). A chave de API **não muda**: continua valendo a mesma. Só troque a URL base.
+> **Importante: use a URL do Worker.** O endereço antigo (`https://radar-prevendas.pages.dev/api/externo`) é do sistema anterior, **fechado em 16/12/2026** (não chega ao Radar). A chave de API é a mesma de antes; só a URL base mudou. Atualizado em 28/12/2026.
 
 ## 1. Resumo (uma tela)
 
 | | |
 |---|---|
 | **URL base (nova)** | `https://radar-api-externa.agentanalisedegoverno.workers.dev/api/externo` |
-| **URL base (antiga, já fechada)** | `https://radar-prevendas.pages.dev/api/externo` |
+| **URL antiga (fechada, não usar)** | `https://radar-prevendas.pages.dev/api/externo` |
 | **Autenticação** | cabeçalho `Authorization: Bearer rdr_...` (ou `x-api-key: rdr_...`) |
 | **Métodos aceitos** | **`GET`** e **`POST`**. **Não existe `PUT`** nem `PATCH`/`DELETE`: qualquer outro método recebe `405` |
 | **Criar oportunidade** | `POST /oportunidades` (chave de escrita) |

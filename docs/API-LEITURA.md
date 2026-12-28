@@ -8,13 +8,13 @@ Para **agentes, relatórios e outras aplicações** que só precisam **ver** as 
 
 | | |
 |---|---|
-| **URL base** | `https://radar-api-externa.agentanalisedegoverno.workers.dev/api/externo` |
-| **Autenticação** | `Authorization: Bearer rdr_...` com uma chave de **leitura** (criada por um administrador em *Administração → API*, escolhendo o tipo **Leitura**) |
+| **URL base** | `https://radar-api-externa.agentanalisedegoverno.workers.dev/api/externo` (Worker público, HTTPS) ou, na rede interna/VPN, `http://10.10.101.172/api/externo` |
+| **Autenticação** | `Authorization: Bearer rdr_...` com uma chave de **leitura** (criada por um administrador em *Administração → API* ou *Administração → IA (MCP)*) ou, só para o resumo executivo, de **diretoria** (escopo `executivo`) |
 | **Listar** | `GET /oportunidades` (paginado, com filtros) |
 | **Uma oportunidade** | `GET /oportunidades/{codigo}` (código `AAAA-NNNN` ou id numérico) |
 | **Campos e listas válidas** | `GET /campos` (aceita chave de leitura ou de escrita) |
-| **Resumo executivo** | `GET /resumo-executivo?ano=2026&torre=ITS` (só chave de leitura; agregados, sem listar oportunidades) |
-| **Erros** | `401` chave inválida/revogada · `403` chave de escrita (use a de leitura) · `404` não encontrada · `422` parâmetro inválido ou desconhecido (lista `erros`) · `429` limite de 60 por minuto · `503` banco de consulta indisponível |
+| **Resumo executivo** | `GET /resumo-executivo?ano=2026&torre=ITS` (chave de leitura ou de diretoria; agregados, sem listar oportunidades) |
+| **Erros** | `401` chave inválida/revogada · `403` chave de escrita (use a de leitura) ou de diretoria fora do resumo executivo · `404` não encontrada · `422` parâmetro inválido ou desconhecido (lista `erros`) · `429` limite de 60 por minuto · `503` banco de consulta indisponível |
 | **Especificação** | [api-externa.openapi.json](api-externa.openapi.json) |
 | **Chamar de onde** | sempre de servidor ou agente (nunca de navegador público: a chave ficaria exposta) |
 
@@ -58,7 +58,8 @@ As especificações OpenAPI para importar em qualquer ferramenta (Postman, Insom
 
 Elas são cópias de `docs/api-leitura.openapi.json` e `docs/api-externa.openapi.json`; um teste garante que estão em dia com o formulário. Para regenerar: `UPDATE_OPENAPI=1 npx vitest run functions/_lib/apiExterna.test.ts`.
 
-IA na nuvem (ChatGPT, Claude.ai web, Copilot Studio) **não alcança** o servidor interno. Use cliente MCP ou script na máquina de quem está na VPN.
+A API e o [MCP remoto](MCP-REMOTO.md) são alcançáveis direto na rede interna/VPN (`http://10.10.101.172`) e também pelo Worker público em HTTPS com a chave Bearer (por esse caminho o Worker só repassa GET e POST). Esse caminho **não foi validado com um cliente de IA na nuvem** (ChatGPT, Claude no navegador); expô-lo assim é uma decisão de segurança, e a chave do perfil **Diretoria** limita o que a IA enxerga ao resumo executivo.
+
 ## Como conectar a um agente
 
 1. O administrador cria a chave em *Administração → API* (nome da aplicação, tipo **Leitura**) e guarda em cofre de senhas. Ela aparece uma única vez.
@@ -71,14 +72,15 @@ IA na nuvem (ChatGPT, Claude.ai web, Copilot Studio) **não alcança** o servido
 - **Papel do banco só de leitura** (`radar_leitor`, apenas `SELECT`): mesmo um erro no código não consegue gravar.
 - **Parâmetros vinculados** (nada de SQL montado por texto) e validação estrita de cada filtro.
 - Chave guardada só como hash; limite de requisições por IP e por chave; respostas sem cache (`private, no-store`).
-- O Cloudflare Access tem **Bypass** só para `/api/externo/*` (a chave é a proteção desse caminho).
+- Pela internet, só o Worker da Cloudflare entra, e apenas em `GET`/`POST` de `/api/externo/*` (a chave é a proteção desse caminho); o resto do Radar só responde na rede interna.
 
-## Publicação (ordem)
+## Publicação
 
-A migração `029_api_leitura_escopo.sql` aplica-se sozinha ao mergear na `main` (workflow *Migrar banco*). O código tolera o intervalo entre migração e deploy: chaves antigas seguem criando oportunidades.
+As migrações (`029_api_leitura_escopo.sql` e `035_escopo_executivo.sql`) são aplicadas pelo deploy do servidor, antes de trocar a versão. O código tolera o intervalo entre migração e deploy: chaves antigas seguem criando oportunidades.
 
 ## Histórico de mudanças
 
 | Data | Mudança |
 |---|---|
 | 23/11/2026 | Versão inicial: `GET /oportunidades` e `GET /oportunidades/{codigo}`, chaves com escopo leitura/escrita. |
+| 27/12/2026 | Escopo `executivo` (perfil diretoria, migração 035): só o resumo executivo. |

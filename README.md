@@ -4,33 +4,29 @@ Reescrita do painel atual (HTML único) em **React 19 + TypeScript + Tailwind v4
 
 ## Documentação
 
+Atualizado em 28/12/2026. Índice completo e agrupado em [docs/README.md](docs/README.md). Para quem chega agora: leia a [história da solução](docs/HISTORIA-DA-SOLUCAO.md) e depois a [arquitetura atual](docs/ARQUITETURA-ONPREM.md).
+
 | Documento | Conteúdo |
 |---|---|
+| [docs/HISTORIA-DA-SOLUCAO.md](docs/HISTORIA-DA-SOLUCAO.md) | **A história da solução**: do problema à arquitetura de hoje |
 | [docs/ARQUITETURA-ONPREM.md](docs/ARQUITETURA-ONPREM.md) | **Arquitetura atual (produção no servidor da empresa)**: componentes, login local, API externa (Worker + túnel), entrega por puxada, backup, observabilidade, limites e riscos |
-| [docs/ONPREM-VIRADA.md](docs/ONPREM-VIRADA.md) | **Roteiro da virada** para o servidor da empresa (dump final, restauração, modo produção, API externa, rollback) |
-| [docs/MANUAL-API-PASSO-A-PASSO.md](docs/MANUAL-API-PASSO-A-PASSO.md) · [docs/MANUAL-USUARIOS-E-SENHAS.md](docs/MANUAL-USUARIOS-E-SENHAS.md) | Manuais: chamar a API externa e criar usuários/redefinir senhas |
-| [docs/ARQUITETURA.md](docs/ARQUITETURA.md) | Desenho da fase em nuvem e regras de negócio (cadastro web, API, banco, Planner, backup, CI/CD), diagramas, modelo de dados, decisões e riscos |
-| [docs/OPERACAO.md](docs/OPERACAO.md) | Configurações e segredos, rotinas, solução de problemas, troca de senhas e tokens |
+| [docs/DIAGRAMAS.md](docs/DIAGRAMAS.md) | Catálogo de diagramas, em camadas, com SVG |
+| [docs/GOVERNANCA-ENTREGA.md](docs/GOVERNANCA-ENTREGA.md) | Governança da entrega: PR, CI, revisão, aprovação do deploy, reversão |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Backlog por criticidade e entregas. **Toda alteração na solução atualiza o roadmap** (o CI cobra) |
-| [docs/CADASTRO-OPORTUNIDADES.md](docs/CADASTRO-OPORTUNIDADES.md) | Especificação do cadastro de oportunidades na web (34 colunas, validações, UX) |
-| [docs/INTEGRACAO-PLANNER.md](docs/INTEGRACAO-PLANNER.md) | Radar → Microsoft Planner: **regra de atualização do cartão**, contrato do evento, operação |
-| [docs/EMAIL-NOVAS-OPORTUNIDADES.md](docs/EMAIL-NOVAS-OPORTUNIDADES.md) | E-mail a cada nova oportunidade: regras na Administração, envio por SMTP do Gmail |
-| [docs/DIAGRAMAS.md](docs/DIAGRAMAS.md) | Catálogo de diagramas (19, em camadas, com SVG): contexto, fluxos, segurança e dados |
+| [docs/ONPREM.md](docs/ONPREM.md) · [docs/OPERACAO.md](docs/OPERACAO.md) · [docs/BACKUP.md](docs/BACKUP.md) | Operação do servidor: instalação, timers, configuração, backup e restauração, solução de problemas |
+| [docs/API-EXTERNA.md](docs/API-EXTERNA.md) · [docs/API-LEITURA.md](docs/API-LEITURA.md) · [docs/MCP-REMOTO.md](docs/MCP-REMOTO.md) | API para outras aplicações (escrita e leitura) e MCP remoto somente leitura. OpenAPI: [docs/api-externa.openapi.json](docs/api-externa.openapi.json) |
+| [docs/MANUAL-API-PASSO-A-PASSO.md](docs/MANUAL-API-PASSO-A-PASSO.md) · [docs/MANUAL-USUARIOS-E-SENHAS.md](docs/MANUAL-USUARIOS-E-SENHAS.md) | Manuais: chamar a API externa e criar usuários/redefinir senhas |
+| [docs/ARQUITETURA.md](docs/ARQUITETURA.md) · [docs/CADASTRO-OPORTUNIDADES.md](docs/CADASTRO-OPORTUNIDADES.md) | Regras de negócio, modelo de dados e especificação do cadastro de oportunidades |
 | [docs/TESTES.md](docs/TESTES.md) | Bateria de testes: regressão, segurança, carga e desempenho; como rodar e achados |
-| [docs/REQUISITOS-INFRA.md](docs/REQUISITOS-INFRA.md) | **Arquitetura atual e requisitos de infraestrutura**, separados em front, workers e banco (rede, segredos, capacidade e riscos); inclui, na Parte E, a máquina com IP fixo para a ConLicitações (para o time de infraestrutura) |
-| [docs/ONPREM.md](docs/ONPREM.md) | **Operação do servidor da empresa**: instalação, deploy por puxada, modos paralelo/produção, login local, painel de status `/status/` e roteiro para a infra |
-| [docs/API-COMPRAS-GOV-ENDPOINTS.md](docs/API-COMPRAS-GOV-ENDPOINTS.md) | Mapa dos 77 endpoints da API de dados abertos do Compras.gov.br: o que existe, o que o Radar já usa e o que não existe (esclarecimentos) |
-| [docs/CONTAS-E-SERVICOS.md](docs/CONTAS-E-SERVICOS.md) | Em qual conta está cada serviço (site, bancos, backups, e-mail) e roteiro para centralizar |
-| [docs/BACKUP.md](docs/BACKUP.md) | Backup diário criptografado no Drive, restauração e teste |
-| [docs/DECISAO-FIM-DA-CARGA-DA-PLANILHA.md](docs/DECISAO-FIM-DA-CARGA-DA-PLANILHA.md) | **Decisão (27/10/2026): o banco não é mais alimentado pela planilha do Excel** (a carga foi desativada e removida) |
-| [docs/API-EXTERNA.md](docs/API-EXTERNA.md) | **API para outras aplicações criarem oportunidades** (chave por aplicação, campos, exemplos, guia rápido, roteiro de teste; atualize ao mudar um campo). Especificação OpenAPI: [docs/api-externa.openapi.json](docs/api-externa.openapi.json) |
-| [docs/AGENTE-DE-CARGA.md](docs/AGENTE-DE-CARGA.md) | Histórico da carga automática da planilha (**descontinuada**) |
-| [planner-auto/](planner-auto/README.md) | Ferramenta que aplica os eventos do Radar no Planner |
-| [db/migrations/](db/migrations/) | Esquema, funções e privilégios do banco (migrações aditivas) |
+| [docs/REQUISITOS-INFRA.md](docs/REQUISITOS-INFRA.md) · [docs/CONTAS-E-SERVICOS.md](docs/CONTAS-E-SERVICOS.md) | Requisitos de infraestrutura (Parte E: IP de saída da ConLicitações) e contas/serviços em uso |
+| [docs/EMAIL-NOVAS-OPORTUNIDADES.md](docs/EMAIL-NOVAS-OPORTUNIDADES.md) · [docs/MONITORAMENTO-LICITACOES.md](docs/MONITORAMENTO-LICITACOES.md) | E-mail a cada nova oportunidade (SMTP do Gmail) e monitor de licitações (desligado) |
+| [docs/API-COMPRAS-GOV-ENDPOINTS.md](docs/API-COMPRAS-GOV-ENDPOINTS.md) | Mapa dos endpoints da API de dados abertos do Compras.gov.br |
+| [docs/INTEGRACAO-PLANNER.md](docs/INTEGRACAO-PLANNER.md) · [planner-auto/](planner-auto/README.md) | Integração com o Planner (**não roda hoje**; mantida para retomada) |
+| [db/migrations/](db/migrations/) | Esquema, funções e privilégios do banco (migrações aditivas, até a 035) |
 
-> **Produção (virada de dezembro/2026): servidor da empresa.** O Radar roda em `http://10.10.101.172` (intranet/VPN): um serviço Node atrás do nginx, PostgreSQL 17 local, login local por e-mail e senha, rotinas em timers do systemd, backup local + Veeam, deploy por puxada de Releases do GitHub, painel aberto `/status/` e API externa por Cloudflare Worker + túnel. O que está abaixo sobre Cloudflare Pages/Access, Azure e GitHub Actions descreve a **fase em nuvem** (histórico e plano de volta). Comece por [docs/ARQUITETURA-ONPREM.md](docs/ARQUITETURA-ONPREM.md).
+> **Produção: servidor da empresa.** O Radar roda em `http://10.10.101.172` (intranet/VPN): nginx na porta 80 na frente de um serviço Node (`radar.service`), PostgreSQL 17 local, login local por e-mail e senha, rotinas em timers do systemd, backup local + Veeam, deploy por puxada de pacotes do GitHub, painel aberto `/status/`. A única entrada pela internet é o Cloudflare Worker `radar-api-externa` + túnel, que só repassa `GET`/`POST` em `/api/externo/*` (API externa e MCP remoto). Versão publicada: onprem-24 (`8979aee`). O Render é apenas homologação de teste.
 
-**Em uma frase (fase em nuvem):** o Postgres (Azure) é a fonte da verdade — o time cadastra oportunidades na aba **Oportunidades** (a planilha deixou de alimentar o banco em 27/10/2026); o painel de métricas, o Microsoft Planner, os e-mails de aviso, o backup diário e o espelho no Supabase leem desse banco. As rotinas rodam no **GitHub Actions**, acionadas pelo Radar ao salvar, sem depender de computador de pessoa. Tudo atrás do Cloudflare Access (login por código no e-mail `@ctctech.com.br`).
+**Em uma frase:** o PostgreSQL do servidor é a fonte da verdade; o time cadastra oportunidades na aba **Oportunidades**; o painel de métricas, os e-mails de aviso, a API externa e o MCP leem desse banco. A planilha deixou de alimentar o banco em 27/10/2026.
 
 ## Rodar
 
@@ -91,49 +87,38 @@ scripts/
 
 ## Segurança e publicação
 
-- O repositório e o build não devem conter a planilha interna nem credenciais. `.local/`, `.env*` (exceto `.env.example`), `dist/` e arquivos temporários estão ignorados.
-- `public/_headers` aplica headers de segurança ao site estático. `wrangler.toml` configura a saída `dist/` para Cloudflare Pages.
-- O workflow em `.github/workflows/ci.yml` executa `npm ci`, testes e build em pushes e pull requests.
-- Para publicar manualmente: `npm run build` e `npx wrangler pages deploy dist`. Crie o projeto Pages e autentique o Wrangler antes da publicação.
-- Cloudflare Access precisa ser habilitado no painel Cloudflare para proteger o site por e-mail. Se a API real usar outro host, ela também precisa exigir autenticação; proteger somente o frontend não protege os dados.
-- O backend real de leitura do SharePoint permanece pendente de configuração do tenant, app registration, permissões Graph e URL do workbook. Não configure esses valores em arquivos versionados; use variáveis/segredos no ambiente de execução.
+- O repositório e o build não devem conter a planilha interna nem credenciais. `.local/`, `.env*` (exceto `.env.example`), `dist/` e arquivos temporários estão ignorados; há testes e o `check:dist` que barram dados reais.
+- `public/_headers` define os headers de segurança do site; em produção ele é servido pelo nginx do servidor.
+- A entrega segue branch, Pull Request, CI, merge por revisor, workflow **Pacote on-prem**, aprovação no environment `onprem` e puxada pelo servidor (ver [docs/GOVERNANCA-ENTREGA.md](docs/GOVERNANCA-ENTREGA.md)). A `main` é protegida por ruleset.
+- Política de segurança e como reportar vulnerabilidade: [SECURITY.md](SECURITY.md).
 
-## Dados: Postgres (Azure) como fonte da verdade
+## Dados: PostgreSQL local como fonte da verdade
 
-**Entradas:** cadastro e edição na aba **Oportunidades** (API `functions/api/oportunidades/*`, regras no banco, histórico e bloqueio otimista) e a API externa (`/api/externo/*`); a planilha `BaseLicitacao.xlsx` deixou de ser entrada em 27/10/2026. **Saídas:** painel de métricas (`GET /api/rows`), e-mails de aviso, backup e (na nuvem) integração com o Planner. Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md) e [docs/ARQUITETURA-ONPREM.md](docs/ARQUITETURA-ONPREM.md).
+**Entradas:** cadastro e edição na aba **Oportunidades** (API `functions/api/oportunidades/*`, regras no banco, histórico e bloqueio otimista) e a API externa (`/api/externo/*`). **Saídas:** painel de métricas (`GET /api/rows`), e-mails de aviso, backup, API de leitura e MCP. Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md) e [docs/ARQUITETURA-ONPREM.md](docs/ARQUITETURA-ONPREM.md).
 
-**Proteção:** a API **falha fechada**: só responde com um JWT válido do **Cloudflare Access**. Sem Access configurado, devolve 503. Escritas exigem ainda o cabeçalho anti-CSRF.
+**Proteção:** a API **falha fechada**: sem sessão válida responde 401. Escritas exigem ainda o cabeçalho anti-CSRF. No servidor, a configuração fica em `/etc/radar/` (fora do repositório):
 
-| Onde | Variável | Observação |
-|---|---|---|
-| Cloudflare Pages → Variables and Secrets | `DATABASE_URL` (**Secret**) | papel `radar_leitor` (painel, somente leitura) |
-| Cloudflare Pages → Variables and Secrets | `DATABASE_URL_APP` (**Secret**) | papel `radar_app` (cadastro; só executa as funções de cadastro) |
-| `wrangler.toml` `[vars]` | `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD` | time `ctctech-radar` e AUD da aplicação Access (não são segredos) |
-| Ambiente da integração com o Planner | `DATABASE_URL_PLANNER`, `PLANNER_EVENTOS_DIR` | papel `radar_planner` (somente leitura + controle) |
-| GitHub Actions (secrets) | `DATABASE_URL_BACKUP`, `BACKUP_PASSPHRASE`, `RCLONE_DRIVE_TOKEN` | backup diário e teste de restauração |
+| Arquivo | Conteúdo |
+|---|---|
+| `radar.env` | `DATABASE_URL` (papel `radar_leitor`, painel somente leitura) e `DATABASE_URL_APP` (papel `radar_app`, só executa as funções de cadastro) |
+| `tarefas.env` | configuração das rotinas (e-mails, expurgo, monitor) |
+| `deploy.env` | repositório e `DATABASE_URL_MIGRACAO` (papel `radar_owner`, só para migrações) |
+| `backup.env` / `backup.pass` | configuração e senha de criptografia do backup |
 
-**Acesso:** Cloudflare Access (Zero Trust, plano Free) com login por código (*One-time PIN*); política *Allow* para `@ctctech.com.br`. Perfis: **administrador** (tudo), **editor** (cadastra e edita; padrão do domínio) e **visualizador** (só consulta); **só o administrador** arquiva/restaura e gerencia listas e perfis. Para liberar outro e-mail ou domínio: Zero Trust → Access → Applications → Radar Pré-Vendas → Policies. A API valida o JWT em qualquer endereço do projeto. O flag `ACESSO_PUBLICO="true"` reabre a API sem login (uso temporário; não recomendado).
+**Acesso:** login local (e-mail + senha com scrypt). Perfis: **administrador** (tudo), **editor** (cadastra e edita) e **visualizador** (só consulta); **só o administrador** arquiva/restaura e gerencia listas, perfis e chaves. Criação de usuários e troca de senha: [docs/MANUAL-USUARIOS-E-SENHAS.md](docs/MANUAL-USUARIOS-E-SENHAS.md).
 
-`functions/_lib/rows.ts` mantém o mapeamento do painel. (O conversor da planilha foi removido com o fim da carga: ver [a decisão](docs/DECISAO-FIM-DA-CARGA-DA-PLANILHA.md).)
-
-> O código de login Microsoft (MSAL, `src/auth/`) segue no repositório, **desligado**: só ativa com `VITE_MS_CLIENT_ID`/`VITE_MS_TENANT_ID`, que não são definidos.
+`functions/_lib/rows.ts` mantém o mapeamento do painel. O código de login Microsoft (MSAL, `src/auth/`) segue no repositório, **desligado**: só ativa com `VITE_MS_CLIENT_ID`/`VITE_MS_TENANT_ID`, que não são definidos.
 
 ## Esteira CI/CD (`.github/workflows`)
 
-`pipeline.yml` (PR, push na `main`, `workflow_dispatch`) chama `ci.yml` e depois publica:
-
-| Etapa | O que garante |
+| Workflow | Papel |
 |---|---|
-| quality | `tsc`, Vitest com cobertura (regras, snapshots de métricas, mapeador Graph, validação do JWT) |
-| build | build de produção + `check:dist` (orçamento de bundle e **bloqueio de dados reais em `dist/`**) |
-| e2e | Playwright desktop + mobile, console sem erros, axe WCAG A/AA (claro e escuro), sem rolagem horizontal |
-| audit | `npm audit` (prod, high) + assinaturas de pacotes; revisão de dependências no PR |
-| ci-ok | gate único para proteção de branch |
-| preview | cada PR vira `https://pr-N.radar-prevendas.pages.dev` com comentário automático |
-| production | `main` → Cloudflare Pages (environment `production`), smoke test (200, headers, API não pública) |
-| codeql / dependabot | análise estática semanal e atualizações agrupadas (actions fixadas por SHA) |
+| `pipeline.yml` / `ci.yml` | PR e `main`: `tsc`, Vitest com cobertura, build + `check:dist` (orçamento de bundle e bloqueio de dados reais), e2e Playwright com axe, `npm audit`, revisão de dependências |
+| `codeql.yml` | análise estática |
+| `pacote-onprem.yml` | gera o pacote on-prem a partir da `main` (`npm run build:onprem` e `npm run empacotar:onprem`) e o publica após aprovação no environment `onprem` |
+| `migrar-banco.yml` e demais (`backup-*`, `restore-test`, `verificar-backup`, `planner-integracao` etc.) | pertencem ao sistema antigo, congelado e desativado; as rotinas de hoje rodam em timers do servidor |
 
-**Configuração única:** secrets `CLOUDFLARE_API_TOKEN` (permissão *Pages: Edit*, sem filtro de IP) e `CLOUDFLARE_ACCOUNT_ID`; `DEMO_MODE` ausente = build de produção real (API fora do ar vira erro visível). Além do pipeline há os workflows **Backup do banco** (diário) e **Teste de restauração do backup** (mensal). Opcional: `SITE_URL` (domínio próprio), revisores obrigatórios no environment `production` e proteção da `main` exigindo o check *CI ok*. **Rollback:** Actions → Pipeline → *Run workflow* com `ref` = commit/tag anterior.
+O servidor puxa o pacote aprovado, aplica as migrações, verifica e, se falhar, reverte (`reverter.sh`). Passo a passo e controles: [docs/GOVERNANCA-ENTREGA.md](docs/GOVERNANCA-ENTREGA.md) e [docs/OPERACAO.md](docs/OPERACAO.md).
 
 ## Verificação
 
@@ -143,11 +128,9 @@ scripts/
 
 ## Fontes de licitações
 
-- As consultas públicas usam proxy server-side restrito e somente GET para evitar expor detalhes de rede no navegador.
-- Para habilitar a fonte privada ConLicitações, configure `CONLICITACAO_TOKEN` como segredo de **produção** no projeto do Cloudflare Pages. Não coloque o token no código, em `VITE_*`, em arquivos versionados ou no navegador.
-- A documentação local da integração indica restrição por IP. Se a API responder HTTP 403, o fornecedor precisa autorizar o IP de saída do runtime usado pela aplicação; não contorne essa restrição. Se o token já apareceu em um arquivo compartilhado, rotacione-o e configure o novo valor diretamente no cofre de variáveis do deploy.
-- A fonte ConLicitações consulta os filtros e os boletins mais recentes disponíveis para a conta. O painel sinaliza falha de credencial ou IP; cobertura e correspondência precisam ser validadas com processos reais.
+- O monitor de licitações (PNCP) existe, mas está **desligado**; como ligá-lo: [docs/MONITORAMENTO-LICITACOES.md](docs/MONITORAMENTO-LICITACOES.md).
+- Para a fonte privada ConLicitações, o token fica em `/etc/radar/tarefas.env` (nunca no código, em `VITE_*`, em arquivos versionados ou no navegador). O fornecedor restringe por IP: o IP de saída precisa ser autorizado por ele (ver Parte E de [docs/REQUISITOS-INFRA.md](docs/REQUISITOS-INFRA.md)); não contorne essa restrição.
 
 ## Lacunas / próximos passos
 
-O estado atual e as melhorias planejadas estão em [docs/ROADMAP.md](docs/ROADMAP.md). Destaques: login do Planner sem depender de pessoa (app do Entra), alertas de falha, teste de uso do espelho do Supabase como banco ativo e propagar arquivamento e mudança de torre ao Planner.
+O estado atual e as melhorias planejadas estão em [docs/ROADMAP.md](docs/ROADMAP.md).
