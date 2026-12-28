@@ -2,9 +2,9 @@
 
 > **Servidor da empresa (dezembro/2026):** a URL base passou a ser a do **Worker** https://radar-api-externa.agentanalisedegoverno.workers.dev (a chave e os campos não mudam; só GET e POST). Guia passo a passo: [MANUAL-API-PASSO-A-PASSO.md](MANUAL-API-PASSO-A-PASSO.md). Arquitetura: [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md) §5.
 
-> Para só **consultar** as oportunidades (agentes, relatórios), veja [API-LEITURA.md](API-LEITURA.md): usa uma chave de escopo **leitura**.
+> Para só **consultar** as oportunidades (agentes, relatórios), veja [API-LEITURA.md](API-LEITURA.md): usa uma chave de escopo **leitura** (ou **diretoria**, só para o resumo executivo). Para IAs há também o [MCP remoto](MCP-REMOTO.md). Atualizado em 28/12/2026.
 
-Uma aplicação externa cria oportunidades no Radar Pré-Vendas **como se fosse um cadastro manual**: mesmos campos, mesmas validações e o mesmo fluxo (histórico, **e-mail de nova oportunidade** e **cartão no Planner**). A diferença é a autoria: a oportunidade fica registrada como criada por `api:<nome-da-aplicação>` e, se a aplicação informar, com o **solicitante** (quem pediu lá no sistema de origem).
+Uma aplicação externa cria oportunidades no Radar Pré-Vendas **como se fosse um cadastro manual**: mesmos campos, mesmas validações e o mesmo fluxo (histórico e **e-mail de nova oportunidade**; o cartão no Planner não é criado hoje, porque a integração não roda). A diferença é a autoria: a oportunidade fica registrada como criada por `api:<nome-da-aplicação>` e, se a aplicação informar, com o **solicitante** (quem pediu lá no sistema de origem).
 
 > ## ⚠️ Lembrete para quem mexe no Radar
 > **Mudou um campo da oportunidade (criou, renomeou, removeu ou alterou regra)? Atualize a API também.**
@@ -19,39 +19,33 @@ Uma aplicação externa cria oportunidades no Radar Pré-Vendas **como se fosse 
 | **URL base** | `https://radar-api-externa.agentanalisedegoverno.workers.dev/api/externo` (servidor da CTC, pela Cloudflare; a antiga `https://radar-prevendas.pages.dev/api/externo` foi desligada em 16/12/2026) |
 | **Autenticação** | `Authorization: Bearer rdr_...` (a chave é entregue por um administrador do Radar; trate como senha) |
 | **Criar** | `POST /oportunidades` com JSON dos campos (obrigatórios: `status`, `orgao`, `descritivo`, `data_pregao_dt`; `torre` se não enviar `linha_servico`) |
-| **Quem pediu** | campo opcional `solicitante` (texto até 120): aparece no e-mail e no Planner |
+| **Quem pediu** | campo opcional `solicitante` (texto até 120): aparece no e-mail |
 | **Não duplicar** | cabeçalho `Idempotency-Key: <id do pedido na origem>`; repetir devolve a mesma oportunidade (HTTP 200, `"idempotente": true`) |
 | **Listas válidas** | `GET /campos` (valores de status, UF, modalidade, linha de serviço etc.; mudam quando o administrador edita as listas) |
-| **Sucesso** | `201` com `id`, `codigo` (`AAAA-NNNN`) e `versao`. Guarde o `codigo`: é a chave da oportunidade no Radar e no Planner |
+| **Sucesso** | `201` com `id`, `codigo` (`AAAA-NNNN`) e `versao`. Guarde o `codigo`: é a chave da oportunidade no Radar |
 | **Erros** | `401` chave inválida ou revogada · `405` método não permitido (só GET e POST) · `429` mais de 60 chamadas por minuto · `422` dados inválidos (lista `erros` com `campo` e `mensagem`; corrija e repita com a mesma `Idempotency-Key`) · `413` corpo > 64 KB · `5xx` falha nossa (repita com a mesma `Idempotency-Key`) |
 | **Especificação** | [api-externa.openapi.json](api-externa.openapi.json) (OpenAPI 3, gerada dos campos do formulário; importe no Postman/Insomnia ou gere um cliente) |
-| **Testar sem sujar a base** | `POST /oportunidades?simular=true`: valida tudo e devolve como ficaria, com a prévia do e-mail e do cartão do Planner, **sem gravar nada, sem enviar e-mail e sem criar cartão**. Não existe ambiente de teste separado: sem `?simular`, toda chamada cria uma oportunidade **real** |
+| **Testar sem sujar a base** | `POST /oportunidades?simular=true`: valida tudo e devolve como ficaria, com a prévia do e-mail, **sem gravar nada e sem enviar e-mail**. Não existe ambiente de teste separado: sem `?simular`, toda chamada cria uma oportunidade **real** |
 | **Documentação interativa** | No Radar: *Administração → API → Como chamar* (campos e listas sempre atuais, exemplos de `curl` e um painel para testar a simulação) |
 | **Chamar de onde** | sempre de servidor (nunca do navegador: a chave ficaria exposta) |
 
-## Teste ponta a ponta e entrada em produção
+## Teste e entrada de uma aplicação nova
 
-### Já validado (28/10/2026)
-- Migração `020` aplicada em produção; código publicado; regra **Bypass** do Cloudflare Access criada só para `/api/externo/*` (o painel e o resto da API continuam protegidos).
-- Sem chave ou com chave inexistente a API responde `401`; os demais caminhos respondem `302` (Access).
-- A função de criação foi executada **no banco de produção dentro de uma transação desfeita** (nada ficou gravado): criou como `web`, com `criado_por = api:<cliente>`, `solicitante`, versão 1, código `AAAA-NNNN`, **um** pedido de e-mail na fila e, repetida com a mesma `Idempotency-Key`, devolveu **a mesma oportunidade** com `idempotente = true`.
-- 502 testes automáticos (banco real em memória, rotas, segurança, e-mail, esquema OpenAPI).
+A API está em produção no servidor da empresa (única entrada pela internet: o Worker da Cloudflare). Para liberar uma aplicação nova:
 
-### Falta (precisa de uma pessoa)
 1. **Criar a chave** de teste (`teste-api`) em *Administração → API* e guardá-la.
-2. **Rodar o roteiro automático.** Comece pela **simulação** (`--simular`), que não grava nada e mostra a prévia do e-mail e do cartão. Só rode o modo completo (cria 1 oportunidade de teste, com e-mail e cartão reais; avise o time) quando quiser provar o fluxo de ponta a ponta:
+2. **Rodar o roteiro automático** apontando para o Worker. Comece pela **simulação** (`--simular`), que não grava nada. Só rode o modo completo (cria 1 oportunidade de teste, com e-mail real; avise o time) quando quiser provar o fluxo de ponta a ponta:
    ```powershell
    $env:RADAR_API_CHAVE = Read-Host "Cole a chave"
-   node scripts/teste-api-externa.mjs --simular   # RECOMENDADO: tudo sem gravar nada (nem e-mail, nem cartão)
+   node scripts/teste-api-externa.mjs --simular   # RECOMENDADO: tudo sem gravar nada
    node scripts/teste-api-externa.mjs --sem-criar # só leitura (não cria nada)
    node scripts/teste-api-externa.mjs             # completo: CRIA 1 oportunidade de teste de verdade
    ```
-   O script confere: 401 sem chave, catálogo, validações (422/400), criação (201, código, `api:<cliente>`, solicitante, `fonte = web`) e a repetição com a mesma `Idempotency-Key` (200, mesma oportunidade). No fim lista o que conferir no e-mail e no Planner.
-3. **Conferir o e-mail e o cartão:** o e-mail "Nova oportunidade" chegou com *Cadastrada por: api:...* e *Solicitante (via API)*; em cerca de 1 minuto surgiu **um** cartão no Planner (plano ITS, coluna PROSPECT). Peça a conferência do banco a quem mantém o Radar (consulta abaixo).
-4. **Limpar:** arquivar a oportunidade de teste no Radar, apagar o cartão do Planner e **revogar a chave `teste-api`**.
+   O script confere: 401 sem chave, catálogo, validações (422/400), criação (201, código, `api:<cliente>`, solicitante, `fonte = web`) e a repetição com a mesma `Idempotency-Key` (200, mesma oportunidade).
+3. **Conferir o e-mail:** o aviso de nova oportunidade chegou com *Cadastrada por: api:...* e *Solicitante (via API)* (até 5 minutos, ciclo do `radar-emails.timer`).
+4. **Limpar:** arquivar a oportunidade de teste no Radar e **revogar a chave `teste-api`**.
 5. **Chave real:** criar a chave com o nome da aplicação integradora e entregá-la por canal seguro (cofre de senhas). Uma chave por aplicação; para trocar, crie a nova e revogue a antiga.
-6. **Limite de requisições:** a própria função limita cada IP a 60 requisições por minuto, cada chave de API a 60 por minuto e cada IP a 10 chamadas com chave inválida por minuto. Acima disso a resposta é `429` com o cabeçalho `Retry-After` (segundos). A contagem é por instância da função, não global. Uma regra de WAF do Cloudflare (*Security → WAF → Rate limiting rules*, `URI Path starts with "/api/externo"`) exige domínio próprio na conta e está no roadmap de segurança ([ROADMAP.md](ROADMAP.md)).
-
+6. **Limite de requisições:** a própria função limita cada IP a 60 requisições por minuto, cada chave de API a 60 por minuto e cada IP a 10 chamadas com chave inválida por minuto. Acima disso a resposta é `429` com o cabeçalho `Retry-After` (segundos). A contagem é por processo do servidor, não global; uma regra de limite na Cloudflare para o Worker está no [ROADMAP.md](ROADMAP.md) (N19).
 ### Conferência no banco (administrador, depois do teste)
 ```sql
 -- a oportunidade criada pela API e seu aviso de e-mail

@@ -1,28 +1,35 @@
 # MCP remoto: liberar a consulta das oportunidades para outras pessoas e outras IAs
 
-Servidor MCP **somente leitura**, hospedado no próprio Radar. Ninguém instala nada: o agente aponta para uma URL e envia a chave de leitura.
+Atualizado em 28/12/2026. Servidor MCP **somente leitura**, hospedado no próprio Radar. Ninguém instala nada: o agente aponta para uma URL e envia a chave de leitura.
 
 ```
 Agente (Claude.ai, Copilot Studio, Claude Code, Gemini CLI, Cursor...)
-   --HTTP POST (rede interna/VPN) + "Authorization: Bearer rdr_..."-->  http://10.10.101.172/api/externo/mcp
+   --POST + "Authorization: Bearer rdr_..."-->  http://10.10.101.172/api/externo/mcp            (rede interna/VPN)
+                                           ou  https://radar-api-externa.agentanalisedegoverno.workers.dev/api/externo/mcp  (Worker público)
         --> banco, pelo papel radar_leitor (só SELECT)
 ```
 
 | | |
 |---|---|
-| **URL** | `http://10.10.101.172/api/externo/mcp` |
-| **Autenticação** | `Authorization: Bearer rdr_...` com uma chave de **Leitura** (Administração → IA (MCP)) |
+| **URL** | `http://10.10.101.172/api/externo/mcp` (rede interna/VPN) ou `https://radar-api-externa.agentanalisedegoverno.workers.dev/api/externo/mcp` (Worker público, HTTPS) |
+| **Autenticação** | `Authorization: Bearer rdr_...` com uma chave de **Leitura completa** ou **Diretoria** (Administração → IA (MCP)) |
 | **Transporte** | MCP "Streamable HTTP", sem sessão, respostas em JSON |
-| **Ferramentas** | `listar_oportunidades`, `ver_oportunidade`, `listar_campos` (todas somente leitura) |
+| **Ferramentas** | `listar_oportunidades`, `ver_oportunidade`, `listar_campos` e `resumo_executivo` (todas somente leitura; a chave Diretoria só enxerga a última) |
 | **Dados** | todos os campos, **inclusive valores e custos internos** (decisão atual: sem "leitura restrita") |
+
+## Caminhos de acesso
+
+- **Rede interna/VPN:** direto no servidor, `http://10.10.101.172/api/externo/mcp`.
+- **Worker público:** o Worker da Cloudflare `radar-api-externa` já repassa o MCP ao servidor (sem chave responde 401). Por esse caminho o Worker só repassa GET e POST. O acesso é em HTTPS, com a chave Bearer.
+- **Ainda não foi validado com um cliente de IA na nuvem** (ChatGPT, Claude no navegador, Gemini). Expor o MCP a esses clientes é uma **decisão de segurança** (itens N42 e N43 do [ROADMAP.md](ROADMAP.md)); o perfil **Diretoria** limita o que a chave enxerga ao resumo executivo.
 
 Para quem prefere instalar localmente, existe o [servidor MCP local](../mcp/README.md) (mesmas ferramentas).
 
 ## Antes de liberar para alguém
 
-1. **Uma chave por pessoa ou agente**, criada em Administração → **IA (MCP)** → aba Chaves (sempre de leitura), com o nome de quem usa (ex.: `maria-claude`). Assim dá para revogar uma sem afetar as outras.
+1. **Uma chave por pessoa ou agente**, criada em Administração → **IA (MCP)** → aba Chaves (sempre de leitura; escolha o perfil Diretoria ou Leitura completa), com o nome de quem usa (ex.: `maria-claude`). Assim dá para revogar uma sem afetar as outras.
 2. A chave aparece **uma única vez**: a pessoa guarda no cofre de senhas, nunca em chat, e-mail ou planilha.
-3. Quem tem a chave vê **todos os dados**, inclusive valores e custos. Trate-a como senha.
+3. Quem tem uma chave de **Leitura completa** vê **todos os dados**, inclusive valores e custos (a de **Diretoria** vê só o resumo executivo). Trate-a como senha.
 4. Ao usar IA de terceiros (Anthropic, Microsoft, Google, OpenAI), os dados das oportunidades passam por esses provedores. Use **contas corporativas** (que, em geral, não treinam com seus dados) e confirme a política de segurança/LGPD da empresa.
 5. Limite: 60 requisições por minuto por chave. Não há ainda registro de quem consultou o quê.
 
@@ -32,7 +39,7 @@ Ao criar a chave (Administração → IA (MCP) → Chaves) há dois perfis:
 
 | Perfil | O que a IA enxerga |
 |---|---|
-| **Diretoria** (`executivo`, recomendado para IA na nuvem) | **Só** a ferramenta `resumo_executivo` (e `GET /api/externo/resumo-executivo`): números agregados por status, motivos de No Go (todos), valor barrado por certificação, concorrentes que venceram e lacunas de dados. **Nunca** oportunidades individuais, pessoas, margem ou custos. |
+| **Diretoria** (`executivo`, o padrão; o perfil indicado para qualquer IA fora da empresa) | **Só** a ferramenta `resumo_executivo` (e `GET /api/externo/resumo-executivo`): números agregados por status, motivos de No Go (todos), valor barrado por certificação, concorrentes que venceram e lacunas de dados. **Nunca** oportunidades individuais, pessoas, margem ou custos. |
 | **Leitura completa** (`leitura`) | As 4 ferramentas, com todos os campos de cada oportunidade. |
 
 Como a separação é garantida: a chave `executivo` só vê `resumo_executivo` no `tools/list`; qualquer outra ferramenta responde "Ferramenta desconhecida" (não revela o que existe além do perfil) e a API de leitura devolve 403. Testes: `functions/api/seguranca.test.ts` e `db/testes/api-externa.test.ts` (migração 035).

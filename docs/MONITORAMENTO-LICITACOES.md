@@ -1,6 +1,6 @@
 # Módulo de monitoramento de licitações
 
-> **Atenção (18/11/2026):** o banco de produção migrou do Neon para o **Azure Database for PostgreSQL**. Onde este documento diz "Neon", leia o banco do Azure (o restante segue valendo). Ver [`MIGRACAO-AZURE.md`](MIGRACAO-AZURE.md).
+> Atualizado em 28/12/2026. **Estado em produção:** a aba **Licitações** (painel de certames, alerta de prazo, checklist e busca no PNCP) está em uso. O **acompanhamento automático** (coletor com histórico e alertas de mudança) existe, empacotado no servidor como `radar-monitor.timer`, mas está **desligado** (item N25 do [ROADMAP.md](ROADMAP.md)).
 
 ## Escopo desta entrega
 
@@ -22,13 +22,12 @@ Quando a oportunidade deixa essas etapas ou é arquivada, o monitoramento é pau
 - **Compras.gov.br:** disponível na interface para cadastro do vínculo, mas o coletor desta primeira entrega não consulta essa fonte automaticamente. O endpoint de detalhe por identificador precisa de validação de contrato ponta a ponta antes de ativar.
 - **Associação automática:** ainda não se confirma um processo apenas pelo nome do órgão ou texto do objeto. O usuário confirma o identificador oficial no módulo para evitar monitorar um certame incorreto. A descoberta e sugestão automática de candidatos é a próxima etapa.
 
-## Instalação
+## Como ligar o coletor (no servidor da empresa)
 
-1. Revisar e aplicar `db/migrations/021_monitoramento_licitacoes.sql` no Neon usando o mesmo processo de migrações do Radar e o papel proprietário do banco. A migração é aditiva; não substitui tabelas de oportunidades.
-2. A migração `026_monitor_papel_coletor.sql` cria o papel `radar_monitor` (NOLOGIN, privilégio mínimo: só as tabelas do monitor e as colunas `id` e `arquivado_em` de oportunidades). Defina o login e a senha fora do Git (`ALTER ROLE radar_monitor WITH LOGIN PASSWORD '...'`) e cadastre no GitHub o secret `DATABASE_URL_MONITOR` com a conexão desse papel (host `-pooler`, `sslmode=require`). Não use `radar_app` nem o proprietário.
-3. Verificar o workflow **Monitoramento de licitações** em Actions. Ele roda a cada 30 minutos e também pode ser executado manualmente.
-4. Fazer vínculo de teste para um processo real publicado no PNCP e informar o identificador oficial CNPJ/ano/sequencial. Confirmar a primeira coleta, depois uma segunda coleta e o registro de falha simulada antes de habilitar para a equipe.
-
+1. A migração db/migrations/021_monitoramento_licitacoes.sql já faz parte das migrações aplicadas pelo deploy (aditiva; não substitui tabelas de oportunidades). A `026_monitor_papel_coletor.sql` cria o papel `radar_monitor` (privilégio mínimo: só as tabelas do monitor e as colunas `id` e `arquivado_em` de oportunidades).
+2. O instalador do servidor já grava DATABASE_URL_MONITOR (papel `radar_monitor`) em /etc/radar/tarefas.env; nenhuma senha vai para o Git.
+3. Validar com um vínculo de teste para um processo real publicado no PNCP (identificador oficial CNPJ/ano/sequencial): primeira coleta, segunda coleta e uma falha simulada.
+4. Só então ligar o timer: sudo systemctl enable --now radar-monitor.timer (a cada 30 minutos; roda apenas com o servidor em modo producao). Acompanhar no painel /status/ e com journalctl -u radar-monitor -n 50 --no-pager.
 ## Comportamento de coleta
 
 - Primeira coleta bem-sucedida grava a linha de base; não gera alerta de mudança só por ser a primeira observação.
@@ -50,7 +49,7 @@ O módulo não infere convocação, vitória, contratação ou posição ao vivo
 - [ ] Segunda coleta sem alteração não duplica evento.
 - [ ] Alteração de conteúdo gera evento deduplicado e alerta aberto.
 - [ ] Falha da API preserva snapshot anterior e deixa erro visível.
-- [ ] Acesso anônimo à API continua bloqueado pelo middleware atual do Radar.
+- [ ] Acesso sem sessão à API continua bloqueado (401).
 - [ ] Build, testes, segurança e E2E passam antes do merge/publicação.
 
 ## Descoberta assistida de candidatos PNCP
@@ -63,8 +62,7 @@ Após selecionar um candidato, confirme o identificador PNCP e a URL gerada ante
 
 ### Habilitar a rotina agendada
 
-O workflow tem uma proteção de ativação: a agenda de 30 minutos só consulta fontes quando a variável de repositório `MONITOR_LICITACOES_ENABLED` estiver definida como `true`. Isso evita executar uma rotina sem migração/credenciais. Para liberar a agenda, primeiro aplique a migração e valide a coleta manual; depois configure o secret `DATABASE_URL_MONITOR` e a variável `MONITOR_LICITACOES_ENABLED=true`. O disparo manual permanece disponível para testes e falha explicitamente se o secret estiver ausente.
-
+O coletor só roda quando o timer está habilitado (hoje **não está**). Antes de habilitar, valide a coleta manual com um vínculo de teste, como descrito em *Como ligar o coletor*.
 
 ### Elegibilidade e vínculo automático
 
@@ -72,7 +70,7 @@ A fila inclui oportunidades não arquivadas com status Prospect, Go, Onboarding,
 
 Quando o campo Site contém uma URL oficial canônica do PNCP (`/app/editais/{CNPJ}/{ano}/{sequencial}`), a migração/trigger extrai o identificador e cria o vínculo automaticamente. Quando há somente número de processo ou uma página genérica do portal, o registro permanece pendente para evitar associação errada; a busca de candidatos atual é uma descoberta auxiliar e não cobre todos os certames, especialmente processos encerrados/suspensos.
 
-A coleta automática continua protegida por `MONITOR_LICITACOES_ENABLED=true` e requer `DATABASE_URL_MONITOR` com privilégio mínimo. Habilitar a variável somente depois de aplicar e validar a migração no ambiente alvo.
+A coleta automática requer `DATABASE_URL_MONITOR` com privilégio mínimo e o timer habilitado, o que só deve ser feito depois de validar a coleta no servidor.
 
 ## Painel de certames (aba Licitações)
 
@@ -87,7 +85,7 @@ A aba abre como um painel de urgência, calculado só com os dados do cadastro d
 - **Fontes públicas (diagnóstico):** bloco recolhido (Compras.gov.br e ConLicitações); só consulta quando aberto.
 - Regras em `src/features/licitacoes/noc.ts` (funções puras, com testes).
 
-O acompanhamento automático com histórico e alertas de mudança (migração 021, secret `DATABASE_URL_MONITOR` e `MONITOR_LICITACOES_ENABLED=true`) continua desligado; é a Fase 2.
+O acompanhamento automático com histórico e alertas de mudança (migração 021 e `radar-monitor.timer`) continua desligado.
 
 ### Segurança do gatilho (021)
 

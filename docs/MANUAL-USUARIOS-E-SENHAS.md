@@ -86,4 +86,4 @@ No servidor: `sudo radar-senha admin@ctctech.com.br` (define a senha direto).
 
 ## 7. Referência técnica
 
-Configuração (`/etc/radar/radar.env`): `AUTENTICACAO=local` e `URL_PUBLICA=http://10.10.101.172`. Detalhes de implementação e segurança em [ONPREM.md](ONPREM.md) (seção 6.1.1). Na virada, a cópia do banco **não pode apagar as senhas** (tabela `credenciais_locais`): veja [ONPREM-VIRADA.md](ONPREM-VIRADA.md).
+Configuração (`/etc/radar/radar.env`): `AUTENTICACAO=local` e `URL_PUBLICA=http://10.10.101.172`. Detalhes de implementação e segurança em [ONPREM.md](ONPREM.md). A tabela `credenciais_locais` (as senhas) entra no backup; ao restaurar ou copiar dados para o servidor, **não a esvazie**.

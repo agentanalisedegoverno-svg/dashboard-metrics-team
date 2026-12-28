@@ -1,56 +1,50 @@
 # Documentação
 
-Índice dos documentos. Comece por **ARQUITETURA-ONPREM** (como a produção está montada: servidor da empresa) e **ONPREM-VIRADA** (roteiro da virada). Até a virada o banco de produção foi o **Azure Database for PostgreSQL** (desde 18/11/2026); documentos da fase em nuvem trazem um aviso no topo.
+Atualizado em 28/12/2026. Produção: servidor da empresa (nginx + Node + PostgreSQL local, versão publicada onprem-24, `8979aee`). O que não faz mais parte dessa arquitetura (Cloudflare Pages/Access, Azure, Neon, carga da planilha) foi removido destes documentos; as raras menções que sobraram são avisos de legado.
 
-## Servidor da empresa (produção)
+## Comece por aqui
 
+- [HISTORIA-DA-SOLUCAO.md](HISTORIA-DA-SOLUCAO.md): **a história da solução**, do problema à arquitetura de hoje (leitura recomendada para quem chega agora)
 - [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md): **arquitetura atual** (componentes, login local, API externa, entrega, backup, observabilidade, riscos)
-- [ONPREM-VIRADA.md](ONPREM-VIRADA.md): roteiro da virada, validação, rollback e pendências de segurança
-- [ONPREM.md](ONPREM.md): instalação e operação do servidor, painel `/status/`
-- [GOVERNANCA-ENTREGA.md](GOVERNANCA-ENTREGA.md): **governança da entrega** (PR, CI, revisão, aprovação do deploy, reversão), estado real dos controles e lacunas
-- [ONPREM-PEDIDO-TI.md](ONPREM-PEDIDO-TI.md): pedido à TI (DNS, certificado, rede, backup)
-- [KT-DEPLOY-SERVIDOR-CTC.md](KT-DEPLOY-SERVIDOR-CTC.md): registro do deploy no servidor
+- [DIAGRAMAS.md](DIAGRAMAS.md): catálogo de diagramas da solução (SVG em [`diagramas/`](diagramas/))
+- [GOVERNANCA-ENTREGA.md](GOVERNANCA-ENTREGA.md): **governança da entrega** (branch, PR, CI, revisão, aprovação do deploy, reversão), estado real dos controles e lacunas
+- [ROADMAP.md](ROADMAP.md): backlog por criticidade e entregas. **Regra: toda alteração na solução atualiza o roadmap** (cobrada no CI)
 
-## Operação e recuperação (fase em nuvem)
+## Operação do servidor
 
-- [OPERACAO.md](OPERACAO.md): Operação do Radar Pré-Vendas
-- [BACKUP.md](BACKUP.md): Backup do banco (Neon → Google Drive e espelho no Supabase)
-- [MIGRACAO-AZURE.md](MIGRACAO-AZURE.md): Banco no Azure (Azure Database for PostgreSQL)
-- [PLANO-DE-ACAO-BANCO.md](PLANO-DE-ACAO-BANCO.md): Plano de ação: banco gratuito, redundância e backup
-- [INCIDENTE-2026-11-17-NEON.md](INCIDENTE-2026-11-17-NEON.md): Incidente: banco bloqueado por cota (17–18/11/2026)
-- [CONTAS-E-SERVICOS.md](CONTAS-E-SERVICOS.md): Contas e serviços (mapa para centralização)
-- [REQUISITOS-INFRA.md](REQUISITOS-INFRA.md): Arquitetura atual (front, workers e banco) e requisitos de infraestrutura, com rede, segredos, capacidade e riscos; a Parte E traz a máquina com IP fixo
+- [ONPREM.md](ONPREM.md): instalação e operação do servidor, modos, painel `/status/`, comandos
+- [OPERACAO.md](OPERACAO.md): rotinas (timers), configuração, chaves de API, backup, deploy, solução de problemas, troca de senhas
+- [BACKUP.md](BACKUP.md): backup do PostgreSQL local (4 vezes ao dia + Veeam), teste de restauração e recuperação de desastre
+- [DIAGNOSTICO.md](DIAGNOSTICO.md): erros 502/503, origem da resposta, código da requisição, log
+- [HOMOLOG.md](HOMOLOG.md): ambiente de homologação (Render), só para teste
+- [ONPREM-VIRADA.md](ONPREM-VIRADA.md): o que foi feito na virada de 16/12/2026, validação, emergência/reversão e pendências de segurança
+- [ONPREM-PEDIDO-TI.md](ONPREM-PEDIDO-TI.md): pendências com a TI (VPN, firewall, IP de saída, Veeam, DNS/certificado)
+- [REQUISITOS-INFRA.md](REQUISITOS-INFRA.md): requisitos de infraestrutura (rede, segredos, capacidade, riscos); a Parte E trata do IP de saída para a ConLicitações
+- [CONTAS-E-SERVICOS.md](CONTAS-E-SERVICOS.md): contas e serviços em uso, mapa de segredos e centralização
 
-## Produto e integrações
+## Integrações e IA (API, MCP)
 
-- [CADASTRO-OPORTUNIDADES.md](CADASTRO-OPORTUNIDADES.md): Especificação: cadastro de oportunidades na aplicação web
-- [EMAIL-NOVAS-OPORTUNIDADES.md](EMAIL-NOVAS-OPORTUNIDADES.md): E-mail a cada nova oportunidade
-- [INTEGRACAO-PLANNER.md](INTEGRACAO-PLANNER.md): Integração Radar → Microsoft Planner
-- [MONITORAMENTO-LICITACOES.md](MONITORAMENTO-LICITACOES.md): Módulo de monitoramento de licitações
-- [API-EXTERNA.md](API-EXTERNA.md): API externa: criar oportunidades a partir de outra aplicação
-- [MANUAL-API-PASSO-A-PASSO.md](MANUAL-API-PASSO-A-PASSO.md): manual da API (URL do servidor da CTC, chave, exemplos, erros) para ajustar a outra solução
+- [API-EXTERNA.md](API-EXTERNA.md): API para outras aplicações criarem oportunidades (chave `rdr_...`, escopo escrita)
+- [MANUAL-API-PASSO-A-PASSO.md](MANUAL-API-PASSO-A-PASSO.md): manual da API (URL, chave, exemplos, erros)
+- [API-LEITURA.md](API-LEITURA.md): API de leitura (escopos leitura e executivo), para agentes e relatórios
+- [MCP-REMOTO.md](MCP-REMOTO.md): MCP remoto somente leitura (`POST /api/externo/mcp`), caminhos de acesso e perfil Diretoria
+- [../mcp/README.md](../mcp/README.md): servidor MCP local somente leitura (agentes de IA consultam as oportunidades)
+- [API-COMPRAS-GOV-ENDPOINTS.md](API-COMPRAS-GOV-ENDPOINTS.md): mapa dos endpoints da API Compras.gov.br (Dados Abertos)
+- [EMAIL-NOVAS-OPORTUNIDADES.md](EMAIL-NOVAS-OPORTUNIDADES.md): e-mail a cada nova oportunidade (SMTP do Gmail)
+- [MONITORAMENTO-LICITACOES.md](MONITORAMENTO-LICITACOES.md): monitor de licitações (PNCP); existe, mas está desligado
+- [INTEGRACAO-PLANNER.md](INTEGRACAO-PLANNER.md): integração Radar → Planner (**não roda hoje**; regras mantidas para o caso de retomada)
+
+## Produto e regras de negócio
+
+- [ARQUITETURA.md](ARQUITETURA.md): regras de negócio, modelo de dados, privilégios e decisões
+- [CADASTRO-OPORTUNIDADES.md](CADASTRO-OPORTUNIDADES.md): especificação do cadastro de oportunidades na aplicação web
 - [MANUAL-USUARIOS-E-SENHAS.md](MANUAL-USUARIOS-E-SENHAS.md): criar usuário, perfis e redefinir senha (login local)
-- [API-LEITURA.md](API-LEITURA.md): API de leitura: consultar as oportunidades (somente visualização, para agentes e relatórios)
-- [DIAGNOSTICO.md](DIAGNOSTICO.md): Diagnóstico de erros (503/502): origem da resposta, código da requisição, log e `/api/diagnostico`
-- [MCP-REMOTO.md](MCP-REMOTO.md): MCP remoto somente leitura (Claude.ai, Copilot Studio, Gemini, GPT personalizado): como liberar para outras pessoas
-- [../mcp/README.md](../mcp/README.md): servidor MCP somente leitura (agentes de IA consultam as oportunidades; depende da API de leitura)
-- [API-COMPRAS-GOV-ENDPOINTS.md](API-COMPRAS-GOV-ENDPOINTS.md): API Compras.gov.br (Dados Abertos) — mapa dos endpoints
 
-## Arquitetura e testes
+## Testes e qualidade
 
-- [ARQUITETURA.md](ARQUITETURA.md): Arquitetura do Radar Pré-Vendas
-- [DIAGRAMAS.md](DIAGRAMAS.md): Diagramas do Radar Pré-Vendas
-- [TESTES.md](TESTES.md): Testes: regressão, carga, desempenho e segurança
-- [ROADMAP.md](ROADMAP.md): Roadmap por criticidade e entregas. **Regra: toda alteração na solução atualiza o roadmap** (cobrada no CI)
+- [TESTES.md](TESTES.md): regressão, carga, desempenho e segurança; como rodar e achados
 
-## Histórico (referência; parte pode estar superada)
+## Referência
 
-- [CARGA-DE-DADOS.md](CARGA-DE-DADOS.md): Carga de dados (planilha → Postgres, por merge)
-- [AGENTE-DE-CARGA.md](AGENTE-DE-CARGA.md): Carga automática da planilha (planilha → banco, por merge)
-- [DECISAO-FIM-DA-CARGA-DA-PLANILHA.md](DECISAO-FIM-DA-CARGA-DA-PLANILHA.md): Decisão: o banco não é mais alimentado pela planilha do Excel
-
-## Observações
-
-- `api-externa.openapi.json`: especificação OpenAPI da API externa (gerada; ver API-EXTERNA.md).
-- `api-leitura.openapi.json`: especificação OpenAPI só de leitura, para importar em um GPT personalizado (gerada; mesmo comando `UPDATE_OPENAPI=1`).
-- `diagramas/`: diagramas SVG gerados por `scripts/gerar-diagramas.mjs`. Os diagramas D02, D03, D12, D15 e D17 ainda mostram o Neon e devem ser regerados.
+- `api-externa.openapi.json` e `api-leitura.openapi.json`: especificações OpenAPI (geradas; ver API-EXTERNA.md e API-LEITURA.md).
+- `diagramas/`: diagramas SVG gerados por `scripts/gerar-diagramas.mjs` (descritos em DIAGRAMAS.md).
