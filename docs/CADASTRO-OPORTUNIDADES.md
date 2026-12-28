@@ -63,7 +63,7 @@ Campos derivados (nunca digitados): `ano`, `mes` (de `data_pregao`) e `sla` = di
 
 ## 3. Origem dos dados e legado da planilha
 
-Desde 27/10/2026 há **uma só porta de entrada**: o cadastro no Radar web (formulário ou API externa). Ao salvar, o sistema avisa de **possível duplicata** (mesmo processo + órgão + data). O que veio da planilha ficou no banco como legado: coluna onte = 'planilha' nas linhas antigas e as colunas chave_planilha, editado_na_web e usente_na_planilha, sem uso; a função de carga total antiga segue bloqueada pelo banco.
+Desde 27/10/2026 há **uma só porta de entrada**: o cadastro no Radar web (formulário ou API externa). Ao salvar, o sistema avisa de **possível duplicata** (mesmo processo + órgão + data). O que veio da planilha ficou no banco como legado: coluna `fonte = 'planilha'` nas linhas antigas e as colunas chave_planilha, editado_na_web e `ausente_na_planilha`, sem uso; a função de carga total antiga segue bloqueada pelo banco.
 ## 4. Validações
 
 **Bloqueiam o salvamento** (erro): Status, Data Pregão, Órgão, Descritivo e Torre obrigatórios; valores monetários ≥ 0; datas válidas; Data Pregão ≥ Data de distribuição; opções só das listas; Motivo de NO GO obrigatório se No Go; Motivo do Lost obrigatório se Lost; Valor CTC obrigatório se Win; limites de tamanho.
@@ -142,7 +142,7 @@ Mantemos a base atual (React 19, TypeScript, Tailwind v4, componentes no padrão
 
 ## 8. Entrega em fases (concluída)
 
-O cadastro foi entregue em fases, todas concluídas: **F0** especificação; **F1** banco (migração aditiva, listas normalizadas, histórico, papel adar_app); **F2** API com validação, auditoria, bloqueio otimista, CSRF e papéis; **F3** front (formulário, grade, edição, histórico; E2E, axe sem violações, visual de 390 a 7680 px); **F4** convivência com a planilha; **F5** encerramento da planilha (27/10/2026). Não há fase pendente; o que vem a seguir está no [ROADMAP.md](ROADMAP.md).
+O cadastro foi entregue em fases, todas concluídas: **F0** especificação; **F1** banco (migração aditiva, listas normalizadas, histórico, papel `radar_app`); **F2** API com validação, auditoria, bloqueio otimista, CSRF e papéis; **F3** front (formulário, grade, edição, histórico; E2E, axe sem violações, visual de 390 a 7680 px); **F4** convivência com a planilha; **F5** encerramento da planilha (27/10/2026). Não há fase pendente; o que vem a seguir está no [ROADMAP.md](ROADMAP.md).
 
 ## 9. Decisões registradas
 
