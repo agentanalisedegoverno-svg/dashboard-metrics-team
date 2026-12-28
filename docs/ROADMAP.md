@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Atualizado em 28/12/2026.** Produção: servidor da empresa `srv-radar-prevendas` (`http://10.10.101.172`), versão publicada `onprem-24` (ver [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md)). O backlog vigente é a **seção 0**, ordenado por **criticidade** e, dentro de cada nível, por **prioridade**. As seções 1 em diante são histórico e backlog de produto antigo (parte superada pela virada para o servidor da empresa e pela migração Neon → Azure → servidor próprio; os itens afetados estão marcados).
+> **Atualizado em 28/12/2026.** Produção: servidor da empresa `srv-radar-prevendas` (`http://10.10.101.172`), versão publicada `onprem-25` (ver [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md)). O backlog vigente é a **seção 0**, ordenado por **criticidade** e, dentro de cada nível, por **prioridade**. As seções 1 em diante são histórico e backlog de produto antigo (parte superada pela virada para o servidor da empresa e pela migração Neon → Azure → servidor próprio; os itens afetados estão marcados).
 
 ## Regra de governança: o roadmap acompanha a solução
 
@@ -99,6 +99,7 @@ dr_... trafega em http na rede interna e o cliente local (mcp/) recusa http; dep
 
 | Data | Versão | Entrega |
 |---|---|---|
+| 28/12/2026 | onprem-25 | **Primeiro deploy real com a aprovação do revisor, e segurança de dependências zerada:** o *Pacote on-prem* do commit `12bce59` ficou em *waiting* até a aprovação em *Review deployments* e foi instalado pelo servidor em cerca de 5 segundos (backup pré-deploy, 0 migrações, `/healthz` ok, `onprem-25-12bce59`); o bypass de administradores do ambiente `onprem` foi desligado; o job *Roadmap atualizado* (N38) está ativo no CI; os 4 alertas do Dependabot (1 crítico) foram fechados e o `npm audit` agora cobre também o `mcp/`; entraram o lote de 11 dependências (#213) e o `nodemailer` 11 (#214). Registro completo em [GOVERNANCA-ENTREGA.md](GOVERNANCA-ENTREGA.md). **A testar por pessoas:** login e tela principal, envio de e-mail de nova oportunidade e o MCP com chave Diretoria |
 | 28/12/2026 | — | **Auditoria de dependências também no cliente MCP local:** o job *Auditoria de dependências* passa a rodar `npm audit --prefix mcp --omit=dev --audit-level=high`; antes só a raiz era auditada e os alertas do `cross-spawn` (crítico e dois altos) e do `hono` em `mcp/package-lock.json` não reprovavam o CI |
 | 28/12/2026 | — | **Nota de decisão do N42:** novo [DECISAO-N42-MCP-NA-NUVEM.md](DECISAO-N42-MCP-NA-NUVEM.md) (fatos verificados, o que sai do servidor com a chave Diretoria, opções A a D, recomendação de piloto de 30 dias só com Diretoria e Worker restrito, roteiro de validação de 8 itens). **A decisão continua pendente** |
 | 28/12/2026 | — | **Manual do MCP no repositório:** novo [MANUAL-MCP.md](MANUAL-MCP.md), passo a passo para o administrador (perfis Diretoria × Leitura completa, criar a chave, testar com `scripts/teste-mcp.mjs`, conectar Claude Code, claude.ai e ChatGPT com a Action só do resumo, problemas comuns, segurança e revogação) |

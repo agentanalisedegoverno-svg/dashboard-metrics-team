@@ -1,6 +1,6 @@
 # Documentação
 
-Atualizado em 28/12/2026. Produção: servidor da empresa (nginx + Node + PostgreSQL local, versão publicada onprem-24, `8979aee`). O que não faz mais parte dessa arquitetura (Cloudflare Pages/Access, Azure, Neon, carga da planilha) foi removido destes documentos; as raras menções que sobraram são avisos de legado.
+Atualizado em 28/12/2026. Produção: servidor da empresa (nginx + Node + PostgreSQL local, versão publicada onprem-25, `12bce59`). O que não faz mais parte dessa arquitetura (Cloudflare Pages/Access, Azure, Neon, carga da planilha) foi removido destes documentos; as raras menções que sobraram são avisos de legado.
 
 ## Comece por aqui
 
