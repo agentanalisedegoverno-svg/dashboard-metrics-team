@@ -65,7 +65,8 @@ function ConectarIA() {
 
       <Cartao titulo="Passo 1 · Crie uma chave">
         <p className="text-[13px] text-ink-soft">
-          Na aba <strong>Chaves</strong>, crie uma chave (ex.: <code>mcp-maria</code>). Ela aparece uma única vez. Guarde-a só na configuração da ferramenta: <strong>nunca a cole numa conversa</strong>.
+          Na aba <strong>Chaves</strong>, crie uma chave (ex.: <code>mcp-maria</code>) e escolha o perfil: <strong>Diretoria</strong> (só o resumo executivo, sem oportunidades individuais; é o recomendado) ou <strong>Leitura completa</strong>. Ela aparece uma única vez. Guarde-a só na
+          configuração da ferramenta: <strong>nunca a cole numa conversa</strong>.
         </p>
       </Cartao>
 

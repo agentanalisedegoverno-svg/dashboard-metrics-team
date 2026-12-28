@@ -4,7 +4,7 @@ import { resumoExecutivo } from '../../_lib/resumoExecutivo.ts'
 
 /**
  * GET /api/externo/resumo-executivo: os mesmos agregados da aba Executiva e da ferramenta `resumo_executivo` do MCP
- * (barreiras de habilitação por motivo e por certificação, concorrentes, lacunas de dados). Só leitura (chave de escopo `leitura`).
+ * (barreiras de habilitação por motivo e por certificação, concorrentes, lacunas de dados). Só leitura (chave de escopo `leitura` ou do perfil diretoria, `executivo`).
  * Parâmetros opcionais: `ano` (2020 a 2100) e `torre`. Qualquer outro parâmetro é recusado (422), como na API de leitura.
  */
 export const onRequest = rotaExterna(
@@ -25,5 +25,5 @@ export const onRequest = rotaExterna(
       return send(200, await resumoExecutivo(leitor!, { ano, torre }))
     },
   },
-  { GET: 'leitura' },
+  { GET: 'consulta' },
 )

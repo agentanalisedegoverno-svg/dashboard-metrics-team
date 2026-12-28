@@ -9,7 +9,7 @@
  * (`leituraOportunidades.ts`). Aqui não existe ferramenta de escrita, e nenhuma entrada vira SQL: tudo é parâmetro vinculado.
  */
 import type { Sql } from './cadastro.ts'
-import { catalogoCampos, REGRAS } from './apiExterna.ts'
+import { catalogoCampos, REGRAS, type Escopo } from './apiExterna.ts'
 import { send } from './http.ts'
 import { LIMITE_MAXIMO as LIMITE_API, listarParaLeitura, obterParaLeitura } from './leituraOportunidades.ts'
 import { resumoExecutivo } from './resumoExecutivo.ts'
@@ -93,6 +93,9 @@ export const FERRAMENTAS = [
   },
 ]
 
+/** Ferramentas que cada perfil de chave enxerga e executa: o perfil diretoria (executivo) só tem o resumo agregado. */
+export const ferramentasDo = (escopo: Escopo) => (escopo === 'executivo' ? FERRAMENTAS.filter((f) => f.name === 'resumo_executivo') : FERRAMENTAS)
+
 const texto = (dados: unknown): Conteudo => ({ content: [{ type: 'text', text: JSON.stringify(dados, null, 2) }] })
 const falha = (mensagem: string): Conteudo => ({ isError: true, content: [{ type: 'text', text: mensagem }] })
 
@@ -154,7 +157,8 @@ const ok =(id: Id, result: unknown): Rpc => ({ jsonrpc: '2.0', id, result })
 const erro = (id: Id, code: number, message: string): Rpc => ({ jsonrpc: '2.0', id, error: { code, message } })
 
 /** Trata UMA mensagem JSON-RPC. Notificações e respostas do cliente não geram retorno (null). */
-export async function tratarMensagem(msg: unknown, leitor: Sql): Promise<Rpc | null> {
+export async function tratarMensagem(msg: unknown, leitor: Sql, escopo: Escopo = 'leitura'): Promise<Rpc | null> {
+  const ferramentas = ferramentasDo(escopo)
   if (msg === null || typeof msg !== 'object' || Array.isArray(msg)) return erro(null, -32600, 'Requisição inválida.')
   const m = msg as { jsonrpc?: unknown; id?: unknown; method?: unknown; params?: unknown }
   const id: Id = typeof m.id === 'string' || typeof m.id === 'number' ? m.id : null
@@ -170,16 +174,20 @@ export async function tratarMensagem(msg: unknown, leitor: Sql): Promise<Rpc | n
         protocolVersion: VERSOES.includes(pedida) ? pedida : VERSOES[0],
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: 'radar-prevendas', title: 'Radar Pré-Vendas (somente leitura)', version: '1.0.0' },
-        instructions: 'Consulta somente leitura das oportunidades do Radar Pré-Vendas. Comece por listar_campos para conhecer os valores válidos dos filtros.',
+        instructions:
+          escopo === 'executivo'
+            ? 'Resumo executivo somente leitura do Radar Pré-Vendas (números agregados, sem oportunidades individuais). Use resumo_executivo, com ano e torre opcionais.'
+            : 'Consulta somente leitura das oportunidades do Radar Pré-Vendas. Comece por listar_campos para conhecer os valores válidos dos filtros.',
       })
     }
     case 'ping':
       return ok(id, {})
     case 'tools/list':
-      return ok(id, { tools: FERRAMENTAS })
+      return ok(id, { tools: ferramentas })
     case 'tools/call': {
       const nome = typeof params.name === 'string' ? params.name : ''
-      if (!FERRAMENTAS.some((f) => f.name === nome)) return erro(id, -32602, 'Ferramenta desconhecida.')
+      // Fora do perfil da chave = mesma resposta de ferramenta inexistente (não revela o que existe além do perfil).
+      if (!ferramentas.some((f) => f.name === nome)) return erro(id, -32602, 'Ferramenta desconhecida.')
       const args = params.arguments !== null && typeof params.arguments === 'object' && !Array.isArray(params.arguments) ? (params.arguments as Record<string, unknown>) : {}
       try {
         return ok(id, await executar(nome, args, leitor))
@@ -194,10 +202,10 @@ export async function tratarMensagem(msg: unknown, leitor: Sql): Promise<Rpc | n
 }
 
 /** Corpo já lido da requisição -> resposta HTTP (200 com JSON-RPC, ou 202 sem corpo quando só havia notificações). */
-export async function tratarMcp(corpo: unknown, leitor: Sql): Promise<Response> {
+export async function tratarMcp(corpo: unknown, leitor: Sql, escopo: Escopo = 'leitura'): Promise<Response> {
   const lote = Array.isArray(corpo)
   if (lote && (corpo.length === 0 || corpo.length > 20)) return send(200, erro(null, -32600, 'Lote inválido.'))
-  const respostas = (await Promise.all((lote ? corpo : [corpo]).map((m: unknown) => tratarMensagem(m, leitor)))).filter((r): r is Rpc => r !== null)
+  const respostas = (await Promise.all((lote ? corpo : [corpo]).map((m: unknown) => tratarMensagem(m, leitor, escopo)))).filter((r): r is Rpc => r !== null)
   if (respostas.length === 0) return new Response(null, { status: 202, headers: { 'cache-control': 'private, no-store' } })
   return send(200, lote ? respostas : respostas[0])
 }

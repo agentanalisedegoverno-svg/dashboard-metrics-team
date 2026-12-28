@@ -74,8 +74,11 @@ export function chaveDaRequisicao(request: Request): string | null {
   return bruta && /^rdr_[A-Za-z0-9_-]{20,80}$/.test(bruta) ? bruta : null
 }
 
-/** Escopo da chave: `escrita` cria oportunidades; `leitura` só consulta (nenhuma das duas faz o que é da outra). */
-export type Escopo = 'escrita' | 'leitura'
+/**
+ * Escopo da chave: `escrita` cria oportunidades; `leitura` só consulta; `executivo` (perfil diretoria) só vê os agregados do resumo
+ * executivo (nunca as oportunidades). Nenhum faz o que é do outro.
+ */
+export type Escopo = 'escrita' | 'leitura' | 'executivo'
 export type ClienteApi = { nome: string; escopo: Escopo }
 
 /** Devolve o cliente dono da chave (nome e escopo), ou null (chave ausente, inválida ou revogada). */
@@ -86,7 +89,7 @@ export async function autenticar(sql: Sql, request: Request): Promise<ClienteApi
   try {
     const [r] = await sql`select autenticar_api_chave(${hash}) as r`
     const v = r?.r as { nome?: string; escopo?: string } | null | undefined
-    return v?.nome ? { nome: v.nome, escopo: v.escopo === 'leitura' ? 'leitura' : 'escrita' } : null
+    return v?.nome ? { nome: v.nome, escopo: v.escopo === 'leitura' || v.escopo === 'executivo' ? v.escopo : 'escrita' } : null
   } catch (e) {
     // Migração 029 ainda não aplicada (deploy na frente do banco): as chaves existentes são todas de escrita.
     if ((e as { code?: string })?.code !== '42883') throw e
@@ -100,7 +103,9 @@ export { catalogoCampos, openApi, openApiLeitura, REGRAS, type CampoApi } from '
 
 // ---------------------------------------------------------------- rota com chave de API
 
-type ArgsExterno = { sql: Sql; leitor: Sql | null; cliente: string; request: Request; env: Env; corpo: () => Promise<unknown> }
+type ArgsExterno = { sql: Sql; leitor: Sql | null; cliente: string; escopo: Escopo; request: Request; env: Env; corpo: () => Promise<unknown> }
+/** O que a rota exige da chave: um escopo exato, `consulta` (leitura completa OU perfil diretoria) ou `qualquer`. */
+type Exigencia = Escopo | 'consulta' | 'qualquer'
 type Ctx = { request: Request; env: Env; waitUntil?: (p: Promise<unknown>) => void }
 
 /**
@@ -108,7 +113,7 @@ type Ctx = { request: Request; env: Env; waitUntil?: (p: Promise<unknown>) => vo
  * resposta sem cache. Depois de criar (201), aciona e-mail e Planner na hora, como o cadastro manual.
  */
 export const rotaExterna =
-  (metodos: Record<string, (a: ArgsExterno) => Promise<Response>>, escopos: Partial<Record<string, Escopo | 'qualquer'>> = {}) =>
+  (metodos: Record<string, (a: ArgsExterno) => Promise<Response>>, escopos: Partial<Record<string, Exigencia>> = {}) =>
   async (ctx: Ctx): Promise<Response> => {
     const { request, env } = ctx
     const waitUntil = segundoPlano(ctx) // não extrair `waitUntil` do ctx: perde o `this`
@@ -132,16 +137,20 @@ export const rotaExterna =
       if (esperaCliente) return respostaLimite(esperaCliente)
       // Sem declaração, criar (POST) exige chave de escrita e o restante (catálogo) aceita qualquer chave válida.
       const exigido = escopos[request.method] ?? (request.method === 'POST' ? 'escrita' : 'qualquer')
-      if (exigido !== 'qualquer' && dono.escopo !== exigido) {
-        return send(403, { error: exigido === 'leitura' ? 'Esta chave é de escrita: use uma chave de leitura para consultar.' : 'Esta chave é só de leitura: não pode criar oportunidades.' })
+      const permitido = exigido === 'qualquer' || dono.escopo === exigido || (exigido === 'consulta' && dono.escopo !== 'escrita')
+      if (!permitido) {
+        if (dono.escopo === 'executivo') return send(403, { error: 'Esta chave é do perfil diretoria: só consulta o resumo executivo.' })
+        return send(403, { error: exigido === 'escrita' ? 'Esta chave é só de leitura: não pode criar oportunidades.' : 'Esta chave é de escrita: use uma chave de leitura para consultar.' })
       }
+      const consulta = exigido === 'leitura' || exigido === 'consulta'
       // Consultas usam o papel radar_leitor (só SELECT): mesmo um erro no código não consegue gravar.
-      const leitor = exigido === 'leitura' && env.DATABASE_URL ? (conectar(env.DATABASE_URL) as unknown as Sql) : null
-      if (exigido === 'leitura' && !leitor) return send(503, { error: 'Banco de dados de consulta não configurado.' })
+      const leitor = consulta && env.DATABASE_URL ? (conectar(env.DATABASE_URL) as unknown as Sql) : null
+      if (consulta && !leitor) return send(503, { error: 'Banco de dados de consulta não configurado.' })
       const resposta = await handler({
         sql,
         leitor,
         cliente,
+        escopo: dono.escopo,
         request,
         env,
         corpo: async () => {
@@ -219,7 +228,7 @@ export function chaveIdempotencia(request: Request): string | null | Response {
 
 // ---------------------------------------------------------------- administração das chaves (Cloudflare Access + administrador)
 
-const novoCliente = z.object({ nome: z.string().trim().toLowerCase(), escopo: z.enum(['escrita', 'leitura']).optional().default('escrita') })
+const novoCliente = z.object({ nome: z.string().trim().toLowerCase(), escopo: z.enum(['escrita', 'leitura', 'executivo']).optional().default('escrita') })
 
 export async function listarClientes(sql: Sql, email: string) {
   try {
