@@ -7,6 +7,7 @@ Atualizado em 28/12/2026. Produção: servidor da empresa (nginx + Node + Postgr
 - [HISTORIA-DA-SOLUCAO.md](HISTORIA-DA-SOLUCAO.md): **a história da solução**, do problema à arquitetura de hoje (leitura recomendada para quem chega agora)
 - [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md): **arquitetura atual** (componentes, login local, API externa, entrega, backup, observabilidade, riscos)
 - [DIAGRAMAS.md](DIAGRAMAS.md): catálogo de diagramas da solução (SVG em [`diagramas/`](diagramas/))
+- [DECISAO-N42-MCP-NA-NUVEM.md](DECISAO-N42-MCP-NA-NUVEM.md): decisão pendente sobre expor o MCP pela internet (opções, recomendação e roteiro de validação)
 - [GOVERNANCA-ENTREGA.md](GOVERNANCA-ENTREGA.md): **governança da entrega** (branch, PR, CI, revisão, aprovação do deploy, reversão), estado real dos controles e lacunas
 - [ROADMAP.md](ROADMAP.md): backlog por criticidade e entregas. **Regra: toda alteração na solução atualiza o roadmap** (cobrada no CI)
 
@@ -27,6 +28,7 @@ Atualizado em 28/12/2026. Produção: servidor da empresa (nginx + Node + Postgr
 - [API-EXTERNA.md](API-EXTERNA.md): API para outras aplicações criarem oportunidades (chave `rdr_...`, escopo escrita)
 - [MANUAL-API-PASSO-A-PASSO.md](MANUAL-API-PASSO-A-PASSO.md): manual da API (URL, chave, exemplos, erros)
 - [API-LEITURA.md](API-LEITURA.md): API de leitura (escopos leitura e executivo), para agentes e relatórios
+- [MANUAL-MCP.md](MANUAL-MCP.md): manual passo a passo do MCP (chave, teste, Claude Code, claude.ai e ChatGPT)
 - [MCP-REMOTO.md](MCP-REMOTO.md): MCP remoto somente leitura (`POST /api/externo/mcp`), caminhos de acesso e perfil Diretoria
 - [../mcp/README.md](../mcp/README.md): servidor MCP local somente leitura (agentes de IA consultam as oportunidades)
 - [API-COMPRAS-GOV-ENDPOINTS.md](API-COMPRAS-GOV-ENDPOINTS.md): mapa dos endpoints da API Compras.gov.br (Dados Abertos)
