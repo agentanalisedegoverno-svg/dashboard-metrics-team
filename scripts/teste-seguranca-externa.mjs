@@ -1,9 +1,16 @@
 // Sondagem de segurança do site em produção, SEM credenciais: o que um desconhecido na internet consegue ver ou fazer.
 // Só faz requisições leves e de leitura (mais alguns POST/PUT vazios, que devem ser barrados antes de qualquer efeito).
 //
-// Uso: node scripts/teste-seguranca-externa.mjs [https://radar-prevendas.pages.dev]
-//      (ou RADAR_URL no ambiente). Sai com código 1 se algo estiver exposto.
-const BASE = (process.argv[2] || process.env.RADAR_URL || 'https://radar-prevendas.pages.dev').replace(/\/$/, '')
+// Uso: node scripts/teste-seguranca-externa.mjs <url-do-alvo>
+//      (ou RADAR_URL no ambiente). Sai com código 1 se algo estiver exposto e com 2 se faltar o alvo.
+// Não há endereço padrão: o site antigo (Cloudflare Pages) foi desligado e o servidor atual só responde na rede interna/VPN,
+// então um padrão faria a sondagem testar o endereço errado sem avisar.
+const ALVO = process.argv[2] || process.env.RADAR_URL
+if (!ALVO) {
+  console.error('Informe o endereço a sondar: node scripts/teste-seguranca-externa.mjs <url> (ou defina RADAR_URL).')
+  process.exit(2)
+}
+const BASE = ALVO.replace(/\/$/, '')
 const falhas = []
 const ok = []
 const registrar = (cond, descricao, detalhe = '') => (cond ? ok : falhas).push(`${descricao}${detalhe ? ` — ${detalhe}` : ''}`)
