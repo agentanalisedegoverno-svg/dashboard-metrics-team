@@ -18,4 +18,5 @@ O CI cobra isso: o job *Roadmap atualizado* (`scripts/verificar-roadmap.mjs`) e 
 - Nunca commitar segredos, `.env`, `.claude/` nem `golden.test.ts.snap`. Senhas e chaves são digitadas pelas pessoas, nunca por automação.
 - Mudou um campo da oportunidade? Atualize `docs/API-EXTERNA.md` e regenere as especificações OpenAPI (`UPDATE_OPENAPI=1 npx vitest run functions/_lib/apiExterna.test.ts`).
 - Migrações em `db/migrations/NNN_*.sql` são aditivas, terminam cada instrução com `;;` e têm teste em `db/testes/`.
+- **Toda mudança entra por branch e pull request** (nunca commit direto na `main`), com o modelo do PR preenchido; quem prepara o PR (inclusive o assistente de IA) **não o aprova nem aprova o deploy**. Caminho completo, papéis e lacunas em `docs/GOVERNANCA-ENTREGA.md`.
 - Publicação em produção: o CI precisa passar; a aprovação do job *Production* do Pipeline é sempre da pessoa responsável; o servidor instala o pacote `Pacote on-prem` sozinho em até 5 minutos.

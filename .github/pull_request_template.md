@@ -1,6 +1,12 @@
 ## O que muda
 <!-- Resumo objetivo -->
 
+## Como validar
+<!-- Testes que cobrem, o que foi conferido à mão e o que o revisor deve olhar com atenção -->
+
+## Risco e reversão
+<!-- Risco (baixo/médio/alto), quem é afetado e como desfazer (reverter o PR, reverter.sh, migração aditiva?) -->
+
 ## Checklist
 - [ ] `npm run check` e `npm run test:e2e` passam localmente
 - [ ] Nenhum dado real (planilha, segredo, `.env`) foi adicionado
