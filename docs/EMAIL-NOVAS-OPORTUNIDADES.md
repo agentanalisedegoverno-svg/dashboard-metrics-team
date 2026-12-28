@@ -48,7 +48,7 @@ Código, órgão, objeto, status, torre, linha de serviço, UF, data e hora do p
 3. **Testar sem enviar:** `sudo -u radar bash -c 'set -a; . /etc/radar/tarefas.env; set +a; node /opt/radar/current/app/tarefas/enviar-emails.mjs --simular'` imprime só contagens.
 4. **Teste real:** na tela, **Administração → E-mails**: cadastre os destinatários, marque os status, ligue o módulo e use **Enviar e-mail de teste para mim**. Depois, cadastre uma oportunidade de teste, confira remetente, link e conteúdo e arquive-a.
 
-Sem `APP_URL` os links apontam para um endereço antigo que não existe mais; sem `SMTP_*` o timer falha e **ninguém recebe aviso** (o painel `/status/` mostra o trabalhador de e-mails em atenção ou falha).
+Sem `APP_URL` os links usam o endereço padrão `http://10.10.101.172` (se o endereço mudar, os links ficam errados até `APP_URL` ser ajustada); sem `SMTP_*` o timer falha e **ninguém recebe aviso** (o painel `/status/` mostra o trabalhador de e-mails em atenção ou falha).
 
 ## Alertas e falhas
 
