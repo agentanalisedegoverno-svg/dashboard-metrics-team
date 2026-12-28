@@ -81,27 +81,61 @@ Primeira pergunta para validar: "Faça o resumo executivo das oportunidades de 2
 
 ## 6. Conectar o claude.ai (IA na nuvem)
 
-Só depois de decidir expor o MCP pela internet (seção 2).
+Só depois de decidir expor o MCP pela internet ([DECISAO-N42-MCP-NA-NUVEM.md](DECISAO-N42-MCP-NA-NUVEM.md)). Use **sempre a chave Diretoria**.
 
-- Configurações → Conectores → **Adicionar conector personalizado**, com a URL do **Worker**.
-- Nas opções avançadas, o cabeçalho `Authorization` com o valor `Bearer <chave>`.
-- Use **sempre a chave Diretoria**.
+**Antes: teste o caminho pela internet, com a VPN desligada.** Rode o roteiro da seção 4 apontando para o Worker. Se ele falhar, não adianta conectar o claude.ai.
+
+Dados da conexão:
+
+| Item | Valor |
+|---|---|
+| URL | `https://radar-api-externa.agentanalisedegoverno.workers.dev/api/externo/mcp` |
+| Cabeçalho | `Authorization` = `Bearer <sua chave Diretoria>` |
+
+Passos:
+
+1. Em claude.ai: **Configurações → Conectores → Adicionar conector personalizado**.
+2. **Nome:** `Radar Pré-Vendas`. **URL:** a da tabela.
+3. Nas **opções avançadas**, procure o campo de **cabeçalhos da requisição** e adicione `Authorization` com o valor `Bearer <chave>`.
+4. Salve e **ative o conector** na conversa.
+5. Pergunte: "Faça o resumo executivo das oportunidades de 2026." O esperado é ele chamar `resumo_executivo` e responder com os números do Radar.
+6. Em planos de equipe ou empresa, quem adiciona o conector normalmente é o administrador do workspace, em **Configurações da organização → Conectores**.
+
+**Risco não validado:** a documentação do fornecedor diz que o claude.ai aceita um cabeçalho fixo. Se o formulário **não tiver** o campo de cabeçalhos e só pedir OAuth (client ID e secret), o claude.ai não consegue autenticar com a chave Bearer, e o caminho fica bloqueado até o OAuth (N43). Registre como o formulário aparece.
 
 ## 7. Conectar o ChatGPT (só o resumo executivo)
 
-O conector MCP do ChatGPT só aceita OAuth ou nenhuma autenticação; o Radar usa chave Bearer, então o caminho é um **GPT personalizado com Actions**, só com o resumo:
+O conector MCP do ChatGPT só aceita OAuth ou nenhuma autenticação; o Radar usa chave Bearer, então o caminho é um **GPT personalizado com Actions**, só com o resumo. Use a chave **Diretoria**, e faça antes o teste pela internet da seção 4.
 
-1. Criar GPT → Configurar → **Criar nova ação**.
-2. Em **Esquema**, cole o conteúdo de [`api-resumo-executivo.openapi.json`](api-resumo-executivo.openapi.json): um único `GET /resumo-executivo` pelo Worker, em HTTPS.
-3. Em **Autenticação**: **Chave de API** → **Bearer** → cole a chave **Diretoria**.
-4. Compartilhe o GPT **só com o workspace da empresa**, nunca público.
-5. Teste: "Faça o resumo executivo das oportunidades de 2026."
+Passos:
 
-Por que é seguro: com a chave Diretoria o servidor só atende o resumo; as outras rotas respondem 403, mesmo que o esquema fosse alterado. O que passa pela OpenAI são os agregados (valores em reais, concorrentes e lacunas de dados), então vale conferir o contrato e a política do plano.
+1. Em chatgpt.com: **Explorar GPTs → Criar** (exige um plano que permita criar GPTs, como Plus, Team ou Enterprise).
+2. Na aba **Configurar**, dê o nome `Radar Pré-Vendas (Diretoria)` e uma instrução curta, por exemplo: "Responda só com base no resumo executivo do Radar, em português. Se faltar dado, diga que falta."
+3. Em **Ações → Criar nova ação**.
+4. Em **Esquema**, cole o conteúdo de [`api-resumo-executivo.openapi.json`](api-resumo-executivo.openapi.json): um único `GET /resumo-executivo` pelo Worker, em HTTPS.
+5. Em **Autenticação**: **Chave de API** → tipo **Bearer** → cole a chave **Diretoria**.
+6. Em **compartilhamento**, escolha **só você** ou o **workspace da empresa**, nunca público.
+7. Teste no painel de visualização: "Faça o resumo executivo das oportunidades de 2026." A primeira chamada pede permissão para usar a ação; aceite.
+
+Por que é seguro: com a chave Diretoria o servidor só atende o resumo; as outras rotas respondem 403, mesmo que o esquema fosse alterado. O que passa pela OpenAI são os agregados (valores em reais, concorrentes com até 3 órgãos cada, e lacunas de dados), então vale conferir o contrato e a política do plano.
 
 Não use o esquema `api-leitura.openapi.json` no ChatGPT, a menos que o GPT precise das oportunidades completas; ele exige chave de Leitura completa e expõe os dados completos à OpenAI. O OAuth, que permitiria o conector MCP nativo, é o item N43 do roadmap.
 
-O esquema do resumo foi escrito à mão e é protegido por teste (`src/api-resumo-doc.test.ts`). Não foi validado com o ChatGPT real nem com chave real: se o ChatGPT recusar, registre a mensagem de erro.
+O esquema do resumo foi escrito à mão e é protegido por teste (`src/api-resumo-doc.test.ts`). **Não foi validado com o ChatGPT real**: se o editor recusar o esquema, registre a mensagem de erro.
+
+### Se algo falhar na nuvem
+
+| Sintoma | Causa provável |
+|---|---|
+| 401 | Chave errada, com espaço, ou revogada: criar outra |
+| 403 | Chave de escrita (a da API de cadastro) em vez da chave do MCP |
+| Timeout | Worker ou servidor fora do ar |
+| claude.ai não lista as ferramentas | Cabeçalho não aceito, ou formulário que só aceita OAuth |
+| ChatGPT não consegue chamar a ação | Esquema inválido, ou chave não salva |
+
+### O que já foi testado (28/12/2026)
+
+Pela rede interna, com chaves temporárias já revogadas: o perfil Diretoria lista só `resumo_executivo`, devolve o resumo de 2026 e é barrado em `listar_oportunidades` (403 no REST); o perfil Leitura completa lista as quatro ferramentas e todas funcionam; sem chave, 401, inclusive pelo Worker. **Não testado:** chamadas pelo Worker com chave, o claude.ai real e o ChatGPT real.
 
 ## 8. O que perguntar
 
@@ -125,7 +159,8 @@ Peça sempre o recorte (ano, torre, status): o resumo informa qual recorte usou.
 
 | Sintoma | Causa provável | O que fazer |
 |---|---|---|
-| `401` | Chave ausente, errada ou revogada | Conferir se copiou a chave inteira (`rdr_…`); criar outra |
+| `401` | Chave ausente, errada ou revogada | Conferir em *IA (MCP)* se a chave está **ativa** (a lista mostra "revogada" ao lado das revogadas); conferir se copiou a chave inteira (`rdr_…`); criar outra |
+| Claude Code mostra `radar-prevendas` com erro 401 | A chave da configuração foi revogada (aconteceu com a `mcp-gestao`) | Criar chave nova, `claude mcp remove radar-prevendas` e `claude mcp add …` de novo |
 | `403` | Chave de escrita (a da API de cadastro) | Criar a chave em *IA (MCP)* |
 | Perfil Diretoria só vê uma ferramenta | É assim mesmo | Para ver oportunidades, usar Leitura completa |
 | Timeout em `10.10.101.172` | Fora da rede da empresa e da VPN | Conectar a VPN ou usar o Worker |
