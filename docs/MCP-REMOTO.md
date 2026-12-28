@@ -84,6 +84,13 @@ $corpo = '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 Deve listar as quatro ferramentas (listar_oportunidades, ver_oportunidade, listar_campos e resumo_executivo). Sem chave, 401; com chave de escrita, 403.
 
+**Roteiro pronto:** [`scripts/teste-mcp.mjs`](../scripts/teste-mcp.mjs) faz o *initialize*, lista as ferramentas, detecta o perfil da chave (Diretoria ou Leitura completa), chama `resumo_executivo` e confere que o perfil Diretoria não alcança `listar_oportunidades`. A chave vem da variável `CHAVE_RADAR` e nunca é impressa. Para testar o caminho público, aponte `RADAR_URL` para o Worker.
+
+```powershell
+$env:CHAVE_RADAR = Read-Host "Chave"   # digite a chave rdr_...; não vai para o histórico nem para o chat
+node scripts/teste-mcp.mjs
+```
+
 ## Perguntas de exemplo para testar
 
 Cada pergunta indica a ferramenta que o agente deve usar. Troque o ano e a torre conforme o recorte desejado. Comece pelas perguntas 1 e 4 e compare com a aba **Executiva** do Radar: os números devem bater, porque usam o mesmo cálculo.
