@@ -33,12 +33,10 @@ Regra prática: uma chave por pessoa ou sistema, para poder revogar uma sem afet
 
 ## 4. Testar antes de conectar a IA
 
-Pré-requisito: Node instalado e o repositório atualizado. **Abra o PowerShell na pasta do projeto** (a que tem o `package.json`, por exemplo `C:\Users\CTC\Downloads\radar-prevendas-react\radar-prevendas-react`); rodar de outra pasta, como `C:\WINDOWS\system32`, dá `Cannot find module ... scripts\teste-mcp.mjs`. Antes de testar, atualize:
+Pré-requisito: Node instalado. O teste é o arquivo [`scripts/teste-mcp.mjs`](../scripts/teste-mcp.mjs), que não depende de mais nada. Há dois jeitos de tê-lo na sua máquina:
 
-```powershell
-cd C:\Users\CTC\Downloads\radar-prevendas-react\radar-prevendas-react
-git pull
-```
+- **Com `git`:** abra o PowerShell na pasta do projeto (a que tem o `package.json`, por exemplo `C:\Users\CTC\Downloads\radar-prevendas-react\radar-prevendas-react`), rode `git pull` e use `node scripts/teste-mcp.mjs`. Rodar de outra pasta, como `C:\WINDOWS\system32`, dá `Cannot find module ... teste-mcp.mjs`.
+- **Sem `git` (o comando `git` não é reconhecido):** peça a quem mantém o projeto o arquivo `teste-mcp.mjs`, salve-o numa pasta qualquer (por exemplo `Downloads`) e use `node .\teste-mcp.mjs` dentro dessa pasta. Os comandos abaixo valem para os dois casos; troque só o caminho do script.
 
 **Digite a chave sem ela aparecer na tela.** O `Read-Host "Chave"` simples **mostra** o que você digita (e aparece em qualquer print ou texto copiado do terminal). Use a forma com máscara:
 
