@@ -88,6 +88,43 @@ describe('escopo da chave (migração 029): leitura x escrita', () => {
     expect(await falha(db.query("update api_clientes set escopo = 'dono' where nome = 'app-escrita'"))).toBeTruthy()
   })
 })
+describe('validade da chave (migração 036): chaves de IA expiram e o administrador renova', () => {
+  const auth = async (h: string) => (await db.query<{ r: { nome: string } | null }>('select autenticar_api_chave($1) as r', [h])).rows[0].r
+  const HASH_V = '1'.repeat(64)
+  const HASH_S = '2'.repeat(64)
+  const idDe = async (nome: string) => (await db.query<{ r: { id: number; nome: string; expira_em: string | null }[] }>('select listar_api_clientes($1) as r', [ADMIN])).rows[0].r.find((x) => x.nome === nome)!
+
+  it('com validade de 48 horas a chave expira em ~48 h; sem validade nunca expira', async () => {
+    const c = (await db.query<{ r: { expira_em: string } }>('select criar_api_cliente($1, $2, $3, $4, $5) as r', ['ia-validade', HASH_V, ADMIN, 'executivo', 48])).rows[0].r
+    const horas = (new Date(c.expira_em).getTime() - Date.now()) / 3_600_000
+    expect(horas).toBeGreaterThan(47.9)
+    expect(horas).toBeLessThanOrEqual(48)
+    expect(await auth(HASH_V)).toEqual({ nome: 'ia-validade', escopo: 'executivo' })
+    const s = (await db.query<{ r: { expira_em: string | null } }>('select criar_api_cliente($1, $2, $3, $4) as r', ['sistema-sem-validade', HASH_S, ADMIN, 'leitura'])).rows[0].r
+    expect(s.expira_em).toBeNull()
+  })
+
+  it('chave vencida deixa de autenticar e a renovação do administrador a reativa', async () => {
+    const { id } = await idDe('ia-validade')
+    await db.query("update api_clientes set expira_em = now() - interval '1 minute' where id = $1", [id])
+    expect(await auth(HASH_V)).toBeNull() // vencida: mesmo 401 de chave revogada
+    const r = (await db.query<{ r: { expira_em: string } }>('select renovar_api_chave($1::bigint, $2) as r', [id, ADMIN])).rows[0].r
+    expect((new Date(r.expira_em).getTime() - Date.now()) / 3_600_000).toBeGreaterThan(47.9)
+    expect(await auth(HASH_V)).toMatchObject({ nome: 'ia-validade' })
+  })
+
+  it('renovação: só administrador, só chave com validade, nunca passa de 90 dias nem reativa revogada', async () => {
+    const { id } = await idDe('ia-validade')
+    expect((await falha(db.query('select renovar_api_chave($1::bigint, $2)', [id, EDITOR])))?.code).toBe('P0403')
+    expect(camposComErro(await falha(db.query('select renovar_api_chave($1::bigint, $2)', [(await idDe('sistema-sem-validade')).id, ADMIN])))).toContain('chave')
+    await db.query("update api_clientes set criado_em = now() - interval '89 days 12 hours' where id = $1", [id])
+    expect(camposComErro(await falha(db.query('select renovar_api_chave($1::bigint, $2)', [id, ADMIN])))).toContain('chave') // 89,5 dias + 48 h > 90
+    expect(camposComErro(await falha(db.query('select criar_api_cliente($1, $2, $3, $4, $5)', ['ia-ruim', '3'.repeat(64), ADMIN, 'executivo', 0])))).toContain('validade_horas')
+    await db.query('select revogar_api_cliente($1::bigint, $2)', [id, ADMIN])
+    expect(camposComErro(await falha(db.query('select renovar_api_chave($1::bigint, $2)', [id, ADMIN])))).toContain('chave') // revogada
+  })
+})
+
 describe('criar_oportunidade_api: mesmo fluxo do cadastro manual', () => {
   it('cria como web, com autoria api:<cliente> e o solicitante; o cadastro manual não tem solicitante', async () => {
     const o = await api(opp({ status: 'Prospect' }), 'sistema-x', 'Maria (Contratos)')

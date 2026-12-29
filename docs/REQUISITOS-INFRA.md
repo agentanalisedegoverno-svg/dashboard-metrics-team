@@ -59,7 +59,7 @@ Detalhes e comandos: [ONPREM.md](ONPREM.md) e [OPERACAO.md](OPERACAO.md).
 | Banco e dono | banco `radar`, dono `radar_owner` (só o deploy usa) |
 | Acesso | escuta só em `127.0.0.1:5432`; senhas fortes geradas pelo `criar-banco.sh` e gravadas em `/etc/radar/*.env` |
 | Segurança | RLS ligado nas tabelas (sem políticas); papéis com `BYPASSRLS` e `NOINHERIT` onde precisam; funções de escrita sem `EXECUTE` para `PUBLIC` |
-| Migrações | `db/migrations/` (001 a 035), aditivas, aplicadas pelo `puxar.sh` na instalação, com backup antes (controle na tabela `schema_migracoes`) |
+| Migrações | `db/migrations/` (001 a 036), aditivas, aplicadas pelo `puxar.sh` na instalação, com backup antes (controle na tabela `schema_migracoes`) |
 | Uso hoje | cerca de 1.100 oportunidades; base pequena |
 
 Papéis (quem usa cada um e o que pode): [ARQUITETURA.md](ARQUITETURA.md) §4.

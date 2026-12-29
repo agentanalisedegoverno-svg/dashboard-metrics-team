@@ -31,6 +31,8 @@ O caminho pela internet existe e responde (401 sem chave), mas **abrir o MCP par
 
 Regra prática: uma chave por pessoa ou sistema, para poder revogar uma sem afetar as outras.
 
+**Validade: cada chave de IA vale 48 horas** (migração 036). Depois disso a IA recebe `401`, igual a uma chave revogada. Para continuar, o administrador entra no Radar (com a senha, na rede da empresa ou VPN), abre **Administração → IA (MCP)** e clica em **Renovar +48 h** na chave. A chave é a mesma: não precisa reconfigurar o Claude Code, o claude.ai nem o ChatGPT. O total não passa de **90 dias** desde a criação; depois disso, crie uma chave nova. A renovação só existe dentro do Radar (não passa pelo endereço público da internet), então quem está de fora, mesmo com a chave, não consegue estender o prazo.
+
 ## 4. Testar antes de conectar a IA
 
 Pré-requisito: Node instalado e o repositório atualizado (`git pull`). Na pasta do projeto, no PowerShell:
@@ -81,9 +83,9 @@ Primeira pergunta para validar: "Faça o resumo executivo das oportunidades de 2
 
 ## 6. Conectar o claude.ai (IA na nuvem)
 
-Só depois de decidir expor o MCP pela internet ([DECISAO-N42-MCP-NA-NUVEM.md](DECISAO-N42-MCP-NA-NUVEM.md)). Use **sempre a chave Diretoria**.
+O claude.ai chama o Radar **de fora da empresa**, então só alcança o endereço público (Worker), nunca o IP interno. Adotar isso como padrão da empresa é a decisão N42 ([DECISAO-N42-MCP-NA-NUVEM.md](DECISAO-N42-MCP-NA-NUVEM.md)). Use **sempre a chave Diretoria**, porque o claude.ai é um serviço de terceiros.
 
-**Antes: teste o caminho pela internet, com a VPN desligada.** Rode o roteiro da seção 4 apontando para o Worker. Se ele falhar, não adianta conectar o claude.ai.
+**Antes: teste o caminho pela internet, com a VPN desligada.** Rode o roteiro da seção 4 apontando para o Worker. Se ele falhar, não adianta conectar o claude.ai. Em 28/12/2026 esse caminho foi testado com chave real (Leitura completa): `initialize`, as quatro ferramentas e `resumo_executivo` responderam 200 pelo Worker, sem VPN.
 
 Dados da conexão:
 
@@ -96,12 +98,12 @@ Passos:
 
 1. Em claude.ai: **Configurações → Conectores → Adicionar conector personalizado**.
 2. **Nome:** `Radar Pré-Vendas`. **URL:** a da tabela.
-3. Nas **opções avançadas**, procure o campo de **cabeçalhos da requisição** e adicione `Authorization` com o valor `Bearer <chave>`.
+3. Nas **opções avançadas**, procure a seção **Request headers** (cabeçalhos da requisição) e adicione o cabeçalho `authorization` com o valor `Bearer <chave>`. O `Bearer` seguido de **um espaço** é obrigatório: sem ele o Radar responde 401. **Não** preencha client ID nem secret (isso é OAuth, que o Radar não usa).
 4. Salve e **ative o conector** na conversa.
 5. Pergunte: "Faça o resumo executivo das oportunidades de 2026." O esperado é ele chamar `resumo_executivo` e responder com os números do Radar.
 6. Em planos de equipe ou empresa, quem adiciona o conector normalmente é o administrador do workspace, em **Configurações da organização → Conectores**.
 
-**Risco não validado:** a documentação do fornecedor diz que o claude.ai aceita um cabeçalho fixo. Se o formulário **não tiver** o campo de cabeçalhos e só pedir OAuth (client ID e secret), o claude.ai não consegue autenticar com a chave Bearer, e o caminho fica bloqueado até o OAuth (N43). Registre como o formulário aparece.
+**Ainda não validado na prática:** a documentação do fornecedor ([cabeçalhos em conectores personalizados](https://claude.com/docs/connectors/building/authentication)) diz que o claude.ai aceita um cabeçalho fixo, e não só OAuth, mas ninguém da equipe conectou ainda. Se o formulário **não tiver** o campo de cabeçalhos e só pedir OAuth (client ID e secret), o claude.ai não consegue autenticar com a chave Bearer, e o caminho fica bloqueado até o OAuth (N43). Registre como o formulário aparece.
 
 ## 7. Conectar o ChatGPT (só o resumo executivo)
 
@@ -159,7 +161,7 @@ Peça sempre o recorte (ano, torre, status): o resumo informa qual recorte usou.
 
 | Sintoma | Causa provável | O que fazer |
 |---|---|---|
-| `401` | Chave ausente, errada ou revogada | Conferir em *IA (MCP)* se a chave está **ativa** (a lista mostra "revogada" ao lado das revogadas); conferir se copiou a chave inteira (`rdr_…`); criar outra |
+| `401` | Chave ausente, errada, revogada ou **vencida** (48 horas) | Conferir em *IA (MCP)* se a chave está **ativa** e não aparece como "EXPIRADA" (se estiver, clique em **Renovar +48 h**) (a lista mostra "revogada" ao lado das revogadas); conferir se copiou a chave inteira (`rdr_…`); criar outra |
 | Claude Code mostra `radar-prevendas` com erro 401 | A chave da configuração foi revogada (aconteceu com a `mcp-gestao`) | Criar chave nova, `claude mcp remove radar-prevendas` e `claude mcp add …` de novo |
 | `403` | Chave de escrita (a da API de cadastro) | Criar a chave em *IA (MCP)* |
 | Perfil Diretoria só vê uma ferramenta | É assim mesmo | Para ver oportunidades, usar Leitura completa |
@@ -175,6 +177,7 @@ Se continuar, envie a **saída do script (sem a chave)** para quem mantém o Rad
 - A chave é uma senha de leitura: gerenciador de senhas, nunca chat, e-mail ou Git.
 - O MCP só lê; não cria, altera nem apaga oportunidades.
 - **Revogar:** em Administração → IA (MCP), revogue a chave. Vale na hora. Faça isso se a chave vazar, se a pessoa sair ou ao trocar de dispositivo.
+- **Validade de 48 horas:** a chave de IA expira sozinha; renovar exige o administrador logado no Radar (rede da empresa ou VPN), até 90 dias no total.
 - Revise de tempos em tempos as chaves criadas e revogue as que ninguém usa.
 - Na rede interna o servidor responde em `http` (o HTTPS interno é o item N41): não digite a chave em redes que você não controla.
 

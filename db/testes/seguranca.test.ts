@@ -115,6 +115,7 @@ const FUNCAO_PERMITIDA: Record<string, string[] | 'PUBLIC'> = {
   listar_api_clientes: ['radar_app'],
   criar_api_cliente: ['radar_app'],
   revogar_api_cliente: ['radar_app'],
+  renovar_api_chave: ['radar_app'], // validade das chaves de IA (migração 036)
   eh_admin: ['radar_app'],
   eh_somente_leitura: [],
   proximo_codigo: [],

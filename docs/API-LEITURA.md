@@ -83,4 +83,5 @@ As migrações (`029_api_leitura_escopo.sql` e `035_escopo_executivo.sql`) são 
 | Data | Mudança |
 |---|---|
 | 23/11/2026 | Versão inicial: `GET /oportunidades` e `GET /oportunidades/{codigo}`, chaves com escopo leitura/escrita. |
+| 28/12/2026 | Validade das chaves (migração 036): chaves de IA criadas em Administração → IA (MCP) expiram em 48 horas e o administrador renova no Radar (até 90 dias). Chaves de sistemas não expiram. |
 | 27/12/2026 | Escopo `executivo` (perfil diretoria, migração 035): só o resumo executivo. |

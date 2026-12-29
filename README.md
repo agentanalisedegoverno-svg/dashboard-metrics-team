@@ -22,7 +22,7 @@ Atualizado em 28/12/2026. Índice completo e agrupado em [docs/README.md](docs/R
 | [docs/EMAIL-NOVAS-OPORTUNIDADES.md](docs/EMAIL-NOVAS-OPORTUNIDADES.md) · [docs/MONITORAMENTO-LICITACOES.md](docs/MONITORAMENTO-LICITACOES.md) | E-mail a cada nova oportunidade (SMTP do Gmail) e monitor de licitações (desligado) |
 | [docs/API-COMPRAS-GOV-ENDPOINTS.md](docs/API-COMPRAS-GOV-ENDPOINTS.md) | Mapa dos endpoints da API de dados abertos do Compras.gov.br |
 | [docs/INTEGRACAO-PLANNER.md](docs/INTEGRACAO-PLANNER.md) · [planner-auto/](planner-auto/README.md) | Integração com o Planner (**não roda hoje**; mantida para retomada) |
-| [db/migrations/](db/migrations/) | Esquema, funções e privilégios do banco (migrações aditivas, até a 035) |
+| [db/migrations/](db/migrations/) | Esquema, funções e privilégios do banco (migrações aditivas, até a 036) |
 
 > **Produção: servidor da empresa.** O Radar roda em `http://10.10.101.172` (intranet/VPN): nginx na porta 80 na frente de um serviço Node (`radar.service`), PostgreSQL 17 local, login local por e-mail e senha, rotinas em timers do systemd, backup local + Veeam, deploy por puxada de pacotes do GitHub, painel aberto `/status/`. A única entrada pela internet é o Cloudflare Worker `radar-api-externa` + túnel, que só repassa `GET`/`POST` em `/api/externo/*` (API externa e MCP remoto). Versão publicada: onprem-24 (`8979aee`). O Render é apenas homologação de teste.
 
