@@ -6,11 +6,11 @@
 //   node scripts/teste-api-externa.mjs --sem-criar        # só leitura: chave, catálogo e validações (não cria nada)
 //   node scripts/teste-api-externa.mjs                    # roda tudo (CRIA UMA OPORTUNIDADE DE TESTE de verdade)
 //
-// Variáveis: RADAR_API_CHAVE (obrigatória), RADAR_URL (padrão https://radar-prevendas.pages.dev).
+// Variáveis: RADAR_API_CHAVE (obrigatória), RADAR_URL (padrão http://10.10.101.172, só na rede interna/VPN).
 // ATENÇÃO: sem --sem-criar, cria uma oportunidade REAL (órgão "TESTE API (pode apagar)"): dispara e-mail e cartão no Planner.
 // Avise o time antes. Depois, arquive a oportunidade no Radar e apague o cartão do Planner (o script lembra no final).
 
-const URL_BASE = (process.env.RADAR_URL || 'https://radar-prevendas.pages.dev').replace(/\/$/, '')
+const URL_BASE = (process.env.RADAR_URL || 'http://10.10.101.172').replace(/\/$/, '')
 const CHAVE = process.env.RADAR_API_CHAVE || ''
 const SO_LEITURA = process.argv.includes('--sem-criar')
 const SIMULAR = process.argv.includes('--simular')

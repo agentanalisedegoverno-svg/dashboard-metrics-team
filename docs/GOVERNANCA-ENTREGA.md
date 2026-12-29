@@ -39,7 +39,7 @@ Migrações de banco (`db/migrations/NNN_*.sql`) entram pelo mesmo caminho: são
 | G2 | **Revisão por outra pessoa** | Aprovação de alguém que não seja o autor | `CODEOWNERS` tem uma única pessoa; o GitHub não deixa o autor aprovar o próprio PR | **Decidido (D1):** a pessoa responsável revisa e é a única que faz o merge; sem contagem mínima de aprovações (0) |
 | G3 | **Aprovação do deploy on-prem** | Ambiente `onprem` com revisor obrigatório | Ambiente `onprem` com **revisor obrigatório** (`@Joao19921`) e **implantação só da `main`** (conferido pela API em 27/12/2026). *Prevent self-review* desmarcado, porque hoje há uma só pessoa. *Allow administrators to bypass* foi **desmarcado em 28/12/2026** (conferido pela API: `can_admins_bypass = false`): nem quem administra o repositório pula o revisor | ✅ **Aplicado em 27/12/2026; bypass de administradores desligado e primeira execução real observada em 28/12/2026** (veja a conferência abaixo) |
 | G4 | **CI como condição do empacotamento** | O comentário do workflow diz que o commit "precisa ter passado no CI" | O passo "Conferir o commit" só confere se o commit está na história da `main`; **não consulta o resultado do CI**. O job compensa refazendo typecheck, lint, testes e build, mas não roda E2E nem auditoria de dependências. Com G1 ativo, só entra na `main` o que passou no CI, o que reduz o risco | **Lacuna média** (N47): checar o CI de fato ou corrigir o texto |
-| G5 | **Job *Production* da Cloudflare** | Sistema antigo congelado | O Pipeline ainda cria uma execução *Production* a cada push na `main`, que fica pendente e é cancelada à mão (nunca aprovada) | **Ruído e risco** de aprovação acidental (N47): desativar o job |
+| G5 | **Job *Production* da Cloudflare** | Sistema antigo congelado | Era criado a cada push na `main` e cancelado à mão | **Removido do `pipeline.yml` em 29/12/2026** (N47) |
 | G6 | **Roadmap cobrado no CI** | Job *Roadmap atualizado* | Job `roadmap` (*Roadmap atualizado*) no `ci.yml`, parte do **CI ok**: reprova PR ou push que altera a solução sem tocar em `docs/ROADMAP.md` (exceção: `[sem-roadmap]` no commit). Passou na primeira execução real (PR #217, 28/12/2026) | ✅ **Aplicado em 28/12/2026** (N38) |
 | G7 | **Identidade do assistente** | Autor diferente de quem aprova | O assistente usa o token da própria pessoa: o PR sai com a autoria dela | **Aceito pela decisão D1**; revisitar com a opção B |
 | — | Bloqueio de apagar/forçar a `main` | Sim | Em vigor (parte do G1) | ✅ |
@@ -60,7 +60,7 @@ As regras de segurança do repositório exigem **permissão de administrador**. 
 **Ainda falta** (cada item está no [ROADMAP](ROADMAP.md)):
 
 3. **G4**: trocar o passo "Conferir o commit" para consultar o resultado do check **CI / CI ok** daquele commit (`gh api repos/.../commits/<sha>/check-runs`), falhando se não estiver verde. Muda `.github/workflows/*` e exige o escopo `workflow` do token (autorização da pessoa responsável).
-4. **G5**: remover ou desativar o job *Production* e a *Homolog* do Render no `pipeline.yml` quando o sistema antigo for desligado (mesma exigência de escopo).
+4. **G5**: concluído em 29/12/2026 (jobs *Production* e *Preview* removidos); resta decidir sobre a *Homolog* do Render quando o sistema antigo for desligado.
 5. ~~**G6**: renovar o escopo e publicar o job *Roadmap atualizado* (N38).~~ **Feito em 28/12/2026** (escopo renovado, PR #217).
 6. **Decisão aberta:** marcar *Prevent self-review* quando houver um segundo aprovador. O *bypass* de administradores já foi desmarcado em 28/12/2026.
 

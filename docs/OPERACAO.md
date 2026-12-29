@@ -80,7 +80,7 @@ A entrega segue a esteira de [GOVERNANCA-ENTREGA.md](GOVERNANCA-ENTREGA.md): bra
 - **Verificar:** `curl -s http://127.0.0.1:3000/healthz` (versão `onprem-N-sha`) e `journalctl -t radar-puxar -n 50 --no-pager`.
 - **Reverter:** `sudo -u radar-deploy /opt/radar/bin/reverter.sh` (volta o código e **trava** novos deploys); depois do conserto, `sudo rm /opt/radar/shared/PIN`.
 - **Migrações do banco** são aditivas e rodam no deploy, com backup antes. **Atenção:** se um commit for empurrado ao PR depois do merge, ele não entra na `main`.
-- **Nunca aprovar** o job *Production* do workflow **Pipeline** (é do sistema antigo congelado: publicaria o site antigo e aplicaria migrações no Azure); cancele a execução parada (N13, N47).
+- O job *Production* da Cloudflare foi removido do workflow **Pipeline** em 29/12/2026 (N13/N47): não há mais run parado para cancelar a cada merge. Se algum run antigo aparecer aguardando aprovação, **nunca aprove** (publicaria o site antigo e aplicaria migrações no Azure).
 
 ## 3. Solução de problemas
 

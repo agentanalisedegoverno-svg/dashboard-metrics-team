@@ -67,7 +67,7 @@ export async function consultaCnpj(entrada: string, buscar: typeof fetch = fetch
     try {
       const res = await buscar(f.url(cnpj), {
         signal: AbortSignal.timeout(timeoutMs),
-        headers: { accept: 'application/json', 'user-agent': 'radar-prevendas/1.0 (+https://radar-prevendas.pages.dev)' },
+        headers: { accept: 'application/json', 'user-agent': 'radar-prevendas/1.0' },
       })
       if (res.status === 404) {
         naoEncontrado++

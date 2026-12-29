@@ -164,7 +164,7 @@ flowchart LR
 - **O pacote só publica depois da aprovação** do ambiente GitHub `onprem` (revisor obrigatório; só a branch `main`). Depois disso, **o servidor puxa; o GitHub nunca empurra.** Não há runner nem porta de entrada. Um PR de fora não executa nada no servidor.
 - Migrações do banco (`db/migrations/`) são aditivas e aplicadas pelo `puxar.sh` com backup antes.
 - A **reversão** é `sudo -u radar-deploy /opt/radar/bin/reverter.sh`; como as migrações são aditivas, o banco não precisa voltar.
-- **Cuidado: o workflow *Pipeline* (Cloudflare, sistema antigo congelado) ainda existe** e gera um run **Production** a cada push na `main`, que fica aguardando aprovação. **Esse run nunca deve ser aprovado.** A desativação do job está no roadmap (N47).
+- **O workflow *Pipeline* só roda o CI (e a Homolog do Render, se ligada).** O job *Production* da Cloudflare foi removido em 29/12/2026 (N47/G5): não há mais run aguardando aprovação a cada push.
 - Versão em execução: `http://10.10.101.172/healthz` (campo `versao`).
 
 ## 7. Observabilidade: `/status/`
@@ -213,7 +213,6 @@ Fluxo de dados e controles por ameaça: [D17](DIAGRAMAS.md#d17--fluxo-de-dados-e
 | Senha em texto claro na rede interna (http) | rede privada/VPN; pedir DNS e certificado à TI |
 | Worker/túnel dependem da conta Cloudflare | só a API externa é afetada; o uso interno independe da Cloudflare |
 | Gmail com senha de app (limites de envio) | volume baixo; rotacionar a senha de app se vazar |
-| Workflow *Pipeline* ainda gera o run *Production* (Cloudflare) | **nunca aprovar**; desativar o job (N47) |
 | Chave de API vazada | revogar em Administração → API; chaves de leitura e diretoria nunca escrevem |
 | Segredos expostos em capturas de tela durante a implantação | rotacionar (lista em [ONPREM-VIRADA.md](ONPREM-VIRADA.md), "Pendências de segurança") |
 

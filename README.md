@@ -116,7 +116,7 @@ scripts/
 | `pipeline.yml` / `ci.yml` | PR e `main`: `tsc`, Vitest com cobertura, build + `check:dist` (orçamento de bundle e bloqueio de dados reais), e2e Playwright com axe, `npm audit`, revisão de dependências |
 | `codeql.yml` | análise estática |
 | `pacote-onprem.yml` | gera o pacote on-prem a partir da `main` (`npm run build:onprem` e `npm run empacotar:onprem`) e o publica após aprovação no environment `onprem` |
-| `migrar-banco.yml` e demais (`backup-*`, `restore-test`, `verificar-backup`, `planner-integracao` etc.) | pertencem ao sistema antigo, congelado e desativado; as rotinas de hoje rodam em timers do servidor |
+| `planner-integracao.yml`, `enviar-emails.yml`, `expurgo-arquivadas.yml`, `monitoramento-licitacoes.yml` | pertencem ao sistema antigo, congelado e **desativados no GitHub**; as rotinas de hoje rodam em timers do servidor (os de e-mail e Planner ainda são citados pelo código, por isso não foram apagados) |
 
 O servidor puxa o pacote aprovado, aplica as migrações, verifica e, se falhar, reverte (`reverter.sh`). Passo a passo e controles: [docs/GOVERNANCA-ENTREGA.md](docs/GOVERNANCA-ENTREGA.md) e [docs/OPERACAO.md](docs/OPERACAO.md).
 

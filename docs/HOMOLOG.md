@@ -85,4 +85,4 @@ Código: `homolog/semente.ts`. Tudo entra pelas funções do cadastro (`criar_op
 
 ## 8. Arquivos
 
-`render.yaml` · `.github/workflows/pipeline.yml` (job `homolog`; o job `production` é do sistema antigo e não deve ser aprovado) · `homolog/` (`servidor.ts`, `banco.ts`, `acesso.ts`, `roteador.ts`, `semente.ts`, `construir.mjs`) · `.env.homolog` · `src/components/BannerHomolog.tsx`. Testes: `homolog/*.test.ts` (roteador, carga e a API real sobre o banco em memória).
+`render.yaml` · `.github/workflows/pipeline.yml` (job `homolog`; os jobs `preview` e `production` da Cloudflare foram removidos em 29/12/2026) · `homolog/` (`servidor.ts`, `banco.ts`, `acesso.ts`, `roteador.ts`, `semente.ts`, `construir.mjs`) · `.env.homolog` · `src/components/BannerHomolog.tsx`. Testes: `homolog/*.test.ts` (roteador, carga e a API real sobre o banco em memória).
