@@ -81,9 +81,9 @@ Primeira pergunta para validar: "Faça o resumo executivo das oportunidades de 2
 
 ## 6. Conectar o claude.ai (IA na nuvem)
 
-Só depois de decidir expor o MCP pela internet ([DECISAO-N42-MCP-NA-NUVEM.md](DECISAO-N42-MCP-NA-NUVEM.md)). Use **sempre a chave Diretoria**.
+O claude.ai chama o Radar **de fora da empresa**, então só alcança o endereço público (Worker), nunca o IP interno. Adotar isso como padrão da empresa é a decisão N42 ([DECISAO-N42-MCP-NA-NUVEM.md](DECISAO-N42-MCP-NA-NUVEM.md)). Use **sempre a chave Diretoria**, porque o claude.ai é um serviço de terceiros.
 
-**Antes: teste o caminho pela internet, com a VPN desligada.** Rode o roteiro da seção 4 apontando para o Worker. Se ele falhar, não adianta conectar o claude.ai.
+**Antes: teste o caminho pela internet, com a VPN desligada.** Rode o roteiro da seção 4 apontando para o Worker. Se ele falhar, não adianta conectar o claude.ai. Em 28/12/2026 esse caminho foi testado com chave real (Leitura completa): `initialize`, as quatro ferramentas e `resumo_executivo` responderam 200 pelo Worker, sem VPN.
 
 Dados da conexão:
 
@@ -96,12 +96,12 @@ Passos:
 
 1. Em claude.ai: **Configurações → Conectores → Adicionar conector personalizado**.
 2. **Nome:** `Radar Pré-Vendas`. **URL:** a da tabela.
-3. Nas **opções avançadas**, procure o campo de **cabeçalhos da requisição** e adicione `Authorization` com o valor `Bearer <chave>`.
+3. Nas **opções avançadas**, procure a seção **Request headers** (cabeçalhos da requisição) e adicione o cabeçalho `authorization` com o valor `Bearer <chave>`. O `Bearer` seguido de **um espaço** é obrigatório: sem ele o Radar responde 401. **Não** preencha client ID nem secret (isso é OAuth, que o Radar não usa).
 4. Salve e **ative o conector** na conversa.
 5. Pergunte: "Faça o resumo executivo das oportunidades de 2026." O esperado é ele chamar `resumo_executivo` e responder com os números do Radar.
 6. Em planos de equipe ou empresa, quem adiciona o conector normalmente é o administrador do workspace, em **Configurações da organização → Conectores**.
 
-**Risco não validado:** a documentação do fornecedor diz que o claude.ai aceita um cabeçalho fixo. Se o formulário **não tiver** o campo de cabeçalhos e só pedir OAuth (client ID e secret), o claude.ai não consegue autenticar com a chave Bearer, e o caminho fica bloqueado até o OAuth (N43). Registre como o formulário aparece.
+**Ainda não validado na prática:** a documentação do fornecedor ([cabeçalhos em conectores personalizados](https://claude.com/docs/connectors/building/authentication)) diz que o claude.ai aceita um cabeçalho fixo, e não só OAuth, mas ninguém da equipe conectou ainda. Se o formulário **não tiver** o campo de cabeçalhos e só pedir OAuth (client ID e secret), o claude.ai não consegue autenticar com a chave Bearer, e o caminho fica bloqueado até o OAuth (N43). Registre como o formulário aparece.
 
 ## 7. Conectar o ChatGPT (só o resumo executivo)
 
