@@ -2,7 +2,7 @@
 
 A bateria completa roda **sem tocar na produção**: o banco dos testes é um Postgres em memória (PGlite) criado do zero com `db/schema.sql` e as migrações `db/migrations/*.sql`, na mesma ordem e com o mesmo separador (`;;`) usados em produção. Isso também prova, a cada execução, que o banco pode ser reconstruído do zero.
 
-> **Estado (28/12/2026):** a bateria roda no CI a cada PR (typecheck, lint, testes unitários e de banco, build, E2E desktop e celular com acessibilidade e auditoria de dependências). O banco de teste aplica todas as migrações (001 a 035). A contagem de testes muda a cada PR: o número oficial é o do último 
+> **Estado (28/12/2026):** a bateria roda no CI a cada PR (typecheck, lint, testes unitários e de banco, build, E2E desktop e celular com acessibilidade e auditoria de dependências). O banco de teste aplica todas as migrações (001 a 036). A contagem de testes muda a cada PR: o número oficial é o do último 
 pm test. Dependências de produção: 0 vulnerabilidades na última auditoria do CI.
 
 ## Como rodar

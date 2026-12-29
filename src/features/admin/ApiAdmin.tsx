@@ -1,10 +1,10 @@
-import { Copy, KeyRound, Plus } from 'lucide-react'
+import { Copy, KeyRound, Plus, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { copiarTexto } from '@/lib/copiar'
 import { cn } from '@/lib/utils'
-import { ApiError, useApiClientes, useCriarApiCliente, useRevogarApiCliente, type EscopoApi, type Opcoes } from '../oportunidades/api'
+import { ApiError, useApiClientes, useCriarApiCliente, useRenovarApiCliente, useRevogarApiCliente, type EscopoApi, type Opcoes } from '../oportunidades/api'
 import { ApiDocs } from './ApiDocs'
 import { dataHoraBr } from '../oportunidades/formato'
 
@@ -52,6 +52,7 @@ export function ChavesApi({ modo }: { modo: 'api' | 'mcp' }) {
   const { data, isPending, error } = useApiClientes()
   const criar = useCriarApiCliente()
   const revogar = useRevogarApiCliente()
+  const renovar = useRenovarApiCliente()
   const [nome, setNome] = useState('')
   const [escopo, setEscopo] = useState<EscopoApi>(mcp ? 'executivo' : 'escrita')
   const [erroForm, setErroForm] = useState<string | null>(null)
@@ -63,7 +64,7 @@ export function ChavesApi({ modo }: { modo: 'api' | 'mcp' }) {
     const n = nome.trim().toLowerCase()
     if (!NOME_OK.test(n)) return setErroForm('Use de 3 a 40 caracteres: letras minúsculas, números, - e _')
     setErroForm(null)
-    criar.mutate({ nome: n, escopo }, {
+    criar.mutate({ nome: n, escopo, ...(mcp ? { validade_horas: 48 } : {}) }, {
       onSuccess: (r) => {
         setNovaChave({ nome: r.cliente.nome, chave: r.chave })
         setNome('')
@@ -83,7 +84,7 @@ export function ChavesApi({ modo }: { modo: 'api' | 'mcp' }) {
       {mcp ? (
         <p className="mt-0.5 max-w-[75ch] text-xs text-muted">
           Cada pessoa ou ferramenta de IA recebe uma chave só de leitura. <strong>Diretoria</strong>: a IA vê apenas o resumo executivo (números agregados, sem oportunidades individuais): é o perfil para IA na nuvem. <strong>Leitura completa</strong>: consulta também cada oportunidade, com todos os campos. Nenhuma altera nada. A chave é mostrada <strong>uma única vez</strong>: guarde-a no cofre da ferramenta e{' '}
-          <strong>nunca a cole numa conversa</strong>. Sugestão de nome: <code>mcp-nome-da-pessoa</code>. Para revogar, use o botão da lista (a IA perde o acesso na hora).
+          <strong>nunca a cole numa conversa</strong>. Sugestão de nome: <code>mcp-nome-da-pessoa</code>. Cada chave vale <strong>48 horas</strong>; depois disso a IA recebe erro 401 até a chave ser renovada aqui (botão <em>Renovar +48 h</em>, só com você logado no Radar, na rede da empresa ou VPN). O total não passa de 90 dias: depois, crie uma chave nova. Para revogar, use o botão da lista (a IA perde o acesso na hora).
         </p>
       ) : (
         <p className="mt-0.5 max-w-[75ch] text-xs text-muted">
@@ -164,13 +165,25 @@ export function ChavesApi({ modo }: { modo: 'api' | 'mcp' }) {
               <span className="rounded bg-line-soft px-1.5 py-0.5 text-[11px] text-ink">{c.escopo === 'executivo' ? 'diretoria' : c.escopo === 'leitura' ? 'leitura' : 'escrita'}</span>
               <span className="text-xs text-muted">
                 criada por {c.criado_por} em {dataHoraBr(c.criado_em)} · último uso: {c.ultimo_uso_em ? dataHoraBr(c.ultimo_uso_em) : 'nunca'}
+                {c.expira_em && c.ativo && ` · ${new Date(c.expira_em).getTime() < Date.now() ? 'EXPIRADA em' : 'expira em'} ${dataHoraBr(c.expira_em)}`}
               </span>
+              {c.ativo && c.expira_em && (
+                <Button
+                  type="button"
+                  size="sm"
+                  className="ml-auto"
+                  loading={renovar.isPending}
+                  onClick={() => renovar.mutate(c.id, { onSuccess: () => toast.success('Chave renovada por mais 48 horas.'), onError: (e) => toast.error(mensagemErro(e)) })}
+                >
+                  <RefreshCw className="size-4" aria-hidden /> Renovar +48 h
+                </Button>
+              )}
               {c.ativo && (
                 <Button
                   type="button"
                   variant="danger"
                   size="sm"
-                  className="ml-auto"
+                  className={c.expira_em ? undefined : 'ml-auto'}
                   loading={revogar.isPending}
                   onClick={() => {
                     if (window.confirm(`Revogar a chave de “${c.nome}”? A aplicação deixa de conseguir usar a API.`)) {

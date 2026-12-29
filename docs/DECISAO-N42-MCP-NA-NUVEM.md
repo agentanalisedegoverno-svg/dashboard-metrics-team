@@ -75,5 +75,5 @@ Os itens 1 a 3 já podem ser rodados hoje. Os itens 5 e 6 **ainda não foram tes
 | Decisão | _pendente_ (A, B, C ou D) |
 | Decisor | _a preencher_ |
 | Data | _a preencher_ |
-| Condições impostas | _a preencher_ |
+| Condições impostas | _a preencher_ (proposta do João Costa em 28/12/2026, ainda não registrada como decisão: acesso só de visualização e chaves de IA com validade de 48 horas, renovadas pelo administrador no Radar, dentro da rede ou VPN; já implementado na migração 036) |
 | Revisão do piloto | _a preencher_ |

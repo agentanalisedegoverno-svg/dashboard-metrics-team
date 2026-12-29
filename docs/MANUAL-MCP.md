@@ -31,6 +31,8 @@ O caminho pela internet existe e responde (401 sem chave), mas **abrir o MCP par
 
 Regra prática: uma chave por pessoa ou sistema, para poder revogar uma sem afetar as outras.
 
+**Validade: cada chave de IA vale 48 horas** (migração 036). Depois disso a IA recebe `401`, igual a uma chave revogada. Para continuar, o administrador entra no Radar (com a senha, na rede da empresa ou VPN), abre **Administração → IA (MCP)** e clica em **Renovar +48 h** na chave. A chave é a mesma: não precisa reconfigurar o Claude Code, o claude.ai nem o ChatGPT. O total não passa de **90 dias** desde a criação; depois disso, crie uma chave nova. A renovação só existe dentro do Radar (não passa pelo endereço público da internet), então quem está de fora, mesmo com a chave, não consegue estender o prazo.
+
 ## 4. Testar antes de conectar a IA
 
 Pré-requisito: Node instalado e o repositório atualizado (`git pull`). Na pasta do projeto, no PowerShell:
@@ -159,7 +161,7 @@ Peça sempre o recorte (ano, torre, status): o resumo informa qual recorte usou.
 
 | Sintoma | Causa provável | O que fazer |
 |---|---|---|
-| `401` | Chave ausente, errada ou revogada | Conferir em *IA (MCP)* se a chave está **ativa** (a lista mostra "revogada" ao lado das revogadas); conferir se copiou a chave inteira (`rdr_…`); criar outra |
+| `401` | Chave ausente, errada, revogada ou **vencida** (48 horas) | Conferir em *IA (MCP)* se a chave está **ativa** e não aparece como "EXPIRADA" (se estiver, clique em **Renovar +48 h**) (a lista mostra "revogada" ao lado das revogadas); conferir se copiou a chave inteira (`rdr_…`); criar outra |
 | Claude Code mostra `radar-prevendas` com erro 401 | A chave da configuração foi revogada (aconteceu com a `mcp-gestao`) | Criar chave nova, `claude mcp remove radar-prevendas` e `claude mcp add …` de novo |
 | `403` | Chave de escrita (a da API de cadastro) | Criar a chave em *IA (MCP)* |
 | Perfil Diretoria só vê uma ferramenta | É assim mesmo | Para ver oportunidades, usar Leitura completa |
@@ -175,6 +177,7 @@ Se continuar, envie a **saída do script (sem a chave)** para quem mantém o Rad
 - A chave é uma senha de leitura: gerenciador de senhas, nunca chat, e-mail ou Git.
 - O MCP só lê; não cria, altera nem apaga oportunidades.
 - **Revogar:** em Administração → IA (MCP), revogue a chave. Vale na hora. Faça isso se a chave vazar, se a pessoa sair ou ao trocar de dispositivo.
+- **Validade de 48 horas:** a chave de IA expira sozinha; renovar exige o administrador logado no Radar (rede da empresa ou VPN), até 90 dias no total.
 - Revise de tempos em tempos as chaves criadas e revogue as que ninguém usa.
 - Na rede interna o servidor responde em `http` (o HTTPS interno é o item N41): não digite a chave em redes que você não controla.
 

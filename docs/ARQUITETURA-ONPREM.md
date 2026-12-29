@@ -175,7 +175,7 @@ Página aberta (sem login, só rede interna) atualizada a cada minuto: estado ge
 
 [D19](DIAGRAMAS.md#d19--modelo-de-dados-er) (modelo de dados) e [D14](DIAGRAMAS.md#d14--backup-restauração-e-resiliência) (backup).
 
-- Banco `radar`: migrações até a **035**. Tabelas de aplicação em uso: `oportunidades` e `oportunidades_historico`, `usuarios`, `credenciais_locais` (senhas locais, hash scrypt; **nenhum papel de aplicação lê direto**), `opcoes`, `linhas_torre`, `codigo_sequencia`, `metas_quarter`, `api_clientes` (hash da chave e escopo), `api_idempotencia`, `email_config`, `email_destinatarios`, `email_fila` e `expurgo_arquivadas_log`.
+- Banco `radar`: migrações até a **036**. Tabelas de aplicação em uso: `oportunidades` e `oportunidades_historico`, `usuarios`, `credenciais_locais` (senhas locais, hash scrypt; **nenhum papel de aplicação lê direto**), `opcoes`, `linhas_torre`, `codigo_sequencia`, `metas_quarter`, `api_clientes` (hash da chave, escopo e validade), `api_idempotencia`, `email_config`, `email_destinatarios`, `email_fila` e `expurgo_arquivadas_log`.
 - **Backup:** `pg_dump` (formato custom, nível 9) a cada 6 h, verificado (`pg_restore --list`, tabelas essenciais), SHA-256, criptografia opcional, retenção de 14 dias (+10 pré-deploy), em `/var/backups/radar`. **Veeam** copia os arquivos às 04:00. O backup inclui `credenciais_locais`.
 - **RPO** de até cerca de 6 h; **RTO** ainda não definido formalmente (servidor único).
 - **Restauração:** criar o banco com `criar-banco.sh` e carregar o dump com `pg_restore --data-only`, passo a passo em [BACKUP.md](BACKUP.md). Teste a restauração em um banco descartável antes de precisar dela.

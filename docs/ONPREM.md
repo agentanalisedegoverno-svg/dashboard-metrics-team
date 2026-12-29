@@ -22,7 +22,7 @@ Servidor da empresa (10.10.101.172)                         Pessoas (rede intern
 |---|---|
 | Front e API | arquivos e rotas servidos pelo próprio serviço Node (`servidor/servidor.ts`, `radar.service`); o nginx faz o proxy na porta 80 |
 | Login | **login local**: e-mail e senha (hash scrypt no banco), perfil por pessoa (`servidor/senha.ts`). O login Microsoft (Entra ID, `servidor/entra.ts`) existe no código, mas está **desligado** (§6) |
-| Banco | PostgreSQL 17 local (`radar`), papéis de mínimo privilégio, migrações aditivas (hoje até a 035) |
+| Banco | PostgreSQL 17 local (`radar`), papéis de mínimo privilégio, migrações aditivas (hoje até a 036) |
 | Deploy | **o servidor puxa** a release aprovada (`deploy/onprem/puxar.sh`, `radar-puxar.timer`) |
 | E-mails, expurgo, monitor | timers do systemd (e-mails pelo SMTP do Gmail) |
 | API externa e MCP | Cloudflare **Worker + Tunnel** até `127.0.0.1:3000`: única entrada pela internet (só `GET`/`POST` em `/api/externo/*`) |

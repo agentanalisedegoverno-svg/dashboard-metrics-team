@@ -228,7 +228,14 @@ export function chaveIdempotencia(request: Request): string | null | Response {
 
 // ---------------------------------------------------------------- administração das chaves (Cloudflare Access + administrador)
 
-const novoCliente = z.object({ nome: z.string().trim().toLowerCase(), escopo: z.enum(['escrita', 'leitura', 'executivo']).optional().default('escrita') })
+/** Validade das chaves de IA (MCP): a tela IA (MCP) e o perfil diretoria criam chaves que expiram em 48 horas. */
+export const VALIDADE_CHAVE_IA_HORAS = 48
+
+const novoCliente = z.object({
+  nome: z.string().trim().toLowerCase(),
+  escopo: z.enum(['escrita', 'leitura', 'executivo']).optional().default('escrita'),
+  validade_horas: z.number().int().min(1).max(8760).optional(),
+})
 
 export async function listarClientes(sql: Sql, email: string) {
   try {
@@ -246,9 +253,22 @@ export async function criarCliente(sql: Sql, email: string, corpo: unknown) {
     return send(422, { error: 'Dados inválidos.', erros: [{ campo: 'nome', mensagem: 'Use de 3 a 40 caracteres: letras minúsculas, números, - e _' }] })
   }
   const chave = gerarChave()
+  // O perfil diretoria (IA na nuvem) sempre expira; as demais só se a tela IA (MCP) pedir validade.
+  const validade = p.data.validade_horas ?? (p.data.escopo === 'executivo' ? VALIDADE_CHAVE_IA_HORAS : null)
   try {
-    const [r] = await sql`select criar_api_cliente(${p.data.nome}, ${await hashChave(chave)}, ${email}, ${p.data.escopo}) as r`
+    const [r] = await sql`select criar_api_cliente(${p.data.nome}, ${await hashChave(chave)}, ${email}, ${p.data.escopo}, ${validade}::integer) as r`
     return send(201, { cliente: r.r, chave })
+  } catch (e) {
+    return erroBanco(e)
+  }
+}
+
+/** Renova a validade da chave por mais 48 horas (só administrador logado; a rota fica fora de /api/externo, então não passa pelo Worker). */
+export async function renovarCliente(sql: Sql, email: string, id: string) {
+  if (!/^\d{1,15}$/.test(id)) return send(404, { error: 'Cliente da API não encontrado.' })
+  try {
+    const [r] = await sql`select renovar_api_chave(${id}::bigint, ${email}, ${VALIDADE_CHAVE_IA_HORAS}::integer) as r`
+    return send(200, r.r)
   } catch (e) {
     return erroBanco(e)
   }

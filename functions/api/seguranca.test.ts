@@ -503,6 +503,7 @@ describe('autorização: rotas de administração', () => {
     ['./oportunidades/[id]/restaurar.ts', 'POST', {}],
     ['./api-clientes.ts', 'POST', { nome: 'sistema-x' }],
     ['./api-clientes/[id].ts', 'DELETE', {}],
+    ['./api-clientes/[id].ts', 'POST', {}],
   ] as const)('%s %s: recusa do banco (P0403) vira 403', async (t, method, corpo) => {
     sqlMock.mockRejectedValue(Object.assign(new Error('Somente administradores'), { code: 'P0403' }))
     const res = await chamar(rotaDe(t), { method, headers: comCsrf, body: JSON.stringify(corpo) })
