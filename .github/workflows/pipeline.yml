@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: 'Commit/tag a publicar (rollback). Vazio = HEAD da main.'
+        description: 'Reservado: sem uso desde o fim do deploy na Cloudflare (a publicação é o Pacote on-prem). Vazio = HEAD da main.'
         required: false
         type: string
       pular_homolog:
@@ -23,9 +23,6 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  PAGES_PROJECT: radar-prevendas
-
 jobs:
   ci:
     name: CI
@@ -36,74 +33,18 @@ jobs:
       pull-requests: write
     uses: ./.github/workflows/ci.yml
 
-  preview:
-    name: Preview do PR
-    needs: ci
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      pull-requests: write
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-    steps:
-      - name: Verifica credenciais Cloudflare
-        id: creds
-        run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::warning::Secrets da Cloudflare ausentes; preview ignorado."
-            echo "ok=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "ok=true" >> "$GITHUB_OUTPUT"
-          fi
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: steps.creds.outputs.ok == 'true'
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: steps.creds.outputs.ok == 'true'
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - name: Build de demonstração
-        if: steps.creds.outputs.ok == 'true'
-        run: npm ci && npm run build:demo && npm run check:dist
-      - name: Deploy do preview
-        if: steps.creds.outputs.ok == 'true'
-        run: |
-          # O Cloudflare às vezes recusa por excesso de operações simultâneas ("retry shortly"): tenta de novo antes de falhar.
-          for tentativa in 1 2 3 4; do
-            if npx wrangler pages deploy dist --project-name="$PAGES_PROJECT" --branch="pr-${{ github.event.number }}" --commit-hash="${{ github.event.pull_request.head.sha }}" --commit-dirty=true; then exit 0; fi
-            if [ "$tentativa" = 4 ]; then echo "::error::Deploy falhou após 4 tentativas."; exit 1; fi
-            espera=$((tentativa * 30))
-            echo "::warning::Deploy falhou (tentativa $tentativa de 4). Nova tentativa em ${espera}s."
-            sleep "$espera"
-          done
-      - name: Comenta a URL no PR
-        if: steps.creds.outputs.ok == 'true'
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        with:
-          script: |
-            const url = `https://pr-${context.issue.number}.${process.env.PAGES_PROJECT}.pages.dev`
-            const marker = '<!-- preview-url -->'
-            const body = `${marker}\n🔍 **Preview** (dados de demonstração): ${url}\nCommit: \`${context.payload.pull_request.head.sha.slice(0, 7)}\``
-            const { data: comments } = await github.rest.issues.listComments({ ...context.repo, issue_number: context.issue.number })
-            const prev = comments.find((c) => c.body?.includes(marker))
-            if (prev) await github.rest.issues.updateComment({ ...context.repo, comment_id: prev.id, body })
-            else await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body })
-
   # Homolog: ambiente de TESTE no Render (link aberto, 10 oportunidades fictícias em memória, sem banco e sem Cloudflare). O Render publica
-  # sozinho a cada commit na main (render.yaml); este job só ESPERA o mesmo commit ficar no ar e confere o básico. Só depois disso a
-  # production pode seguir, com a sua aprovação no environment "production". Passo a passo e como ligar: docs/HOMOLOG.md.
+  # sozinho a cada commit na main (render.yaml); este job só ESPERA o mesmo commit ficar no ar e confere o básico. É informativo: a
+  # publicação em produção é o workflow Pacote on-prem (servidor da empresa). Passo a passo e como ligar: docs/HOMOLOG.md.
   homolog:
     name: Homolog
     needs: ci
     # Desligada até a configuração terminar: crie a variável de repositório HOMOLOG_ENABLED = true (e HOMOLOG_URL). Enquanto ela não
-    # existir, o pipeline é o de sempre (merge -> production). `skipped` aqui NÃO bloqueia a production. Em rollback (ref informado) a
-    # homolog não participa: o Render só publica commits da main.
+    # existir, este job é pulado (`skipped`) e não bloqueia nada. Com `ref` informado a homolog não participa: o Render só publica
+    # commits da main.
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.HOMOLOG_ENABLED == 'true' && !inputs.pular_homolog && inputs.ref == ''
     runs-on: ubuntu-latest
-    # Informativo: falha ou demora do Render NÃO bloqueia a production (decisão de 16/12/2026; a homolog não é gate). Por isso a espera
+    # Informativo: falha ou demora do Render NÃO bloqueia nada (decisão de 16/12/2026; a homolog não é gate). Por isso a espera
     # abaixo é curta (10 min) e o job termina em "failure" (e não "cancelled") antes deste limite de segurança.
     timeout-minutes: 20
     environment:
@@ -134,7 +75,7 @@ jobs:
             echo "tentativa $i: no ar = ${no_ar:-nada ainda} | esperado = ${COMMIT:0:7}"
             sleep 20
           done
-          echo "::error::A homolog não publicou o commit ${COMMIT:0:7} em 10 minutos. Veja o deploy no painel do Render. (Não bloqueia a production.)"
+          echo "::error::A homolog não publicou o commit ${COMMIT:0:7} em 10 minutos. Veja o deploy no painel do Render. (Não bloqueia nada.)"
           exit 1
       - name: Smoke test da homolog
         run: |
@@ -148,118 +89,3 @@ jobs:
           echo "$headers" | grep -i '^x-frame-options: DENY'
           echo "Homolog ok: página, API, usuário de teste e dados de exemplo."
 
-  production:
-    name: Production
-    needs: [ci, homolog]
-    # A production só segue se a CI passou. A homolog é INFORMATIVA: sucesso, desligada (skipped) ou falha NÃO bloqueiam (decisão de
-    # 16/12/2026: o Render é só para teste e pode estar parado). Cancelamento manual do workflow ("cancelled") continua parando tudo.
-    # A aprovação manual do environment "production" continua sendo o gate de verdade.
-    if: >-
-      always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
-      needs.ci.result == 'success' && (needs.homolog.result == 'success' || needs.homolog.result == 'skipped' || needs.homolog.result == 'failure')
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    # Aprovação manual opcional: configure "Required reviewers" no environment "production".
-    environment:
-      name: production
-      url: ${{ steps.url.outputs.value }}
-    concurrency:
-      group: deploy-production
-      cancel-in-progress: false
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      # DEMO_MODE=true (repository variable) publica o build com banner de dados sintéticos
-      # enquanto a integração SharePoint não está configurada.
-      DEMO_MODE: ${{ vars.DEMO_MODE }}
-      SITE_URL: ${{ vars.SITE_URL }}
-    steps:
-      - name: Avisa se a homolog falhou (não bloqueia)
-        if: needs.homolog.result == 'failure'
-        run: echo "::warning::A homolog (Render) falhou ou não publicou este commit. A production segue mesmo assim, com a sua aprovação."
-      - name: Exige credenciais Cloudflare
-        run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::error::Configure os secrets CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID."
-            exit 1
-          fi
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ inputs.ref || github.sha }}
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - name: Migrar o banco de produção
-        # Antes era o workflow "Migrar banco" disparado por push na main; agora a migração de produção só roda aqui, depois da
-        # homolog e da aprovação. Se falhar, o site NÃO é publicado (esquema e código andam juntos).
-        env:
-          DATABASE_URL_MIGRACAO: ${{ secrets.DATABASE_URL_MIGRACAO }}
-          BANCO_ESPERADO: radar
-        run: |
-          if [ -z "$DATABASE_URL_MIGRACAO" ]; then
-            echo "::error::Segredo DATABASE_URL_MIGRACAO não configurado (dono do banco; ver docs/BACKUP.md)."
-            exit 1
-          fi
-          bash scripts/migrar-banco.sh
-      - name: Build
-        run: |
-          if [ "$DEMO_MODE" = "true" ]; then
-            npm run build:demo
-          else
-            # Login Microsoft ligado: IDs públicos do app (variables do repositório).
-            VITE_MS_CLIENT_ID="${{ vars.MS_CLIENT_ID }}" VITE_MS_TENANT_ID="${{ vars.MS_TENANT_ID }}" npm run build
-          fi
-          npm run check:dist
-      - name: Garante que o projeto Pages existe
-        run: npx wrangler pages project create "$PAGES_PROJECT" --production-branch=main || true
-      - name: Deploy
-        run: |
-          # O Cloudflare às vezes recusa por excesso de operações simultâneas ("retry shortly"): tenta de novo antes de falhar.
-          for tentativa in 1 2 3 4; do
-            if npx wrangler pages deploy dist --project-name="$PAGES_PROJECT" --branch=main --commit-hash="$(git rev-parse HEAD)" --commit-dirty=true; then exit 0; fi
-            if [ "$tentativa" = 4 ]; then echo "::error::Deploy falhou após 4 tentativas."; exit 1; fi
-            espera=$((tentativa * 30))
-            echo "::warning::Deploy falhou (tentativa $tentativa de 4). Nova tentativa em ${espera}s."
-            sleep "$espera"
-          done
-      - name: URL
-        id: url
-        run: echo "value=${SITE_URL:-https://$PAGES_PROJECT.pages.dev}" >> "$GITHUB_OUTPUT"
-      - name: Smoke test pós-deploy
-        run: |
-          url="${{ steps.url.outputs.value }}"
-          if [ "$DEMO_MODE" = "true" ]; then
-            # Demonstração: site público com dados sintéticos.
-            code=000
-            for i in 1 2 3 4 5 6; do
-              code=$(curl -s -o /dev/null -w '%{http_code}' "$url/" || true)
-              [ "$code" = 200 ] && break
-              echo "tentativa $i: HTTP $code"; sleep 10
-            done
-            test "$code" = 200
-            headers=$(curl -sI "$url/")
-            echo "$headers" | grep -i '^x-frame-options: DENY'
-            echo "$headers" | grep -i '^content-security-policy:'
-          else
-            # Produção real: ou o domínio está atrás do Cloudflare Access (302 ao login) ou o acesso
-            # aberto está ligado de propósito (ACESSO_PUBLICO no wrangler.toml; a API deve servir os dados).
-            out=000
-            for i in 1 2 3 4 5 6; do
-              out=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$url/" || true)
-              case "$out" in 200\ *|302\ *) break;; esac
-              echo "tentativa $i: $out"; sleep 10
-            done
-            echo "GET / -> $out"
-            case "$out" in
-              302\ *cloudflareaccess.com*)
-                api=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$url/api/rows" || true)
-                echo "GET /api/rows sem credencial -> $api"
-                case "$api" in 302\ *cloudflareaccess.com*) ;; *) echo "::error::API sem proteção do Access."; exit 1;; esac ;;
-              200\ *)
-                echo "::warning::Acesso ABERTO: o painel está público (ACESSO_PUBLICO=true)."
-                curl -sf "$url/api/status" | grep -q '"rowCount"' ;;
-              *) echo "::error::Resposta inesperada na raiz."; exit 1 ;;
-            esac
-          fi

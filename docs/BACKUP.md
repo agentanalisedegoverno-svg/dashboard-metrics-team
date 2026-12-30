@@ -2,7 +2,7 @@
 
 > Atualizado em 28/12/2026. O banco de produção é o **PostgreSQL 17 local** do servidor `srv-radar-prevendas`. O backup é feito no próprio servidor (`pg_dump`) e levado para fora dele pelo **Veeam**. Servidor único, sem alta disponibilidade: o backup é a proteção contra erro humano, dado apagado por engano, falha de disco ou perda do servidor.
 
-> **Workflows antigos do repositório.** Os arquivos `.github/workflows/backup-banco.yml`, `backup-supabase.yml`, `migrar-banco.yml`, `restore-test.yml` e `verificar-backup.yml` (e comentários neles que apontam para este documento) pertencem ao **sistema antigo congelado** (banco no Azure, cópias no Google Drive e no Supabase). Estão **desativados no GitHub** e não fazem parte da arquitetura atual; não os reative nem aponte para o banco do servidor. Eles permanecem no repositório só até a limpeza prevista (N23 do [ROADMAP.md](ROADMAP.md)).
+> **Workflows antigos removidos.** Os arquivos `backup-banco.yml`, `backup-supabase.yml`, `migrar-banco.yml`, `restore-test.yml` e `verificar-backup.yml` pertenciam ao **sistema antigo congelado** (banco no Azure, cópias no Google Drive e no Supabase) e foram **apagados do repositório em 29/12/2026** (N23). Este documento descreve a rotina antiga e fica como histórico; os backups de hoje são os do servidor (ver [OPERACAO.md](OPERACAO.md)).
 
 ## O que roda
 

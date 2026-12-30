@@ -750,7 +750,7 @@ flowchart LR
   SEM{{"Teste de carga (opcional, manual)<br/>npm run test:carga"}}:::agenda --> NF["Carga da listagem e da API<br/>medida em relação ao orçamento"]:::passo
 ```
 
-*O workflow antigo **Pipeline** (Cloudflare, sistema congelado) ainda existe e gera um run **Production** a cada push na `main`; esse run **nunca deve ser aprovado** (ver [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md) §6).*
+*O workflow **Pipeline** só roda o CI: o job *Production* da Cloudflare foi removido em 29/12/2026 (ver [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md) §6).*
 
 ### D16 · Governança da entrega (esteira)
 

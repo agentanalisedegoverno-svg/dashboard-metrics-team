@@ -17,10 +17,9 @@ pm test. Dependências de produção: 0 vulnerabilidades na última auditoria do
 | `npm run test:desempenho` | desempenho do front (1 navegador por vez, tempos mais fiéis) | ao mexer na grade |
 | `node scripts/teste-api-externa.mjs` | roteiro ponta a ponta da API externa contra o ambiente real (URL do Worker, ver [MANUAL-API-PASSO-A-PASSO.md](MANUAL-API-PASSO-A-PASSO.md)) (precisa de `RADAR_API_CHAVE`; **`--simular` não grava nada**, `--sem-criar` só lê) | antes de liberar uma aplicação nova |
 | `npm run test:carga` | carga do banco e da API (leva ~1 min) | semanal (workflow) e sob demanda |
-| `npm run test:seguranca:externo` | sondagem de fora, **sem login** (informe o endereço como argumento; o padrão do script aponta para o site antigo congelado) | sob demanda, depois de mudar nginx, Worker ou login |
 | `npm run medir:banco` | latência do banco real (só leitura; precisa `DATABASE_URL`) | sob demanda |
 
-O workflow [`Testes de carga e segurança`](../.github/workflows/testes-nao-funcionais.yml) pertence ao sistema antigo (mede o site e o banco da nuvem) e está **desativado**; os mesmos testes de carga e segurança rodam localmente pelos comandos acima. `BUDGET_FATOR=2` dobra os orçamentos de tempo (máquina lenta).
+Os testes de carga e segurança rodam localmente pelos comandos acima (o workflow semanal antigo, que media o site e o banco da nuvem, foi removido em 29/12/2026). `BUDGET_FATOR=2` dobra os orçamentos de tempo (máquina lenta).
 
 ## O que cada camada cobre
 
@@ -33,7 +32,6 @@ Somam-se a elas os testes unitários de `src/` e `functions/` e os e2e funcionai
 - **API** (`functions/api/seguranca.test.ts`, 95 testes): descobre **todas as rotas** sozinha e aplica a cada uma: sem identidade válida nada passa (401), falha fechada sem configuração de login (503), token sem e-mail recusado, CSRF (cabeçalho e `Origin`), rotas de administração (403), identidade sempre do login (nunca do corpo), validação (JSON inválido, tipos, limites, `__proto__`, ids e CNPJ com injeção), métodos (405), cabeçalhos (`no-store`) e **sem vazamento** de string de conexão, SQL ou stack em erros.
 - **Estática** (`src/seguranca-estatica.test.ts`, 37 testes): CSP restrita (sem `unsafe-eval`, sem script inline), cabeçalhos (`X-Frame-Options`, HSTS, `nosniff`, noindex), actions do GitHub presas a commit, permissões mínimas, sem `pull_request_target`, sem texto livre do evento em shell, sem segredos no repositório (conexões com senha, chaves, tokens), planilhas e `.dev.vars` fora do Git, sem `eval`/`innerHTML`/`dangerouslySetInnerHTML`, armazenamento do navegador só com o tema, lockfile só do registro oficial com integridade.
 - **Navegador** (`e2e/seguranca.spec.ts`): texto hostil vindo da API (HTML, `<script>`, `javascript:`) aparece como texto na grade, na gaveta, no histórico e na Administração; endereço (`#hash`) e armazenamento adulterados; nada sensível em armazenamento/cookies; nenhuma chamada a servidor externo; acessibilidade com dados hostis.
-- **Externa** (`scripts/teste-seguranca-externa.mjs`, 39 verificações): como um desconhecido na internet: nenhuma página nem API responde sem login (todas redirecionam ao login ou devolvem 401), identidade forjada em cabeçalho não passa, arquivos sensíveis (`.git`, `.env`, `wrangler.toml`, SQL, `.map`, planilha) não aparecem, CORS fechado, `TRACE`/`CONNECT` recusados.
 
 ### Carga e desempenho (`npm run test:carga`)
 Volume muito acima do real (hoje ~1.100 oportunidades): 2.000 cadastros pela web (2,2 ms cada), 200 simultâneos sem repetir código, listagem de 2.200 linhas (0,17 s), 300 edições na mesma oportunidade, carga de 3.000 linhas da planilha (0,5 s), 500 requisições simultâneas à API, 20.000 validações, resposta de 5.000 oportunidades (6,6 MB), corpo de 5 MB recusado, fila de e-mail em lotes de 50. Os orçamentos ficam de 5 a 50 vezes acima do medido: pegam regressão grande, sem falso alarme.

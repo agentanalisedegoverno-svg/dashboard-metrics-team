@@ -180,8 +180,8 @@ export const querSimular = (request: Request) => ['1', 'true'].includes((new URL
 
 const txt = (v: unknown) => (v === null || v === undefined ? null : String(v))
 
-/** Endereço público do Radar para os links da prévia: no servidor da empresa vem de URL_PUBLICA; na nuvem (Pages) não há `process`, vale o endereço antigo. */
-const baseDosLinks = () => (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.URL_PUBLICA?.trim() || 'https://radar-prevendas.pages.dev'
+/** Endereço do Radar para os links da prévia: vem de URL_PUBLICA; sem ela vale o endereço do servidor da empresa (rede interna/VPN). */
+const baseDosLinks = () => (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.URL_PUBLICA?.trim() || 'http://10.10.101.172'
 
 /** Prévia do e-mail e do cartão do Planner que a oportunidade geraria (mesmos textos de produção; nada é enviado). */
 export function previa(o: Record<string, unknown>) {
