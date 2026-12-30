@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Propósito** | Catálogo visual de todos os fluxos da aplicação, do contexto ao detalhe, para quem desenvolve, opera, audita ou aprova mudanças |
-| **Versão / atualização** | 2.0 · 28/12/2026 · cobre as migrações 001 a 035 · versão publicada `onprem-24-8979aee` |
+| **Versão / atualização** | 2.1 · 30/12/2026 · cobre as migrações 001 a 036 · versão publicada `onprem-26-098d770` |
 | **Fonte** | Mermaid, neste arquivo (o GitHub desenha sozinho). Versões em SVG em [diagramas/](diagramas/), geradas por `npm run diagramas` |
 | **Padrão adotado** | Guia *Architecture design diagrams* da Microsoft (Well-Architected): camadas **contexto → contêiner → componente**, mais implantação, fluxo de dados com fronteiras de confiança (STRIDE), sequência por caso de uso, jornada do usuário, estado, ER e fluxo de identidade; vocabulário do **C4** (contexto/contêiner/componente) e do **UML** (sequência/estado) |
 | **Relacionados** | [ARQUITETURA-ONPREM.md](ARQUITETURA-ONPREM.md) (referência da arquitetura), [GOVERNANCA-ENTREGA.md](GOVERNANCA-ENTREGA.md), [ONPREM.md](ONPREM.md), [OPERACAO.md](OPERACAO.md), [TESTES.md](TESTES.md), [MCP-REMOTO.md](MCP-REMOTO.md) |
@@ -166,7 +166,7 @@ flowchart TB
   subgraph rede["Rede da empresa (intranet e VPN)"]
     subgraph srv["Servidor srv-radar-prevendas · Linux · 10.10.101.172 (http, porta 80)"]
       NG["nginx<br/>porta 80, allow só 10/8, 172.16/12, 192.168/16"]:::interno
-      APP["radar.service<br/>Node em 127.0.0.1:3000<br/>versão atual: onprem-24-8979aee"]:::interno
+      APP["radar.service<br/>Node em 127.0.0.1:3000<br/>versão atual: onprem-26-098d770"]:::interno
       PG[("PostgreSQL 17<br/>banco radar")]:::dados
       CFD["cloudflared<br/>túnel de saída (7844)"]:::interno
       subgraph tm["Timers do systemd"]
@@ -243,7 +243,7 @@ flowchart LR
     OPS["deploy/onprem: puxar.sh, reverter.sh,<br/>backup-local.sh, status/coletar.sh"]:::agenda
   end
 
-  subgraph bd["Banco (db/migrations, 001 a 035)"]
+  subgraph bd["Banco (db/migrations, 001 a 036)"]
     FUN["funções: criar, atualizar, arquivar,<br/>salvar_usuario, salvar_opcao, salvar_email_config,<br/>credenciais locais, chaves de API, metas, expurgo"]:::dados
     TRG["gatilhos: derivar, torre, código,<br/>auditar, e-mail (nova e mudança de status)"]:::dados
     TAB[("tabelas")]:::dados
@@ -347,8 +347,8 @@ flowchart TB
     direction TB
     CH["Chave no cabeçalho Authorization: Bearer"]:::passo --> ES{"Escopo da chave"}:::decisao
     ES -->|"escrita"| KE["ESCRITA<br/>só cria oportunidades<br/>(POST, simulação, idempotência)"]:::perfil
-    ES -->|"leitura"| KL["LEITURA<br/>consulta oportunidades e campos<br/>e usa o MCP completo"]:::perfil
-    ES -->|"executivo (diretoria)"| KX["EXECUTIVO (diretoria)<br/>só o resumo executivo agregado,<br/>nunca as oportunidades"]:::perfil
+    ES -->|"leitura"| KL["LEITURA<br/>consulta oportunidades e campos<br/>e usa o MCP completo<br/>chave de IA vale 48 h"]:::perfil
+    ES -->|"executivo (diretoria)"| KX["EXECUTIVO (diretoria)<br/>só o resumo executivo agregado,<br/>nunca as oportunidades<br/>chave vale 48 h"]:::perfil
   end
 
   subgraph camadas["Onde a regra é imposta (defesa em camadas)"]
@@ -589,7 +589,7 @@ flowchart LR
   end
 
   subgraph srv["Servidor da empresa: radar.service"]
-    AUTH{"Chave rdr_... válida?<br/>hash em api_clientes, não revogada<br/>limite de 60 por minuto por IP"}:::decisao
+    AUTH{"Chave rdr_... válida?<br/>hash em api_clientes, não revogada,<br/>não vencida (chave de IA: 48 h)<br/>limite de 60 por minuto por IP"}:::decisao
     ESC{"Escopo da chave"}:::decisao
     ERR["401 chave inválida · 403 escopo errado<br/>429 limite de uso"]:::erro
     C1["ESCRITA<br/>POST /api/externo/oportunidades<br/>?simular=true e Idempotency-Key<br/>papel radar_app"]:::perfil
@@ -615,7 +615,7 @@ flowchart LR
   C3 -->|"SELECT agregado"| DB
 ```
 
-*O MCP é **somente leitura** e nunca escreve. A chave de um escopo não serve em rota de outro escopo. A administração das chaves fica em Administração → API (sistemas) e a conexão das IAs em Administração → IA (MCP); detalhes em [MCP-REMOTO.md](MCP-REMOTO.md) e [API-EXTERNA.md](API-EXTERNA.md). O MCP é alcançável de dois jeitos: direto na rede interna/VPN (`http://10.10.101.172/api/externo/mcp`) e pelo Worker público em HTTPS (`/api/externo/mcp`), que já o repassa e exige a chave (sem chave, 401). Pelo Worker só passam GET e POST (sem DELETE). Uso por IA em nuvem (ChatGPT, Claude no navegador) é viável em princípio, mas não foi validado com um cliente real. Expor o MCP no Worker é uma decisão de segurança a registrar (N42 e N43: falta decidir e validar, não criar endereço); o perfil diretoria limita o que uma chave exposta enxerga (só `resumo_executivo`).*
+*O MCP é **somente leitura** e nunca escreve. A chave de um escopo não serve em rota de outro escopo. A administração das chaves fica em Administração → API (sistemas) e a conexão das IAs em Administração → IA (MCP); detalhes em [MCP-REMOTO.md](MCP-REMOTO.md) e [API-EXTERNA.md](API-EXTERNA.md). O MCP é alcançável de dois jeitos: direto na rede interna/VPN (`http://10.10.101.172/api/externo/mcp`) e pelo Worker público em HTTPS (`/api/externo/mcp`), que já o repassa e exige a chave (sem chave, 401). Pelo Worker só passam GET e POST (sem DELETE). Uso por IA em nuvem (ChatGPT, Claude no navegador) é viável em princípio, mas não foi validado com um cliente real. Expor o MCP no Worker é uma decisão de segurança a registrar (N42 e N43: falta decidir e validar, não criar endereço); o perfil diretoria limita o que uma chave exposta enxerga (só `resumo_executivo`). As chaves de IA (tela IA (MCP) e perfil diretoria) vencem em **48 horas**: depois disso a chamada recebe 401 e só o administrador logado no Radar, na rede interna ou VPN, as renova (+48 h, no máximo 90 dias desde a criação). Chaves de sistemas não vencem.*
 
 ### D13 · E-mail de nova oportunidade
 
@@ -1010,6 +1010,7 @@ erDiagram
     bool ativo
     timestamptz ultimo_uso_em
     timestamptz revogado_em
+    timestamptz expira_em "só chave de IA: 48 h; vazio = não vence"
   }
   api_idempotencia {
     text cliente PK
@@ -1250,6 +1251,7 @@ Para regenerar depois de mudar um diagrama: `npm run diagramas` (usa o Chromium 
 
 | Versão | Data | Mudança |
 |---|---|---|
+| 2.1 | 30/12/2026 | Migração 036 e versão `onprem-26`: chaves de IA com validade de 48 h e renovação pelo administrador (D6, D12, banco/`api_clientes.expira_em`); versão e contagem de migrações atualizadas; fim do job *Production* da Cloudflare |
 | 2.0 | 28/12/2026 | Catálogo refeito para a arquitetura em produção no servidor da empresa (migrações até 035): D1 a D4, D6, D14, D15, D17, D18, D20 a D22 atualizados; **D12 novo** (API externa e MCP para IA, com os perfis escrita, leitura e diretoria e o limite de alcance) e **D16 novo** (esteira de governança da entrega); D5, D7, D13 e D19 ajustados (login local, e-mail por timer, `credenciais_locais`, `metas_quarter`, escopos de chave). Removidos a carga da planilha (antigo D12), a integração com o Planner (antigo D13) e tudo que mostrava Cloudflare Pages/Access, Azure, Supabase, Google Drive e GitHub Actions como executor de rotinas |
 | 1.4 | 23/11/2026 | Nova seção Infraestrutura: D20 (arquitetura em camadas: front, workers e banco), D21 (rede e portas) e D22 (anatomia de uma requisição /api, com as marcas de diagnóstico) |
 | 1.3 | 28/10/2026 | API externa para criar oportunidades (D1, D2, D4, D17, D18, D19): chave por aplicação, autoria `api:<cliente>`, solicitante e idempotência |

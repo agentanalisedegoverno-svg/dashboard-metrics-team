@@ -118,7 +118,7 @@ A esteira completa, com os papéis e as lacunas ainda abertas, está em [GOVERNA
 | Como entra gente? | Login local por e-mail e senha; perfis administrador, editor e visualizador |
 | Como entra código novo? | Branch, pull request, CI verde, revisão, pacote, aprovação do deploy, e o servidor puxa |
 | Como volta atrás? | `reverter.sh` volta o código e trava novos deploys até a correção |
-| Qual a versão no ar? | Veja `versao` em `/healthz` (em 27/12/2026: `onprem-24-8979aee`) |
+| Qual a versão no ar? | Veja `versao` em `/healthz` (em 30/12/2026: `onprem-26-098d770`) |
 
 ## 9. O que ainda falta (e por que importa)
 
@@ -127,7 +127,7 @@ A esteira completa, com os papéis e as lacunas ainda abertas, está em [GOVERNA
 | **HTTPS interno** | Hoje a senha trafega sem criptografia dentro da rede. É um risco aceito e documentado, a ser resolvido com DNS e certificado da TI | N41 |
 | **IA na nuvem** | Decidir se o MCP fica acessível pela internet (o Worker já o repassa, com chave) e validar com ChatGPT, Gemini e Claude no navegador | N42, N43 |
 | **Alertas de saúde** | Hoje o painel `/status/` mostra o estado, mas ninguém é avisado se algo cair de madrugada | N14 |
-| **Esteira mais forte** | O empacotamento ainda não consulta o resultado do CI; o sistema antigo ainda gera um job "Production" que precisa ser desativado | N47 |
+| **Esteira mais forte** | O empacotamento ainda não consulta o resultado do CI (o job "Production" do sistema antigo já foi removido, em 29/12/2026) | N47 (G4) |
 | **Vulnerabilidades de dependências** | Há alertas do Dependabot em triagem | N37 |
 | **Monitoramento de licitações** | O monitor automático (PNCP) está pronto, mas desligado | seção de monitoramento do ROADMAP |
 
